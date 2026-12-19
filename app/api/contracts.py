@@ -4,7 +4,13 @@ from pydantic import Field, model_validator
 
 from app.schemas.batch import BatchStatistics
 from app.schemas.candidate import CandidateProfile
-from app.schemas.common import Contract, NonEmptyText, NonNegativeInt
+from app.schemas.common import (
+    MAX_JOBS_PER_REQUEST,
+    Contract,
+    HttpLink,
+    NonEmptyText,
+    NonNegativeInt,
+)
 from app.schemas.job import JobProfile
 from app.schemas.match import MatchResult
 
@@ -15,8 +21,22 @@ class JobAnalyzeRequest(Contract):
 
 
 class JobBatchRequest(Contract):
-    raw_jobs: list[NonEmptyText] = Field(min_length=1, max_length=1)
+    raw_jobs: list[NonEmptyText] = Field(min_length=1, max_length=MAX_JOBS_PER_REQUEST)
+    job_sources: list[HttpLink | None] = Field(
+        default_factory=list,
+        max_length=MAX_JOBS_PER_REQUEST,
+        description=(
+            "Optional posting URL per JD, positionally aligned with raw_jobs. "
+            "An omitted list means no source is known for any job."
+        ),
+    )
     candidate_profile: CandidateProfile
+
+    @model_validator(mode="after")
+    def sources_are_aligned(self):
+        if self.job_sources and len(self.job_sources) != len(self.raw_jobs):
+            raise ValueError("job_sources must be aligned with raw_jobs")
+        return self
 
 
 class JobBatchResponse(Contract):

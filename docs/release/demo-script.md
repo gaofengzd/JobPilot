@@ -1,27 +1,36 @@
-# JobPilot v1.0 Demo Script
+# 三分钟演示脚本（JobPilot v1.1）
 
-This script is the repeatable three-minute demonstration. It is a runbook, not
-a claim that a recording has been produced.
+## 启动与准备
 
-## Before the demo
+在 CMD 中配置 `.env` 后运行 `start.cmd`。若 8000 已占用，先 `set JOBPILOT_PORT=8765`。
+打开启动窗口提示的网址，保存一份脱敏简历。在「即时分析」点击「载入岗位示例」填入示例 JD，点击分析会真实调用 GLM。
+本轮录屏 `demo.webm` 与截图 `demo.png` 来自真实 API/GLM/BGE 页面运行，不是 fixture。
 
-1. Copy `.env.example` to `.env` and set the GLM-4.7 key and local BGE paths.
-2. Start the API with `uv run --locked uvicorn app.api.main:app --host 127.0.0.1 --port 8000`.
-3. In `frontend/`, run `npm install` and `npm run dev`.
-4. Open the Vue URL and confirm `GET /health` returns `status=ok`.
+## 演示顺序
 
-## Walkthrough
+- 0:00–0:30：说明输入是一份简历与多个 JD，来源链接手填；不爬平台、不自动投递。
+- 0:30–1:00：开始分析。说明 GLM 抽取、Pydantic 契约与 Python 原文校验；等待可讲解架构。
+- 1:00–1:40：查看候选画像、岗位卡片和投递清单。展开评分依据，说明覆盖率和项目相关性由 Python 计算，不是录用概率。
+- 1:40–2:20：打开详情，展示 required/preferred、Gap、JD 引用和学习引用原文；简历建议只能使用已有事实。
+- 2:20–2:40：切换第二个岗位，按需生成详情；页面修改输入不会污染旧报告的输入快照。
+- 2:40–3:00：下载 JSON/Markdown，展示请求编号、日志与 acceptance.json 的离线/真实验证区别。
 
-1. Paste the de-identified resume and one or more sample JDs.
-2. Select a target job and start analysis.
-3. Show the candidate profile and evidence, then compare required/preferred
-   skill coverage for the submitted jobs.
-4. Show the selected job's gaps, JD evidence, retrieved learning sources, and
-   resume suggestions. Explain that score and coverage are calculated in Python.
-5. Open `eval/reports/day9-v0.6.md` and show the metrics plus three failure
-   analyses. Mention that the full report used real GLM/BGE in its recorded run.
-6. Demonstrate a controlled invalid input, such as an empty resume or an
-   unsupported upload, and show the explicit error instead of a fabricated report.
+等待模型的时间可在讲解时覆盖，不能剪辑成虚假的固定低延迟承诺。
 
-The demo must not claim Docker or a live model run unless that run was executed
-in the environment being presented.
+## 失败场景
+
+- 空输入：网页拒绝提交；无效/过大文件：服务端返回受控错误。
+- 某条 JD 失败：保留其他结果，并展示逐岗位错误。
+- 知识库缺少某技能：保留 Gap 和资料不足提示，不假造引用。
+- 模型网络失败：页面显示安全错误和请求编号；使用编号定位日志，不能将该请求算作成功。
+
+## 复测命令
+
+```cmd
+uv run --locked python -m scripts.verify_live --api http://127.0.0.1:8765
+cd frontend
+npm run test:live
+```
+
+第二条命令默认连接 8765 的真实生产页面；使用其他地址时设置 `JOBPILOT_LIVE_URL`。
+`npm run test:e2e` 则是 fixture 回归，不是模型验收。

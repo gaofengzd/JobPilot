@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+# Local pytest basetemp used to dodge the Windows Temp permission issue.
+.pytest-tmp/
 .ruff_cache/
 .coverage
 htmlcov/
@@ -29,3 +31,19 @@ eval/reports/*
 /package-lock.json
 .DS_Store
 Thumbs.db
+
+frontend/test-results/
+frontend/playwright-report/
+
+# Current public-fixture acceptance evidence; historical evidence remains frozen.
+!eval/reports/v1.1-full.json
+!eval/reports/v1.1-full.md
+!eval/reports/v1.1-live/
+!eval/reports/v1.1-live/**
+
+!eval/reports/v1.1-full-first-attempt.json
+!eval/reports/v1.1-full-first-attempt.md
+
+frontend/test-results-live/
+
+!eval/reports/v1.1-container.json

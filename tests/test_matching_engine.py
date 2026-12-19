@@ -6,13 +6,15 @@ from pathlib import Path
 
 import pytest
 
+from app.business.batch_analyzer import BatchAnalyzer
 from app.business.matching_engine import MatchingEngine, match_key, normalize_skill
 from app.core.exceptions import MatchCalculationError
-from app.schemas.candidate import CandidateProfile, Project
+from app.schemas.candidate import CandidateProfile, Experience, Project
 from app.schemas.job import JobProfile
 from app.services.embedding import BGEEmbeddingClient
 
 CASES_PATH = Path(__file__).parents[1] / "eval" / "datasets" / "matching_cases.json"
+QUALITY_CASES_PATH = CASES_PATH.with_name("matching_quality_cases.json")
 
 
 class StaticEmbedding:
@@ -29,11 +31,18 @@ class StaticEmbedding:
 
 @pytest.mark.parametrize(
     "case",
-    json.loads(CASES_PATH.read_text(encoding="utf-8")),
+    json.loads(CASES_PATH.read_text(encoding="utf-8"))
+    + json.loads(QUALITY_CASES_PATH.read_text(encoding="utf-8")),
     ids=lambda case: case["id"],
 )
 def test_skill_matching_cases(case):
-    candidate = CandidateProfile(skills=case["candidate_skills"])
+    candidate = CandidateProfile(
+        skills=case["candidate_skills"],
+        projects=[Project.model_validate(item) for item in case.get("candidate_projects", [])],
+        experiences=[
+            Experience.model_validate(item) for item in case.get("candidate_experiences", [])
+        ],
+    )
     job = JobProfile(
         job_index=3,
         title="Engineer",
@@ -49,6 +58,14 @@ def test_skill_matching_cases(case):
     assert result.missing_preferred_skills == expected["missing_preferred"]
     assert result.required_skill_coverage == pytest.approx(expected["required_coverage"])
     assert result.preferred_skill_coverage == pytest.approx(expected["preferred_coverage"])
+    batch = BatchAnalyzer().analyze(
+        candidate, [job.model_copy(update={"job_index": 0})], total_jobs=1
+    )
+    matched = set(result.matched_required_skills + result.matched_preferred_skills)
+    keys = {match_key(skill) for skill in matched}
+    assert all(
+        item.candidate_has_evidence == (match_key(item.skill) in keys) for item in batch.frequencies
+    )
 
 
 def test_alias_dictionary_is_explicit_and_does_not_merge_related_frameworks():

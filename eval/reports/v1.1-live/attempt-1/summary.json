@@ -1,0 +1,47 @@
+{
+  "mode": "live",
+  "version": "1.1.0",
+  "timestamp": "2026-11-27T01:50:25.671983+08:00",
+  "results": [
+    {
+      "case": "text-single",
+      "ok": false,
+      "error_type": "ValidationError",
+      "duration_seconds": 118.81
+    },
+    {
+      "case": "pdf-single",
+      "ok": false,
+      "error_type": "ValidationError",
+      "duration_seconds": 15.51
+    },
+    {
+      "case": "batch-five",
+      "ok": false,
+      "http_status": 502,
+      "status": "error",
+      "request_id": "045f4740-fb81-4633-99cf-73f0e3106fcb",
+      "duration_seconds": 1.21,
+      "errors": [
+        "{'code': 'ModelCallError', 'message': 'Model request failed. Check endpoint, credentials and provider availability.', 'request_id': '045f4740-fb81-4633-99cf-73f0e3106fcb'}"
+      ]
+    },
+    {
+      "case": "detail-second",
+      "ok": false,
+      "http_status": 502,
+      "status": "error",
+      "request_id": "00e6bd37-84ea-4e76-ac60-39491be0e3b3",
+      "duration_seconds": 0.61,
+      "errors": [
+        "{'code': 'ModelCallError', 'message': 'Model request failed. Check endpoint, credentials and provider availability.', 'request_id': '00e6bd37-84ea-4e76-ac60-39491be0e3b3'}"
+      ]
+    },
+    {
+      "case": "uncovered-skill",
+      "ok": false,
+      "error_type": "ValidationError",
+      "duration_seconds": 49.26
+    }
+  ]
+}

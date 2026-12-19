@@ -1,0 +1,7 @@
+{
+  "detail": {
+    "code": "ModelCallError",
+    "message": "Model request failed. Check endpoint, credentials and provider availability.",
+    "request_id": "045f4740-fb81-4633-99cf-73f0e3106fcb"
+  }
+}

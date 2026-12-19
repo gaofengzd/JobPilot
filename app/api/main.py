@@ -2,17 +2,22 @@
 
 import logging
 from collections.abc import Callable
+from pathlib import Path
 from time import perf_counter
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.dependencies import ApiServices, build_default_services
 from app.api.routes.agent import router as agent_router
 from app.api.routes.health import router as health_router
 from app.api.routes.jobs import router as jobs_router
+from app.api.routes.library import router as library_router
 from app.api.routes.resume import router as resume_router
+from app.core.config import PROJECT_ROOT
 from app.core.exceptions import (
     BatchAnalysisError,
     ConfigurationError,
@@ -26,7 +31,8 @@ from app.core.exceptions import (
     RetrievalError,
     StructuredOutputError,
 )
-from app.core.logging import configure_logging, log_event
+from app.core.logging import configure_logging, log_event, request_id_context
+from app.services.library import LibraryStore
 
 logger = configure_logging()
 
@@ -35,8 +41,9 @@ def create_app(
     services: ApiServices | None = None,
     *,
     services_factory: Callable[[], ApiServices] = build_default_services,
+    library_path: Path | None = None,
 ) -> FastAPI:
-    application = FastAPI(title="JobPilot API", version="1.0.0")
+    application = FastAPI(title="JobPilot API", version="1.1.0")
     application.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -46,20 +53,35 @@ def create_app(
             "http://127.0.0.1:5174",
         ],
         allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
     )
     application.state.services = services
     application.state.services_factory = services_factory
+    from os import getenv
+
+    configured_path = getenv("JOBPILOT_LIBRARY_PATH")
+    application.state.library = LibraryStore(
+        library_path
+        or (
+            Path(configured_path)
+            if configured_path
+            else PROJECT_ROOT / "data" / "private" / "jobpilot.sqlite3"
+        )
+    )
     application.include_router(resume_router)
     application.include_router(jobs_router)
     application.include_router(agent_router)
     application.include_router(health_router)
+    application.include_router(library_router)
 
     @application.middleware("http")
     async def request_logging(request: Request, call_next):
         started = perf_counter()
-        request_id = request.headers.get("x-request-id", "")[:64] or None
+        request_id = str(uuid4())
+        request.state.request_id = request_id
+        token = request_id_context.set(request_id)
         try:
             response = await call_next(request)
         except Exception as exc:
@@ -73,7 +95,9 @@ def create_app(
                 duration_ms=round((perf_counter() - started) * 1000, 2),
                 error_type=type(exc).__name__,
             )
+            request_id_context.reset(token)
             raise
+        response.headers["X-Request-ID"] = request_id
         log_event(
             logger,
             "api.request.completed",
@@ -82,6 +106,7 @@ def create_app(
             status="success" if response.status_code < 400 else "failed",
             duration_ms=round((perf_counter() - started) * 1000, 2),
         )
+        request_id_context.reset(token)
         return response
 
     @application.exception_handler(JobPilotError)
@@ -93,10 +118,29 @@ def create_app(
                 "detail": {
                     "code": type(exc).__name__,
                     "message": str(exc),
+                    "request_id": _request.state.request_id,
                 }
             },
         )
 
+    @application.exception_handler(Exception)
+    async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", "unknown")
+        return JSONResponse(
+            status_code=500,
+            headers={"X-Request-ID": request_id},
+            content={
+                "detail": {
+                    "code": "InternalError",
+                    "message": "Unexpected failure; inspect logs with request_id.",
+                    "request_id": request_id,
+                }
+            },
+        )
+
+    web = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if (web / "index.html").is_file():
+        application.mount("/", StaticFiles(directory=web, html=True), name="web")
     return application
 
 

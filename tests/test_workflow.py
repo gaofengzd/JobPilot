@@ -7,7 +7,7 @@ from app.agents.learning_planner import LearningPlanner
 from app.agents.resume_optimizer import ResumeOptimizer
 from app.business.batch_analyzer import BatchAnalyzer
 from app.business.matching_engine import MatchingEngine
-from app.core.exceptions import JobGroundingError
+from app.core.exceptions import JobGroundingError, MatchCalculationError, RetrievalError
 from app.graph.nodes import WorkflowDependencies
 from app.graph.state import create_initial_state
 from app.graph.workflow import build_workflow
@@ -77,10 +77,17 @@ class CountingRetriever:
         ]
 
 
-def dependencies(resume_parser, jd_analyzer, retriever=None, retriever_factory=None):
+def dependencies(
+    resume_parser,
+    jd_analyzer,
+    retriever=None,
+    retriever_factory=None,
+    pros_cons=None,
+):
     return WorkflowDependencies(
         resume_parser=resume_parser,
         jd_analyzer=jd_analyzer,
+        pros_cons_extractor=pros_cons,
         matching_engine=MatchingEngine(),
         gap_analyzer=GapAnalyzer(),
         batch_analyzer=BatchAnalyzer(),
@@ -91,11 +98,13 @@ def dependencies(resume_parser, jd_analyzer, retriever=None, retriever_factory=N
     )
 
 
-def invoke(deps, jobs, *, selected=0, need_advice=True):
+def invoke(deps, jobs, *, selected=0, need_advice=True, sources=None):
     graph = build_workflow(deps)
     state = create_initial_state(
         resume_text="Built a Python API",
         raw_jobs=jobs,
+        resume_path=None,
+        job_sources=sources,
         selected_job_index=selected,
         need_advice=need_advice,
     )
@@ -148,7 +157,7 @@ def test_no_gap_skips_retrieval_and_learning_branch():
     assert report.status == "success"
 
 
-def test_need_advice_false_skips_rag_but_keeps_gap_and_resume_step():
+def test_need_advice_false_skips_advice_but_keeps_gap():
     retriever = CountingRetriever([])
     result = invoke(
         dependencies(
@@ -162,6 +171,7 @@ def test_need_advice_false_skips_rag_but_keeps_gap_and_resume_step():
     report = result["final_report"]
     assert [gap.skill for gap in report.skill_gaps] == ["Docker"]
     assert retriever.calls == []
+    assert report.resume_suggestions == []
     assert report.learning_plan is None
     assert report.retrieved_context == []
     assert report.status == "success"
@@ -250,3 +260,47 @@ def test_compiled_graph_contains_day7_nodes():
         "optimize_resume",
         "final_report",
     } <= names
+
+
+class SelectiveMatchingEngine(MatchingEngine):
+    def __init__(self, failed):
+        super().__init__()
+        self.failed = set(failed)
+
+    def match(self, candidate, job):
+        if job.job_index in self.failed:
+            raise MatchCalculationError("Synthetic matching failure.")
+        return super().match(candidate, job)
+
+
+def test_matching_failure_is_local_and_all_failed_stays_failed():
+    deps = dependencies(CountingResumeParser(), StaticJDAnalyzer(failures={2}))
+    deps.matching_engine = SelectiveMatchingEngine({0})
+    state = invoke(deps, ["Python", "Python", "Python", "Python"], need_advice=False)
+    report = state["final_report"]
+    assert report.status == "partial"
+    assert report.match_errors == {0: "Synthetic matching failure."}
+    assert report.job_errors == {2: "Synthetic JD failure."}
+    assert [match.job_index for match in report.match_results] == [1, 3]
+    assert report.resume_suggestions == []
+    assert state["retry_count"] == 0
+    assert report.batch_statistics.valid_jobs == 3
+
+    deps.matching_engine = SelectiveMatchingEngine({0, 1})
+    report = invoke(deps, ["Python", "Python"], need_advice=False)["final_report"]
+    assert report.status == "failed"
+    assert len(report.match_errors) == 2
+    assert report.match_results == []
+
+
+def test_retrieval_initialization_failure_preserves_matches_and_gaps():
+    def unavailable():
+        raise RetrievalError("Synthetic index failure.")
+
+    deps = dependencies(CountingResumeParser(), StaticJDAnalyzer(), retriever_factory=unavailable)
+    report = invoke(deps, ["Python,Docker"])["final_report"]
+    assert report.status == "partial"
+    assert len(report.match_results) == 1
+    assert report.skill_gaps[0].skill == "Docker"
+    assert not report.retrieved_context
+    assert any("知识库暂不可用" in message for message in report.errors)

@@ -2,7 +2,11 @@
 
 from collections import defaultdict
 
-from app.business.matching_engine import match_key
+from app.business.matching_engine import (
+    candidate_skill_evidence,
+    introductory_skill_keys,
+    match_key,
+)
 from app.core.exceptions import BatchAnalysisError
 from app.schemas.batch import BatchStatistics, SkillFrequency
 from app.schemas.candidate import CandidateProfile
@@ -37,10 +41,15 @@ class BatchAnalyzer:
         required_counts: dict[str, int] = defaultdict(int)
         preferred_counts: dict[str, int] = defaultdict(int)
         any_counts: dict[str, int] = defaultdict(int)
+        introductory_only: set[str] = set()
+        practice_needed: set[str] = set()
         labels: dict[str, str] = {}
         for job in jobs:
             required = _skill_set(job.required_skills, labels)
             preferred = _skill_set(job.preferred_skills, labels)
+            introductory = introductory_skill_keys(job)
+            introductory_only.update(introductory)
+            practice_needed.update((required | preferred) - introductory)
             for skill in required:
                 required_counts[skill] += 1
             for skill in preferred:
@@ -48,7 +57,9 @@ class BatchAnalyzer:
             for skill in required | preferred:
                 any_counts[skill] += 1
 
-        candidate_skills = {match_key(skill) for skill in candidate.skills}
+        candidate_skills = candidate_skill_evidence(
+            candidate, labels.values(), introductory=frozenset(introductory_only - practice_needed)
+        )
         valid_jobs = len(jobs)
         frequencies = [
             SkillFrequency(

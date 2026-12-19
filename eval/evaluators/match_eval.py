@@ -1,7 +1,7 @@
 """Deterministic skill-match metrics against human-authored cases."""
 
 from app.business.matching_engine import MatchingEngine, normalize_skill
-from app.schemas.candidate import CandidateProfile
+from app.schemas.candidate import CandidateProfile, Experience, Project
 from app.schemas.job import JobProfile
 
 
@@ -13,7 +13,16 @@ def evaluate_matching(cases: list[dict]) -> dict:
     failures = []
     for case in cases:
         result = engine.match(
-            CandidateProfile(skills=case["candidate_skills"]),
+            CandidateProfile(
+                skills=case["candidate_skills"],
+                projects=[
+                    Project.model_validate(item) for item in case.get("candidate_projects", [])
+                ],
+                experiences=[
+                    Experience.model_validate(item)
+                    for item in case.get("candidate_experiences", [])
+                ],
+            ),
             JobProfile(
                 job_index=0,
                 title="Evaluation Job",

@@ -4,11 +4,17 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from app.schemas.common import Contract, EvidenceRef, NonEmptyText, NonNegativeInt
+from app.schemas.common import Contract, EvidenceRef, HttpLink, NonEmptyText, NonNegativeInt
 
 
-class JobProfile(Contract):
-    job_index: NonNegativeInt
+class JobProfileFields(Contract):
+    """JD-derived facts, shared by the extraction draft and the stored profile.
+
+    Every field here is extracted from the posting and therefore takes part in
+    JD grounding.  Fields that come from outside the posting (``job_index``,
+    ``source_url``) live on the concrete classes instead.
+    """
+
     title: NonEmptyText
     company: NonEmptyText | None = None
     required_skills: list[NonEmptyText] = Field(
@@ -49,3 +55,31 @@ class JobProfile(Contract):
         if set(required) & set(preferred):
             raise ValueError("Required and preferred skills must be disjoint")
         return self
+
+
+class JobProfileDraft(JobProfileFields):
+    """The schema handed to the extractor: JD facts only.
+
+    ``source_url`` is deliberately absent.  A tool-calling model asked for that
+    field fills it with a placeholder such as the *string* ``"null"``, which then
+    fails URL validation and costs an entire posting; provenance is never a
+    question the model should be asked.  ``app/agents/jd_analyzer.py`` converts a
+    draft into a :class:`JobProfile` and attaches the user-supplied link.
+    """
+
+    title: NonEmptyText | None = Field(
+        default=None, description="Exact job title in the JD, or null when there is no clear title."
+    )
+    job_index: NonNegativeInt
+
+
+class JobProfile(JobProfileFields):
+    job_index: NonNegativeInt
+    source_url: HttpLink | None = Field(
+        default=None,
+        description=(
+            "Posting URL supplied by the user at import time. It is passed through "
+            "verbatim and is never derived from JD text, so it takes no part in "
+            "JD grounding."
+        ),
+    )

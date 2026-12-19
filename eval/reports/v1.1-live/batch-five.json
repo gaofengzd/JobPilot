@@ -1,0 +1,1180 @@
+{
+  "request_id": "7899578d-250e-42ed-a2dc-d7b4ef266b51",
+  "status": "success",
+  "candidate_profile": {
+    "education": [
+      {
+        "school": "Southlake University",
+        "degree": "Bachelor",
+        "major": "Computer Science",
+        "start_date": "2022",
+        "end_date": "2026"
+      }
+    ],
+    "skills": [
+      "Python",
+      "FastAPI",
+      "PostgreSQL"
+    ],
+    "projects": [
+      {
+        "name": "Campus API",
+        "description": "REST API for course search",
+        "technologies": [
+          "Python",
+          "FastAPI",
+          "PostgreSQL"
+        ],
+        "achievements": [
+          "Reduced median response time to 120 ms"
+        ]
+      }
+    ],
+    "experiences": [],
+    "certificates": [],
+    "evidence": [
+      {
+        "source_id": "resume:text",
+        "quote": "Education: Southlake University",
+        "locator": "line:2"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Degree: Bachelor",
+        "locator": "line:3"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Major: Computer Science",
+        "locator": "line:4"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Dates: 2022-2026",
+        "locator": "line:5"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Skills: Python, FastAPI, PostgreSQL",
+        "locator": "line:6"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Project: Campus API",
+        "locator": "line:7"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Description: REST API for course search",
+        "locator": "line:8"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Technologies: Python, FastAPI, PostgreSQL",
+        "locator": "line:9"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Achievement: Reduced median response time to 120 ms",
+        "locator": "line:10"
+      }
+    ]
+  },
+  "job_profiles": [
+    {
+      "title": "Backend Engineer",
+      "company": "Northstar Labs",
+      "required_skills": [
+        "Python",
+        "FastAPI",
+        "PostgreSQL"
+      ],
+      "preferred_skills": [
+        "Redis",
+        "Docker"
+      ],
+      "responsibilities": [
+        "Build and maintain REST APIs"
+      ],
+      "education_requirement": "Bachelor degree",
+      "experience_requirement": "2 years backend development",
+      "keywords": [
+        "API",
+        "reliability"
+      ],
+      "evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Title: Backend Engineer",
+          "locator": "line:1"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Company: Northstar Labs",
+          "locator": "line:2"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Required skills: Python, FastAPI, PostgreSQL",
+          "locator": "line:3"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: Redis, Docker",
+          "locator": "line:4"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Responsibilities: Build and maintain REST APIs",
+          "locator": "line:5"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Education requirement: Bachelor degree",
+          "locator": "line:6"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Experience requirement: 2 years backend development",
+          "locator": "line:7"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Keywords: API, reliability",
+          "locator": "line:8"
+        }
+      ],
+      "job_index": 0,
+      "source_url": null
+    },
+    {
+      "title": "AI Agent Engineer",
+      "company": "Pine Research",
+      "required_skills": [
+        "Python",
+        "LangGraph",
+        "RAG"
+      ],
+      "preferred_skills": [
+        "FastAPI",
+        "vector databases"
+      ],
+      "responsibilities": [
+        "Build evidence-grounded assistant workflows"
+      ],
+      "education_requirement": null,
+      "experience_requirement": "2 years applied AI development",
+      "keywords": [
+        "agents",
+        "retrieval"
+      ],
+      "evidence": [
+        {
+          "source_id": "job:1",
+          "quote": "Required skills: Python, LangGraph, RAG",
+          "locator": "line:3"
+        },
+        {
+          "source_id": "job:1",
+          "quote": "Preferred skills: FastAPI, vector databases",
+          "locator": "line:4"
+        },
+        {
+          "source_id": "job:1",
+          "quote": "Responsibilities: Build evidence-grounded assistant workflows",
+          "locator": "line:5"
+        },
+        {
+          "source_id": "job:1",
+          "quote": "Experience requirement: 2 years applied AI development",
+          "locator": "line:6"
+        },
+        {
+          "source_id": "job:1",
+          "quote": "Keywords: agents, retrieval",
+          "locator": "line:7"
+        },
+        {
+          "source_id": "job:1",
+          "quote": "Title: AI Agent Engineer",
+          "locator": "line:1"
+        },
+        {
+          "source_id": "job:1",
+          "quote": "Company: Pine Research",
+          "locator": "line:2"
+        }
+      ],
+      "job_index": 1,
+      "source_url": null
+    },
+    {
+      "title": "Data Engineer",
+      "company": "River Analytics",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "Airflow"
+      ],
+      "preferred_skills": [
+        "dbt",
+        "Spark"
+      ],
+      "responsibilities": [
+        "Build reliable batch data pipelines"
+      ],
+      "education_requirement": null,
+      "experience_requirement": "3 years data engineering",
+      "keywords": [
+        "ETL",
+        "data quality"
+      ],
+      "evidence": [
+        {
+          "source_id": "job:2",
+          "quote": "Must-have skills: Python, SQL, Airflow",
+          "locator": "line:3"
+        },
+        {
+          "source_id": "job:2",
+          "quote": "Nice-to-have skills: dbt, Spark",
+          "locator": "line:4"
+        },
+        {
+          "source_id": "job:2",
+          "quote": "Responsibilities: Build reliable batch data pipelines",
+          "locator": "line:5"
+        },
+        {
+          "source_id": "job:2",
+          "quote": "Experience requirement: 3 years data engineering",
+          "locator": "line:6"
+        },
+        {
+          "source_id": "job:2",
+          "quote": "Keywords: ETL, data quality",
+          "locator": "line:7"
+        }
+      ],
+      "job_index": 2,
+      "source_url": null
+    },
+    {
+      "title": "QA Automation Engineer",
+      "company": "Maple Systems",
+      "required_skills": [
+        "Python",
+        "pytest",
+        "Selenium"
+      ],
+      "preferred_skills": [
+        "Playwright",
+        "Jenkins"
+      ],
+      "responsibilities": [
+        "Design automated regression suites"
+      ],
+      "education_requirement": null,
+      "experience_requirement": "2 years test automation",
+      "keywords": [
+        "quality",
+        "regression"
+      ],
+      "evidence": [
+        {
+          "source_id": "job:3",
+          "quote": "Company: Maple Systems",
+          "locator": "line:2"
+        },
+        {
+          "source_id": "job:3",
+          "quote": "Required skills: Python, pytest, Selenium",
+          "locator": "line:3"
+        },
+        {
+          "source_id": "job:3",
+          "quote": "Preferred skills: Playwright, Jenkins",
+          "locator": "line:4"
+        },
+        {
+          "source_id": "job:3",
+          "quote": "Responsibilities: Design automated regression suites",
+          "locator": "line:5"
+        },
+        {
+          "source_id": "job:3",
+          "quote": "Experience requirement: 2 years test automation",
+          "locator": "line:6"
+        },
+        {
+          "source_id": "job:3",
+          "quote": "Keywords: quality, regression",
+          "locator": "line:7"
+        }
+      ],
+      "job_index": 3,
+      "source_url": null
+    },
+    {
+      "title": "Platform Engineer",
+      "company": "Summit Cloud",
+      "required_skills": [
+        "Linux",
+        "Terraform",
+        "Kubernetes"
+      ],
+      "preferred_skills": [
+        "Go",
+        "Prometheus"
+      ],
+      "responsibilities": [
+        "Operate the internal deployment platform"
+      ],
+      "education_requirement": null,
+      "experience_requirement": "4 years platform engineering",
+      "keywords": [
+        "infrastructure",
+        "observability"
+      ],
+      "evidence": [
+        {
+          "source_id": "job:4",
+          "quote": "Title: Platform Engineer",
+          "locator": "line:1"
+        },
+        {
+          "source_id": "job:4",
+          "quote": "Company: Summit Cloud",
+          "locator": "line:2"
+        },
+        {
+          "source_id": "job:4",
+          "quote": "Necessary skills: Linux, Terraform, Kubernetes",
+          "locator": "line:3"
+        },
+        {
+          "source_id": "job:4",
+          "quote": "A plus: Go, Prometheus",
+          "locator": "line:4"
+        },
+        {
+          "source_id": "job:4",
+          "quote": "Responsibilities: Operate the internal deployment platform",
+          "locator": "line:5"
+        },
+        {
+          "source_id": "job:4",
+          "quote": "Experience requirement: 4 years platform engineering",
+          "locator": "line:6"
+        },
+        {
+          "source_id": "job:4",
+          "quote": "Keywords: infrastructure, observability",
+          "locator": "line:7"
+        }
+      ],
+      "job_index": 4,
+      "source_url": null
+    }
+  ],
+  "pros_cons": [
+    {
+      "job_index": 0,
+      "pros": [],
+      "cons": [
+        {
+          "summary": "学历门槛",
+          "detail": "Education requirement: Bachelor degree",
+          "evidence": [
+            {
+              "source_id": "job:0",
+              "quote": "Education requirement: Bachelor degree",
+              "locator": "line:6"
+            }
+          ]
+        },
+        {
+          "summary": "经验年限要求",
+          "detail": "Experience requirement: 2 years backend development",
+          "evidence": [
+            {
+              "source_id": "job:0",
+              "quote": "Experience requirement: 2 years backend development",
+              "locator": "line:7"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "job_index": 1,
+      "pros": [
+        {
+          "summary": "探索 Rust 技术栈",
+          "detail": "The team is exploring Rust",
+          "evidence": [
+            {
+              "source_id": "job:1",
+              "quote": "The team is exploring Rust",
+              "locator": "line:8"
+            }
+          ]
+        }
+      ],
+      "cons": [
+        {
+          "summary": "需 2 年 AI 开发经验",
+          "detail": "2 years applied AI development",
+          "evidence": [
+            {
+              "source_id": "job:1",
+              "quote": "2 years applied AI development",
+              "locator": "line:6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "job_index": 2,
+      "pros": [],
+      "cons": [
+        {
+          "summary": "3年经验门槛",
+          "detail": "3 years data engineering",
+          "evidence": [
+            {
+              "source_id": "job:2",
+              "quote": "3 years data engineering",
+              "locator": "line:6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "job_index": 3,
+      "pros": [],
+      "cons": []
+    },
+    {
+      "job_index": 4,
+      "pros": [],
+      "cons": [
+        {
+          "summary": "四年经验门槛",
+          "detail": "Experience requirement: 4 years platform engineering",
+          "evidence": [
+            {
+              "source_id": "job:4",
+              "quote": "Experience requirement: 4 years platform engineering",
+              "locator": "line:6"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "match_results": [
+    {
+      "job_index": 0,
+      "matched_required_skills": [
+        "Python",
+        "FastAPI",
+        "PostgreSQL"
+      ],
+      "missing_required_skills": [],
+      "matched_preferred_skills": [],
+      "missing_preferred_skills": [
+        "Redis",
+        "Docker"
+      ],
+      "required_skill_coverage": 1.0,
+      "preferred_skill_coverage": 0.0,
+      "project_similarity": 0.624298,
+      "evidence": [
+        "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+        "required skill 'FastAPI' matched candidate skill 'FastAPI' (canonical: 'fastapi')",
+        "required skill 'PostgreSQL' matched candidate skill 'PostgreSQL' (canonical: 'postgresql')",
+        "project similarity: 'Campus API' <-> 'Build and maintain REST APIs' = 0.624298 (bge-large-zh-v1.5)",
+        "score 1.0: 68.73/100; available weights: required:0.5, preferred:0.2, project:0.3"
+      ],
+      "project_similarity_available": true,
+      "score": 68.73,
+      "score_version": "1.0"
+    },
+    {
+      "job_index": 1,
+      "matched_required_skills": [
+        "Python"
+      ],
+      "missing_required_skills": [
+        "LangGraph",
+        "RAG"
+      ],
+      "matched_preferred_skills": [
+        "FastAPI"
+      ],
+      "missing_preferred_skills": [
+        "vector databases"
+      ],
+      "required_skill_coverage": 0.3333333333333333,
+      "preferred_skill_coverage": 0.5,
+      "project_similarity": 0.443001,
+      "evidence": [
+        "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+        "preferred skill 'FastAPI' matched candidate skill 'FastAPI' (canonical: 'fastapi')",
+        "project similarity: 'Campus API' <-> 'Build evidence-grounded assistant workflows' = 0.443001 (bge-large-zh-v1.5)",
+        "score 1.0: 39.96/100; available weights: required:0.5, preferred:0.2, project:0.3"
+      ],
+      "project_similarity_available": true,
+      "score": 39.96,
+      "score_version": "1.0"
+    },
+    {
+      "job_index": 2,
+      "matched_required_skills": [
+        "Python"
+      ],
+      "missing_required_skills": [
+        "SQL",
+        "Airflow"
+      ],
+      "matched_preferred_skills": [],
+      "missing_preferred_skills": [
+        "dbt",
+        "Spark"
+      ],
+      "required_skill_coverage": 0.3333333333333333,
+      "preferred_skill_coverage": 0.0,
+      "project_similarity": 0.514905,
+      "evidence": [
+        "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+        "project similarity: 'Campus API' <-> 'Build reliable batch data pipelines' = 0.514905 (bge-large-zh-v1.5)",
+        "score 1.0: 32.11/100; available weights: required:0.5, preferred:0.2, project:0.3"
+      ],
+      "project_similarity_available": true,
+      "score": 32.11,
+      "score_version": "1.0"
+    },
+    {
+      "job_index": 3,
+      "matched_required_skills": [
+        "Python"
+      ],
+      "missing_required_skills": [
+        "pytest",
+        "Selenium"
+      ],
+      "matched_preferred_skills": [],
+      "missing_preferred_skills": [
+        "Playwright",
+        "Jenkins"
+      ],
+      "required_skill_coverage": 0.3333333333333333,
+      "preferred_skill_coverage": 0.0,
+      "project_similarity": 0.400465,
+      "evidence": [
+        "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+        "project similarity: 'Campus API' <-> 'Design automated regression suites' = 0.400465 (bge-large-zh-v1.5)",
+        "score 1.0: 28.68/100; available weights: required:0.5, preferred:0.2, project:0.3"
+      ],
+      "project_similarity_available": true,
+      "score": 28.68,
+      "score_version": "1.0"
+    },
+    {
+      "job_index": 4,
+      "matched_required_skills": [],
+      "missing_required_skills": [
+        "Linux",
+        "Terraform",
+        "Kubernetes"
+      ],
+      "matched_preferred_skills": [],
+      "missing_preferred_skills": [
+        "Go",
+        "Prometheus"
+      ],
+      "required_skill_coverage": 0.0,
+      "preferred_skill_coverage": 0.0,
+      "project_similarity": 0.420451,
+      "evidence": [
+        "project similarity: 'Campus API' <-> 'Operate the internal deployment platform' = 0.420451 (bge-large-zh-v1.5)",
+        "score 1.0: 12.61/100; available weights: required:0.5, preferred:0.2, project:0.3"
+      ],
+      "project_similarity_available": true,
+      "score": 12.61,
+      "score_version": "1.0"
+    }
+  ],
+  "selected_job_index": 0,
+  "skill_gaps": [
+    {
+      "skill": "Redis",
+      "requirement_type": "preferred",
+      "reason": "简历中未提及该岗位加分技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: Redis, Docker",
+          "locator": "line:4"
+        }
+      ],
+      "priority": 2
+    },
+    {
+      "skill": "Docker",
+      "requirement_type": "preferred",
+      "reason": "简历中未提及该岗位加分技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: Redis, Docker",
+          "locator": "line:4"
+        }
+      ],
+      "priority": 2
+    }
+  ],
+  "job_gaps": {
+    "0": [
+      {
+        "skill": "Redis",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Preferred skills: Redis, Docker",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      },
+      {
+        "skill": "Docker",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Preferred skills: Redis, Docker",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      }
+    ],
+    "1": [
+      {
+        "skill": "LangGraph",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:1",
+            "quote": "Required skills: Python, LangGraph, RAG",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "RAG",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:1",
+            "quote": "Required skills: Python, LangGraph, RAG",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "vector databases",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:1",
+            "quote": "Preferred skills: FastAPI, vector databases",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      }
+    ],
+    "2": [
+      {
+        "skill": "SQL",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:2",
+            "quote": "Must-have skills: Python, SQL, Airflow",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "Airflow",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:2",
+            "quote": "Must-have skills: Python, SQL, Airflow",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "dbt",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:2",
+            "quote": "Nice-to-have skills: dbt, Spark",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      },
+      {
+        "skill": "Spark",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:2",
+            "quote": "Nice-to-have skills: dbt, Spark",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      }
+    ],
+    "3": [
+      {
+        "skill": "pytest",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:3",
+            "quote": "Required skills: Python, pytest, Selenium",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "Selenium",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:3",
+            "quote": "Required skills: Python, pytest, Selenium",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "Playwright",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:3",
+            "quote": "Preferred skills: Playwright, Jenkins",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      },
+      {
+        "skill": "Jenkins",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:3",
+            "quote": "Preferred skills: Playwright, Jenkins",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      }
+    ],
+    "4": [
+      {
+        "skill": "Linux",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:4",
+            "quote": "Necessary skills: Linux, Terraform, Kubernetes",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "Terraform",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:4",
+            "quote": "Necessary skills: Linux, Terraform, Kubernetes",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "Kubernetes",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:4",
+            "quote": "Necessary skills: Linux, Terraform, Kubernetes",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "Go",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:4",
+            "quote": "A plus: Go, Prometheus",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      },
+      {
+        "skill": "Prometheus",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:4",
+            "quote": "A plus: Go, Prometheus",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      }
+    ]
+  },
+  "retrieved_context": [
+    {
+      "doc_id": "rag",
+      "chunk_id": "rag:0",
+      "content": "# RAG learning guide\n\nRetrieval augmented generation, or RAG, grounds generated advice in an external knowledge base. A basic pipeline loads trusted documents, splits them into traceable chunks, embeds each chunk, retrieves Top-K candidates, and preserves chunk identifiers for citations.\n\nPractice: prepare five labeled queries, calculate Hit at K, inspect failed retrievals, and reject learning claims that do not cite a retrieved chunk.",
+      "source": "rag.md",
+      "score": 0.6837466955184937
+    },
+    {
+      "doc_id": "test_case_design",
+      "chunk_id": "test_case_design:0",
+      "content": "# Test case design learning guide\n\nA test case states the precondition, the steps, the input, and the expected result, so someone else can run it and reach the same verdict. Derive cases from the requirements and keep one case per observable behaviour, so a failure points at one cause. Coverage that rests on ad hoc cases leaves gaps nobody can see.\n\nPractice: write cases for one feature with a precondition, steps, input, and expected result for each, have someone else execute them, and record where the wording was ambiguous.",
+      "source": "test_case_design.md",
+      "score": 0.6340645551681519
+    },
+    {
+      "doc_id": "test_strategy",
+      "chunk_id": "test_strategy:0",
+      "content": "# Test strategy learning guide\n\nA test strategy fixes the levels, the entry and exit criteria, and the risk ranking before execution starts, so later choices are already decided. Rank features by the damage a failure would cause and spend the deepest testing on the highest ranks. Name the environment and the data a level needs, because a missing environment is the usual reason a plan fails.\n\nPractice: rank the features of one release by failure impact, set entry and exit criteria for each level, and record which risks your plan does not cover.",
+      "source": "test_strategy.md",
+      "score": 0.6044674515724182
+    },
+    {
+      "doc_id": "loadrunner",
+      "chunk_id": "loadrunner:0",
+      "content": "# LoadRunner learning guide\n\nLoadRunner separates a scenario into a vuser script, a runtime scenario, and an analysis report. Correlate every dynamic value the server returns, such as a session id, before replaying, or the run will fail with errors that are not real load errors. Keep transactions around business steps rather than around single requests so the report answers a business question.\n\nPractice: record one business flow, correlate every dynamic value, run a 30 minute scenario with a steady load, and save the analysis session. Report the transaction response times you measured, not an estimate.",
+      "source": "loadrunner.md",
+      "score": 0.5938737392425537
+    },
+    {
+      "doc_id": "docker",
+      "chunk_id": "docker:0",
+      "content": "# Docker learning guide\n\nDocker packages an application and its runtime into a repeatable container image. Start with a small Python base image, copy the lock files first, install locked dependencies, then copy application code. Run as a non-root user and keep secrets outside the image.\n\nPractice: containerize a Python API, add a health check, build the image, and record the successful container command.",
+      "source": "docker.md",
+      "score": 0.6329371929168701
+    }
+  ],
+  "learning_plan": {
+    "job_index": 0,
+    "tasks": [
+      {
+        "skill": "Docker",
+        "priority": 2,
+        "objective": "掌握岗位要求的 Docker 基础知识，并完成一次可验证的练习。",
+        "actions": [
+          "阅读 docker.md 中的 Docker 相关材料。",
+          "材料要点（docker.md）：# Docker learning guide\n\nDocker packages an application and its runtime into a repeatable container image. Start with a small Python base image, copy the lock files first, install locked dependencies, then copy application code. Run as a non-root user and keep secrets outside the image.\n\nPractice: containerize a Python API, add a health check, build the image, and record the successful container command.",
+          "基于上述材料完成一个最小的 Docker 练习，并记录操作、预期结果和实际结果。"
+        ],
+        "deliverable": "一个可运行的最小 Docker 示例与学习笔记。",
+        "source_chunk_ids": [
+          "docker:0"
+        ],
+        "estimated_hours": null
+      }
+    ],
+    "warnings": [
+      "Redis: 知识库素材不足，该技能差距保留，未生成缺乏依据的学习任务。"
+    ]
+  },
+  "resume_suggestions": [
+    {
+      "original_text": "Skills: Python, FastAPI, PostgreSQL",
+      "suggested_text": "Skills: Python, FastAPI, PostgreSQL | 相关技能：Python, FastAPI, PostgreSQL",
+      "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+      "candidate_evidence": [
+        {
+          "source_id": "resume:text",
+          "quote": "Skills: Python, FastAPI, PostgreSQL",
+          "locator": "line:6"
+        }
+      ],
+      "questions_to_confirm": [
+        "补充可量化成果前，请先与原始数据核实。"
+      ]
+    },
+    {
+      "original_text": "Technologies: Python, FastAPI, PostgreSQL",
+      "suggested_text": "Technologies: Python, FastAPI, PostgreSQL | 相关技能：Python, FastAPI, PostgreSQL",
+      "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+      "candidate_evidence": [
+        {
+          "source_id": "resume:text",
+          "quote": "Technologies: Python, FastAPI, PostgreSQL",
+          "locator": "line:9"
+        }
+      ],
+      "questions_to_confirm": [
+        "补充可量化成果前，请先与原始数据核实。"
+      ]
+    }
+  ],
+  "batch_statistics": {
+    "total_jobs": 5,
+    "valid_jobs": 5,
+    "failed_jobs": 0,
+    "frequencies": [
+      {
+        "skill": "Python",
+        "required_count": 4,
+        "preferred_count": 0,
+        "any_count": 4,
+        "ratio": 0.8,
+        "candidate_has_evidence": true
+      },
+      {
+        "skill": "FastAPI",
+        "required_count": 1,
+        "preferred_count": 1,
+        "any_count": 2,
+        "ratio": 0.4,
+        "candidate_has_evidence": true
+      },
+      {
+        "skill": "Airflow",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "dbt",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Docker",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Go",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Jenkins",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Kubernetes",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "LangGraph",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Linux",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Playwright",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "PostgreSQL",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": true
+      },
+      {
+        "skill": "Prometheus",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "pytest",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "RAG",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Redis",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Selenium",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Spark",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "SQL",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Terraform",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "vector databases",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 0.2,
+        "candidate_has_evidence": false
+      }
+    ],
+    "high_frequency_missing_skills": []
+  },
+  "job_errors": {},
+  "errors": [],
+  "warnings": [
+    "Redis: 知识库素材不足，该技能差距保留，未生成缺乏依据的学习任务。"
+  ],
+  "schema_version": "1.0"
+}

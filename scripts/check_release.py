@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
 import sys
@@ -22,6 +23,8 @@ REQUIRED_PATHS = (
     "frontend/package.json",
     "Dockerfile",
     "uv.lock",
+    "docs/release/acceptance.json",
+    "start.cmd",
 )
 
 
@@ -48,8 +51,8 @@ def check_release(root: Path) -> list[str]:
 
     try:
         project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-        if project.get("version") != "1.0.0":
-            errors.append("pyproject version must be 1.0.0")
+        if project.get("version") != "1.1.0":
+            errors.append("pyproject version must be 1.1.0")
         dependencies = {item.casefold() for item in project.get("dependencies", [])}
         if any(item.startswith("streamlit") for item in dependencies):
             errors.append("Streamlit must not be a maintained runtime dependency")
@@ -66,6 +69,13 @@ def check_release(root: Path) -> list[str]:
             errors.append("formal evaluation report must retain failure analyses")
     except (OSError, json.JSONDecodeError, AttributeError) as exc:
         errors.append(f"invalid formal evaluation report: {exc}")
+
+    try:
+        acceptance = json.loads((root / "docs/release/acceptance.json").read_text(encoding="utf-8"))
+        if acceptance.get("version") != project.get("version"):
+            errors.append("acceptance metadata must match project version")
+    except (OSError, json.JSONDecodeError):
+        errors.append("missing or invalid current acceptance manifest")
 
     tracked = _tracked_files(root)
     for forbidden in (".env", ".env.local"):
@@ -102,13 +112,24 @@ def check_release(root: Path) -> list[str]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--require-live", action="store_true")
+    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     errors = check_release(root)
+    if args.require_live:
+        evidence = json.loads((root / "docs/release/acceptance.json").read_text(encoding="utf-8"))
+        for name in ("offline", "web_build", "browser_mock", "live_api", "live_browser", "docker"):
+            if evidence.get("checks", {}).get(name, {}).get("status") != "passed":
+                errors.append(f"current acceptance not passed: {name}")
     if errors:
         print("RELEASE CHECK FAILED")
         print("\n".join(f"- {error}" for error in errors))
         return 1
-    print("RELEASE CHECK PASSED: v1.0.0 metadata, files, report, Docker, and API paths")
+    print(
+        "RELEASE CHECK PASSED: v1.1.0 static metadata, files, report and API paths. "
+        "Live acceptance is checked separately with --require-live."
+    )
     return 0
 
 

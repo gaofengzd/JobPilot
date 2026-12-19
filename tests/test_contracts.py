@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from app.graph.state import JobPilotState, create_initial_state
 from app.schemas.batch import BatchStatistics, SkillFrequency
 from app.schemas.candidate import CandidateProfile, Education, Experience, Project
-from app.schemas.common import EvidenceRef
+from app.schemas.common import MAX_JOBS_PER_REQUEST, EvidenceRef
 from app.schemas.gap import SkillGap
 from app.schemas.input import AgentInput
 from app.schemas.job import JobProfile
@@ -223,7 +223,7 @@ def test_request_state_isolation_and_complete_fields():
         {"resume_text": "resume", "raw_jobs": []},
         {"resume_text": "resume", "raw_jobs": [" "]},
         {"resume_text": "resume", "raw_jobs": ["job"], "selected_job_index": 1},
-        {"resume_text": "resume", "raw_jobs": ["job"] * 21},
+        {"resume_text": "resume", "raw_jobs": ["job"] * (MAX_JOBS_PER_REQUEST + 1)},
     ],
 )
 def test_invalid_initial_input(kwargs):

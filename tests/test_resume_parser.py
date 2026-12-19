@@ -4,6 +4,7 @@ import io
 import json
 import logging
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
@@ -11,7 +12,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.agents.resume_parser import ResumeParser, ground_candidate_profile
-from app.core.exceptions import ResumeGroundingError, ResumeReadError
+from app.core.exceptions import ResumeGroundingError, ResumeReadError, StructuredOutputError
 from app.core.logging import JsonFormatter
 from app.schemas.candidate import CandidateProfile, Education, Experience, Project
 from app.schemas.common import EvidenceRef
@@ -258,6 +259,8 @@ def test_ungrounded_model_output_is_rejected(profile):
 def test_ungrounded_values_are_logged_without_enabling_general_content_capture(
     monkeypatch,
 ):
+    monkeypatch.setenv("LOG_CAPTURE_CONTENT", "true")
+    monkeypatch.setenv("LOG_CAPTURE_CONTENT", "true")
     document = ResumeDocument(
         source_id="resume:test",
         text="Skills: Python",
@@ -366,6 +369,7 @@ def test_unsourceable_achievement_is_dropped_only_after_the_bounded_repair():
 
 
 def test_dropping_is_logged_as_filtered_not_failed(monkeypatch):
+    monkeypatch.setenv("LOG_CAPTURE_CONTENT", "true")
     stream = io.StringIO()
     logger = logging.Logger("jobpilot-test")
     handler = logging.StreamHandler(stream)
@@ -410,3 +414,35 @@ def test_a_fact_without_any_source_still_fails():
     profile = CandidateProfile(skills=["Docker"], evidence=[evidence("Skills: Python")])
     with pytest.raises(ResumeGroundingError):
         ResumeParser(FakeLLM(profile)).parse_document(document)
+
+
+def test_structured_resume_failure_gets_one_grounded_retry():
+    model = Mock()
+    model.structured.side_effect = [
+        StructuredOutputError("Invalid schema tool call"),
+        CandidateProfile(skills=["Python"], evidence=[evidence("Python")]),
+    ]
+    result = ResumeParser(model).parse_text("Skills: Python", request_id="repair-test")
+    assert result.skills == ["Python"]
+    assert result.evidence[0].locator == "line:1"
+    assert model.structured.call_count == 2
+    assert "repair attempt" in model.structured.call_args.kwargs["instruction"]
+
+
+def test_invalid_resume_repair_uses_only_grounded_initial_facts():
+    model = Mock()
+    model.structured.side_effect = [
+        CandidateProfile(skills=["Python", "Invented"], evidence=[evidence("Python")]),
+        StructuredOutputError("Invalid schema tool call"),
+    ]
+    result = ResumeParser(model).parse_text("Skills: Python")
+    assert result.skills == ["Python"]
+    assert model.structured.call_count == 2
+
+
+def test_structured_resume_failure_remains_bounded():
+    model = Mock()
+    model.structured.side_effect = StructuredOutputError("Invalid schema tool call")
+    with pytest.raises(StructuredOutputError, match="简历解析重试"):
+        ResumeParser(model).parse_text("Skills: Python")
+    assert model.structured.call_count == 2

@@ -1,0 +1,451 @@
+{
+  "request_id": "29fe7d60-31f8-4bff-8970-5c40feeec8ff",
+  "status": "success",
+  "candidate_profile": {
+    "education": [
+      {
+        "school": "Southlake University",
+        "degree": "Bachelor",
+        "major": "Computer Science",
+        "start_date": "2022-2026",
+        "end_date": null
+      }
+    ],
+    "skills": [
+      "Python",
+      "FastAPI",
+      "PostgreSQL"
+    ],
+    "projects": [
+      {
+        "name": "Campus API",
+        "description": "REST API for course search",
+        "technologies": [
+          "Python",
+          "FastAPI",
+          "PostgreSQL"
+        ],
+        "achievements": [
+          "Reduced median response time to 120 ms"
+        ]
+      }
+    ],
+    "experiences": [],
+    "certificates": [],
+    "evidence": [
+      {
+        "source_id": "resume:text",
+        "quote": "Education: Southlake University",
+        "locator": "line:2"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Degree: Bachelor",
+        "locator": "line:3"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Major: Computer Science",
+        "locator": "line:4"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Dates: 2022-2026",
+        "locator": "line:5"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Skills: Python, FastAPI, PostgreSQL",
+        "locator": "line:6"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Project: Campus API",
+        "locator": "line:7"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Description: REST API for course search",
+        "locator": "line:8"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Technologies: Python, FastAPI, PostgreSQL",
+        "locator": "line:9"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Achievement: Reduced median response time to 120 ms",
+        "locator": "line:10"
+      }
+    ]
+  },
+  "job_profiles": [
+    {
+      "title": "AI Agent Engineer",
+      "company": "Pine Research",
+      "required_skills": [
+        "Python",
+        "LangGraph",
+        "RAG"
+      ],
+      "preferred_skills": [
+        "FastAPI",
+        "vector databases"
+      ],
+      "responsibilities": [
+        "Build evidence-grounded assistant workflows"
+      ],
+      "education_requirement": null,
+      "experience_requirement": "2 years applied AI development",
+      "keywords": [
+        "agents",
+        "retrieval"
+      ],
+      "evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Title: AI Agent Engineer",
+          "locator": "line:1"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Company: Pine Research",
+          "locator": "line:2"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Required skills: Python, LangGraph, RAG",
+          "locator": "line:3"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: FastAPI, vector databases",
+          "locator": "line:4"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Responsibilities: Build evidence-grounded assistant workflows",
+          "locator": "line:5"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Experience requirement: 2 years applied AI development",
+          "locator": "line:6"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Keywords: agents, retrieval",
+          "locator": "line:7"
+        }
+      ],
+      "job_index": 0,
+      "source_url": null
+    }
+  ],
+  "pros_cons": [
+    {
+      "job_index": 0,
+      "pros": [],
+      "cons": [
+        {
+          "summary": "需2年AI经验",
+          "detail": "2 years applied AI development",
+          "evidence": [
+            {
+              "source_id": "job:0",
+              "quote": "2 years applied AI development",
+              "locator": "line:6"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "match_results": [
+    {
+      "job_index": 0,
+      "matched_required_skills": [
+        "Python"
+      ],
+      "missing_required_skills": [
+        "LangGraph",
+        "RAG"
+      ],
+      "matched_preferred_skills": [
+        "FastAPI"
+      ],
+      "missing_preferred_skills": [
+        "vector databases"
+      ],
+      "required_skill_coverage": 0.3333333333333333,
+      "preferred_skill_coverage": 0.5,
+      "project_similarity": 0.443001,
+      "evidence": [
+        "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+        "preferred skill 'FastAPI' matched candidate skill 'FastAPI' (canonical: 'fastapi')",
+        "project similarity: 'Campus API' <-> 'Build evidence-grounded assistant workflows' = 0.443001 (bge-large-zh-v1.5)",
+        "score 1.0: 39.96/100; available weights: required:0.5, preferred:0.2, project:0.3"
+      ],
+      "project_similarity_available": true,
+      "score": 39.96,
+      "score_version": "1.0"
+    }
+  ],
+  "selected_job_index": 0,
+  "skill_gaps": [
+    {
+      "skill": "LangGraph",
+      "requirement_type": "required",
+      "reason": "简历中未提及该岗位必需技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Required skills: Python, LangGraph, RAG",
+          "locator": "line:3"
+        }
+      ],
+      "priority": 1
+    },
+    {
+      "skill": "RAG",
+      "requirement_type": "required",
+      "reason": "简历中未提及该岗位必需技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Required skills: Python, LangGraph, RAG",
+          "locator": "line:3"
+        }
+      ],
+      "priority": 1
+    },
+    {
+      "skill": "vector databases",
+      "requirement_type": "preferred",
+      "reason": "简历中未提及该岗位加分技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: FastAPI, vector databases",
+          "locator": "line:4"
+        }
+      ],
+      "priority": 2
+    }
+  ],
+  "job_gaps": {
+    "0": [
+      {
+        "skill": "LangGraph",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Required skills: Python, LangGraph, RAG",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "RAG",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Required skills: Python, LangGraph, RAG",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "vector databases",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Preferred skills: FastAPI, vector databases",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      }
+    ]
+  },
+  "retrieved_context": [
+    {
+      "doc_id": "rag",
+      "chunk_id": "rag:0",
+      "content": "# RAG learning guide\n\nRetrieval augmented generation, or RAG, grounds generated advice in an external knowledge base. A basic pipeline loads trusted documents, splits them into traceable chunks, embeds each chunk, retrieves Top-K candidates, and preserves chunk identifiers for citations.\n\nPractice: prepare five labeled queries, calculate Hit at K, inspect failed retrievals, and reject learning claims that do not cite a retrieved chunk.",
+      "source": "rag.md",
+      "score": 0.7272406816482544
+    },
+    {
+      "doc_id": "langgraph",
+      "chunk_id": "langgraph:0",
+      "content": "# LangGraph learning guide\n\nLangGraph models an agent workflow as explicit state, nodes, edges, and conditional routing. Each node should return a small state update. Conditional edges select the next node from validated state. Retry and repair paths need a fixed upper bound.\n\nPractice: create a graph with validation, analysis, and one conditional branch. Test both routes and verify that retry stops at its configured limit.",
+      "source": "langgraph.md",
+      "score": 0.6394132971763611
+    },
+    {
+      "doc_id": "test_case_design",
+      "chunk_id": "test_case_design:0",
+      "content": "# Test case design learning guide\n\nA test case states the precondition, the steps, the input, and the expected result, so someone else can run it and reach the same verdict. Derive cases from the requirements and keep one case per observable behaviour, so a failure points at one cause. Coverage that rests on ad hoc cases leaves gaps nobody can see.\n\nPractice: write cases for one feature with a precondition, steps, input, and expected result for each, have someone else execute them, and record where the wording was ambiguous.",
+      "source": "test_case_design.md",
+      "score": 0.6353359222412109
+    },
+    {
+      "doc_id": "test_strategy",
+      "chunk_id": "test_strategy:0",
+      "content": "# Test strategy learning guide\n\nA test strategy fixes the levels, the entry and exit criteria, and the risk ranking before execution starts, so later choices are already decided. Rank features by the damage a failure would cause and spend the deepest testing on the highest ranks. Name the environment and the data a level needs, because a missing environment is the usual reason a plan fails.\n\nPractice: rank the features of one release by failure impact, set entry and exit criteria for each level, and record which risks your plan does not cover.",
+      "source": "test_strategy.md",
+      "score": 0.5772755742073059
+    },
+    {
+      "doc_id": "reliability_testing",
+      "chunk_id": "reliability_testing:0",
+      "content": "# Reliability testing learning guide\n\nReliability testing measures whether behaviour holds over time and under stress. Long duration runs expose leaks that short runs hide, and recovery testing restarts a component mid load to prove it returns to service. Record the failure rate, the time to recovery, and any state that was lost, because those three numbers describe the risk.\n\nPractice: run one scenario for several hours at a steady load, then kill a dependency and restart it. Record the memory trend, the recovery time, and what state survived.",
+      "source": "reliability_testing.md",
+      "score": 0.6178609132766724
+    }
+  ],
+  "learning_plan": {
+    "job_index": 0,
+    "tasks": [
+      {
+        "skill": "LangGraph",
+        "priority": 1,
+        "objective": "掌握岗位要求的 LangGraph 基础知识，并完成一次可验证的练习。",
+        "actions": [
+          "阅读 langgraph.md 中的 LangGraph 相关材料。",
+          "材料要点（langgraph.md）：# LangGraph learning guide\n\nLangGraph models an agent workflow as explicit state, nodes, edges, and conditional routing. Each node should return a small state update. Conditional edges select the next node from validated state. Retry and repair paths need a fixed upper bound.\n\nPractice: create a graph with validation, analysis, and one conditional branch. Test both routes and verify that retry stops at its configured limit.",
+          "基于上述材料完成一个最小的 LangGraph 练习，并记录操作、预期结果和实际结果。"
+        ],
+        "deliverable": "一个可运行的最小 LangGraph 示例与学习笔记。",
+        "source_chunk_ids": [
+          "langgraph:0"
+        ],
+        "estimated_hours": null
+      },
+      {
+        "skill": "RAG",
+        "priority": 1,
+        "objective": "掌握岗位要求的 RAG 基础知识，并完成一次可验证的练习。",
+        "actions": [
+          "阅读 rag.md 中的 RAG 相关材料。",
+          "材料要点（rag.md）：# RAG learning guide\n\nRetrieval augmented generation, or RAG, grounds generated advice in an external knowledge base. A basic pipeline loads trusted documents, splits them into traceable chunks, embeds each chunk, retrieves Top-K candidates, and preserves chunk identifiers for citations.\n\nPractice: prepare five labeled queries, calculate Hit at K, inspect failed retrievals, and reject learning claims that do not cite a retrieved chunk.",
+          "基于上述材料完成一个最小的 RAG 练习，并记录操作、预期结果和实际结果。"
+        ],
+        "deliverable": "一个可运行的最小 RAG 示例与学习笔记。",
+        "source_chunk_ids": [
+          "rag:0"
+        ],
+        "estimated_hours": null
+      }
+    ],
+    "warnings": [
+      "vector databases: 知识库素材不足，该技能差距保留，未生成缺乏依据的学习任务。"
+    ]
+  },
+  "resume_suggestions": [
+    {
+      "original_text": "Skills: Python, FastAPI, PostgreSQL",
+      "suggested_text": "Skills: Python, FastAPI, PostgreSQL | 相关技能：Python, FastAPI",
+      "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+      "candidate_evidence": [
+        {
+          "source_id": "resume:text",
+          "quote": "Skills: Python, FastAPI, PostgreSQL",
+          "locator": "line:6"
+        }
+      ],
+      "questions_to_confirm": [
+        "补充可量化成果前，请先与原始数据核实。"
+      ]
+    },
+    {
+      "original_text": "Technologies: Python, FastAPI, PostgreSQL",
+      "suggested_text": "Technologies: Python, FastAPI, PostgreSQL | 相关技能：Python, FastAPI",
+      "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+      "candidate_evidence": [
+        {
+          "source_id": "resume:text",
+          "quote": "Technologies: Python, FastAPI, PostgreSQL",
+          "locator": "line:9"
+        }
+      ],
+      "questions_to_confirm": [
+        "补充可量化成果前，请先与原始数据核实。"
+      ]
+    }
+  ],
+  "batch_statistics": {
+    "total_jobs": 1,
+    "valid_jobs": 1,
+    "failed_jobs": 0,
+    "frequencies": [
+      {
+        "skill": "FastAPI",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": true
+      },
+      {
+        "skill": "LangGraph",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Python",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": true
+      },
+      {
+        "skill": "RAG",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "vector databases",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": false
+      }
+    ],
+    "high_frequency_missing_skills": [
+      "LangGraph",
+      "RAG",
+      "vector databases"
+    ]
+  },
+  "job_errors": {},
+  "errors": [],
+  "warnings": [
+    "vector databases: 知识库素材不足，该技能差距保留，未生成缺乏依据的学习任务。"
+  ],
+  "schema_version": "1.0"
+}

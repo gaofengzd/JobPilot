@@ -1,5 +1,49 @@
 # 开发进度
 
+## 岗位工作台四轮优化（2026-12-02）
+
+### 第一轮：岗位库、简历版本与对比历史
+
+- 已接入本机 SQLite、岗位卡片与意向/备注管理、简历版本保存，以及勾选岗位生成和回看快照报告。
+- 真实 SQLite + FastAPI 离线回归覆盖新应用实例恢复、删除卡片后历史不变、五岗位后续追加对比和 PDF 页码证据。分析依赖为测试替身。
+- 实测全量 pytest 299 passed（1 个 Starlette 上游弃用警告）、Ruff、Vue 类型检查和构建通过。此次未复跑真实 GLM/BGE 或 Docker。
+- 本轮原分析入口 Playwright fixture 回归 4 passed。
+
+### 第二轮：公开链接、截图、批量录入及版本去重
+
+- 岗位库新增批量文本预览、Greenhouse/Lever 详情链接导入和招聘板关键词搜索、本机截图识别及确认编辑；相同来源/正文复用卡片，确认改版保存旧版。
+- 实测第一、二轮定向 pytest 5 passed（1 个上游弃用警告），含真实本机 OCR；使用合成中文截图核对了岗位文字和数字。真实公开 Stripe Greenhouse 招聘板返回 15 条结果并读取一条详情，Lever 官方示例招聘板返回 3 条并读取一条详情。定向测试中的固定网络响应仍属测试替身。
+- Vue 类型检查和构建、Ruff 通过，uv 已重新锁定并导出依赖。本轮未调用真实 GLM/BGE，未重建 Docker 镜像。
+### 第三轮：个人条件筛岗、按需详情和投递准备
+
+- 岗位库对比可以输入城市、每周到岗天数、实习月数和最早到岗日期。以 Python 规则判断符合、冲突或待确认，保留原文行号，硬条件独立于技能分。
+- 快速对比跳过建议和优缺点扩展调用；历史报告可为指定岗位生成详情，复用已有画像和匹配分并保存详情。投递清单使用匹配证据、重点 Gap 与待确认条件。
+- 真实 SQLite + FastAPI 定向回归 16 passed（1 个上游弃用警告），验证未再次抽取、原岗位索引、恢复按需详情及缺口不进入自我介绍。分析依赖是测试替身。Ruff 通过。
+- Vue 类型检查和生产构建通过。
+
+### 第四轮：投递看板与面试准备
+
+- 实现独立的投递阶段、截止日期和跟进备注。看板按待投、已投、面试、结束分列。从历史岗位可生成带简历和 JD 引用的面试问题与回答提纲，能力缺口作为练习题。
+- 完整回归首轮发现普通 Graph State 未初始化新增路由字段，已补全默认值并记录到 workbench eval。最终 pytest **306 passed**（1 个 Starlette 上游弃用警告），Playwright **5 passed**（API 测试替身），Ruff、格式检查和 Vue build 均通过。
+- 另用仓库脱敏样例和临时 SQLite 跑通真实 GLM-4.7、BGE、FAISS、Tool Calling：对比与复用详情均 success，得到 2 个差距和 1 个学习任务。详情日志从 Gap 节点开始，未重复抽取。此次简历抽取触发既有引用过滤降级。通过新应用实例回看同一报告、投递记录和准备卡。对比 request_id 为 `495322c3-7148-42e6-b0bc-48e8b3426600`，详情为 `e1ac03ba-fa3c-4070-a141-bcdf36190427`。
+- 四轮功能已完成。新版 Docker 运行待验（当前 daemon 不可用），也尚未收集真实用户反馈。下一步使用实际投递数据观察 OCR 难例、筛岗规则覆盖率和准备卡质量。
+
+## 当前状态：v1.1.0 已完成本机与容器验收（2026-11-27）
+
+- 六轮收尾全部完成：文件/快照一致性、网页闭环、可靠性与日志、质量回归、单地址启动/CI配置、真实验收与求职材料。
+- 锁定环境 pytest **297 passed**（1 个 Starlette 上游弃用 warning）；Ruff、格式、Vue 类型检查/构建均通过。
+- Playwright fixture **4 passed**；真实网页 **2 passed**（多岗位、详情、下载、PDF、页码证据、关闭建议）。
+- 真实 API 五场景 **5/5 success**；full 评测样本清单 35 条，执行失败 0，简历精确 3/3、JD 精确 11/12，required/preferred F1 约 0.971/0.977，匹配 10/10、RAG Hit@1/4 均 5/5，Tool 2/2，Workflow 1/1。
+- 一条 JD 标签差异、首轮 provider 失败与后续复测均留档；不宣称跨行业 100% 准确率。quality_mismatches 已在报告单列。
+- Docker **构建、healthy、网页 HTTP 200、真实完整分析 success** 均通过；Linux CPU 本地 BGE/RAG 生成 1 项学习任务与 2 条简历建议。首次模型与索引加载较慢，该次冷验收 140.18 秒。
+- start.cmd 实际通过 uv sync → npm ci → build → doctor → Uvicorn。当前本机网页入口 http://127.0.0.1:8765；默认 8000 在本机已有其他服务占用，可用 JOBPILOT_PORT 覆盖。
+- 交付证据：docs/release/acceptance.json、当前/首轮 eval 报告、docs/release/demo.png / demo.webm、中文简历描述、面试问答与演示脚本。
+- GitHub Actions 已配置；本轮未推送到 GitHub，不能宣称远端 CI 运行通过。
+- 当前无阻塞本机使用的未完成功能。后续可选质量优化从 chinese-section-required 的技能/行业经历标注与空格评测口径开始，不擅自扩大职业覆盖承诺。
+
+以下保留历史进度；与当前状态冲突时以上述最新验收与 decisions.md 覆盖记录为准。
+
+
 ## 2026-10-14 / Streamlit 页面退役
 
 - 按当前维护范围删除 `ui/app.py`，不再维护或测试 Streamlit 页面。
@@ -718,3 +762,347 @@ Day12 的代码、文档和确定性检查已完成，项目处于 v1.0.0 交付
 - `tests/test_evaluation.py` 8 passed；Ruff 通过。
 
 **边界**：冻结报告与当前数据集口径仍不一致（报告记 33、实时为 35），这是保持不变的历史快照语义——`check_release` 断言它正是为了防止它被悄悄改写；后续若要重新冻结正式报告，需显式执行 `full` 模式并接受真实模型费用。
+
+## 2026-10-19 / 求职 Agent 升级方案（已实现）
+
+> 本节为**已实施方案**（2026-10-19 完成 Phase 1–5 并通过浏览器端到端验证）。目标：把项目从「单简历 + 单 JD → 分析报告」
+> 升级为「多 JD 导入 → 多岗位分析 → 岗位列表 → 投递清单」的求职 Agent。
+> 实施结果与偏差见本节末尾「### 实施记录」；决策见 ADR-044～046。
+
+### 用户确认的决策
+
+1. **岗位来源**：手动/文件导入一批 JD（不接招聘平台）。真实招聘平台没有公开 API，
+   爬虫合规与反爬风险高，个人自用优先可控数据源。
+2. **企业信息调查**：**本轮舍弃**（规模/融资/口碑/前景）。需要联网搜索，数据源与
+   反幻觉成本高，留作后续可选项，接入时用独立 `CompanyProfile` + 独立节点实现。
+3. **岗位优缺点**：**只基于 JD 原文提取**，不引入外部企业信息，延续项目强 grounding
+   风格，每条优缺点可回溯到 JD 原文。
+4. **JD 来源链接**：导入时**手动填写**可选 URL，Agent 只透传与展示，不做自动提取。
+5. **投递边界**：**只出投递清单**（含来源链接），不做自动投递。自动投递需登录招聘
+   平台账号，触碰服务条款与账号风控。
+6. **多岗位展示**：前端改为**岗位列表卡片 + 点击进详情页**。
+7. **项目定位**：个人自用工具，不做账号体系与多用户隔离。
+
+### 现状关键事实
+
+- 项目**零持久化**（`app/api/dependencies.py` 为进程内单例，向量库全内存）、
+  **零联网搜索**（唯一 HTTP 客户端 `app/services/llm.py:44` 仅服务 LLM）、
+  **零来源链接字段**（全项目无 `source_url`/`link`/`href`）。
+- `app/schemas/job.py:13` 已有 `company: NonEmptyText | None`，但仅从 JD 逐字抽取。
+- `app/agents/jd_analyzer.py` 的 `_profile_string_items`（385-387 行）会对 JobProfile
+  除 `job_index`/`evidence` 外的**所有字段**做逐字段 JD 原文校验；因此外部知识类字段
+  （如企业信息）不能放进 JobProfile，必须独立 schema + 独立节点。
+- 多 JD 的 state（`app/graph/state.py` 的 `raw_jobs`/`job_profiles`/`match_results`
+  本就是 list）、`app/business/batch_analyzer.py`（签名即收 list）、
+  `app/graph/nodes.py:121/147` 循环均已天然支持多岗位；唯一把规模压成 1 的是
+  4 处 Schema/配置锁定点（见下）。
+
+### 多 JD 恢复需改动的锁定点（升级前状态，已在 Phase 1 全部解除）
+
+- Schema：`app/schemas/input.py:12`、`:26`、`app/api/contracts.py:18` 的
+  `raw_jobs` `max_length=1`。
+- 配置：`app/core/config.py:36` `max_jobs: Field(default=1, ge=1, le=1)` 与
+  `.env.example:15` `MAX_JOBS=1`（`MAX_JOBS` 并非 Python 常量，是环境变量经
+  pydantic-settings 映射到 `max_jobs` 字段）。
+- 运行时：`app/api/routes/jobs.py:33-38` 的 422 拦截随 `max_jobs` 自动放宽。
+- CLI：`main.py:55`（`nargs=2`）、`:95`（`choices=[0]`）、`:149`（取单元素）、
+  `:162`/`:341`（单元素字面量）。
+- 前端：`frontend/src/App.vue:50` 单输入框与 `raw_jobs: [job]`。
+- 相关 ADR：ADR-039（单 JD 契约）、ADR-041（CLI 与 env 模板纳入单 JD），
+  恢复多岗位需同步修订二者的边界说明。
+
+### 实现计划（5 个阶段）
+
+**Phase 1 恢复多 JD 支持**：放开 3 处 `max_length=1` → `max_length=50`；
+`max_jobs` 放宽为 `default=20, ge=1, le=50`；`.env.example` 改 `MAX_JOBS=20`；
+前端改多 JD 输入（动态增删行）；CLI `nargs="+"` 并去掉 `choices=[0]`；
+更新受影响测试守卫（`tests/test_infrastructure.py:89`、`tests/test_contracts.py:225-226`）。
+
+**Phase 2 来源链接透传**：`AgentInput`/`InternalInput`/`JobBatchRequest` 新增并列字段
+`job_sources: list[str | None]`（与 `raw_jobs` 等长、位置对应，保留 `raw_jobs` 纯文本以
+减少破坏）；`JobProfile` 新增 `source_url: str | None = None`，从输入侧透传，**不参与
+JD 抽取与 grounding 校验**；`build_final_report` 将其带进 `FinalReport`。
+
+**Phase 3 岗位优缺点（核心新增）**：
+- 新 schema `app/schemas/pros_cons.py`：`JobProsCons{ job_index, pros, cons }`，
+  每条优缺点带可回溯的 JD 证据（复用 `EvidenceRef`）。
+- 新 agent `app/agents/job_pros_cons.py`：用 `LLMClient.structured`
+  （`app/services/llm.py:61`）从 JD 提取；每条优缺点必须能通过
+  `contains_exact_span` 回溯到 JD 原文，否则丢弃。
+- 优点来源：薪资、大厂/规模、技术栈匹配、福利、发展空间等 JD 明确表述；
+  缺点来源：硬性年限/学历要求、加班/出差、持证要求、工作强度等 JD 明确表述。
+- 工作流接入：`state.py` 加 `pros_cons: list[JobProsCons]` 与
+  `pros_cons_errors: dict[int, str]`；`nodes.py` 加 `analyze_pros_cons` 方法；
+  `workflow.py` 在 `analyze_jobs` 之后插入节点；`report.py` 的 `FinalReport`
+  加 `pros_cons` 字段。**提取失败降级为空列表，不阻断主流程**。
+
+**Phase 4 前端岗位列表 + 投递清单**：多 JD 输入区（每行 JD 文本 + 可选来源链接）；
+结果区从单报告改为岗位列表卡片（title/company/score/优缺点摘要）；点击卡片进详情页
+（匹配度明细、能力差距、学习计划、简历建议、完整优缺点）；投递清单汇总所有岗位并
+展示可点击的来源链接。
+
+**Phase 5 测试与文档**：单测覆盖 `JobProsCons` schema、优缺点 grounding、多 JD 契约、
+来源链接透传；离线测试覆盖多 JD 批量分析与优缺点节点接入；同步更新 README、
+`docs/decisions.md`（新增 ADR）、架构图。
+
+### 关键技术决策
+
+1. **优缺点只从 JD 原文提取**，独立 schema 与 JobProfile 解耦，避免被
+   `_profile_string_items` 逐字段 grounding 拦截；同时复用 grounding 校验保证
+   可回溯、防幻觉。
+2. **来源链接透传而非抽取**：从输入层直接透传，不走 JD 抽取与 grounding。
+3. **优缺点失败不阻断主流程**：定位是"增强"而非"必需"，降级为空列表，
+   匹配/差距/学习计划照常产出。
+4. **不引入持久化与联网搜索**：保持项目轻量、离线、确定性风格；持久化与
+   联网能力留到后续可选项。
+5. **多 JD 恢复是破坏性契约变更**：需同步修订 ADR-039/041 并更新全部锁定点
+   与测试守卫，三者缺一不可。
+
+### 后续可选项（本轮不做）
+
+- 企业信息调查（规模/融资/口碑/前景）：需要联网搜索，接入时用独立
+  `CompanyProfile` + 独立节点 + 置信度标注（事实/推断/缺失）。
+- 自动投递与投递进度跟踪：需引入持久化、账号体系与浏览器自动化，风险高。
+
+### 实施记录（2026-10-19，Phase 1–5 全部完成）
+
+**Phase 1 恢复多 JD**：新增 `app/schemas/common.py` 的 `MAX_JOBS_PER_REQUEST = 50`，
+三个 `raw_jobs` 字段改用它；`Settings.max_jobs` 改为 `default=20, ge=1, le=50`；
+`.env`/`.env.example` 改 `MAX_JOBS=20` 并更新注释；CLI `--run-workflow` 改回
+`nargs="+"`、`--selected-job-index` 去掉 `choices=[0]`。新增 `tests/test_multi_jd.py`
+（6 条）锁定多岗位契约、超限拒绝、按原索引分析、`selected_job_index` 语义与部分失败。
+
+**Phase 2 来源链接 + 每岗位 gaps**：新增 `HttpLink`；`AgentInput`/`InternalInput`/
+`JobBatchRequest` 新增位置对齐的 `job_sources` 与对齐校验；`JobProfile.source_url`
+只由调用方挂载；`state` 新增 `job_sources`/`job_gaps`，`analyze_gap` 为每个岗位算
+gaps（确定性 Python，零额外模型调用）；`FinalReport` 新增 `job_gaps` 与一致性校验。
+同时修掉一个真实缺口：`/agent/run` 一开始没有把 `job_sources` 传进 `create_initial_state`，
+导致前端提交的链接到不了报告——这是靠接口层测试发现的，不是靠读代码发现的。
+
+**Phase 3 岗位优缺点**：新增 `app/schemas/pros_cons.py`（模型面 `ProsConsDraft` /
+存储面 `JobProsCons`）与 `app/agents/pros_cons.py`；工作流新增 `analyze_pros_cons`
+（analyze_jobs → analyze_pros_cons → calculate_matches）；`FinalReport.pros_cons`。
+`detail` 必须能在 JD 定位，`evidence` 由定位结果派生；定位失败、同一句被标成优缺两面、
+超单侧 6 条上限一律丢弃。失败只写 `warnings`，不改 `status`。
+
+**Phase 4 前端**：`App.vue` 改为多行 JD 输入（每行 JD + 可选来源链接，上限 20）；
+结果区拆成岗位清单卡片、投递清单（按匹配分排序、带原页链接）与岗位详情页；
+详情页对非默认岗位提供「为该岗位生成学习计划」，只发一次单 JD 请求，避免为所有岗位
+批量生成计划；`style.css` 增加对应样式。`npm run build`（vue-tsc + vite）通过。
+
+**Phase 5 测试与文档**：新增 `tests/test_pros_cons.py`（14 条）与
+`tests/test_job_sources_and_gaps.py`（16 条，含 3 条 API 透传用例）；全量
+**288 passed**，Ruff 与 `ruff format --check` 通过，`scripts/check_release.py` PASSED；
+新增 `scripts/smoke_multi_jd.py` 与 `scripts/smoke_single_jd.py` 两条真实链路冒烟脚本。
+`README.md` 增加多 JD 范围、来源链接、投递清单与详情页说明；`docs/decisions.md`
+新增 ADR-044（恢复多 JD）、ADR-045（链接只透传）、ADR-046（优缺点只用 JD 原文）、
+ADR-047（术语匹配器兼保留分隔符形式）。
+
+**端到端中修掉的三个真实 bug（只有跑到真实链路才会暴露）**
+
+1. **`source_url` 让整条 JD 抽取失败**：把 `source_url` 放进模型面的 `JobProfile` 后，
+   GLM 把该字段填成字符串 `"null"`，`HttpLink` 的 `^https?://` 直接拒绝，整个岗位被
+   丢弃（`status=partial`，`job_errors[0] = "Model response failed schema validation."`）。
+   修法是把 `JobProfile` 的字段拆成共享基类 `JobProfileFields`，新增模型面
+   `JobProfileDraft`（不含 `source_url`），抽取后由 `_draft_to_profile` 提升为
+   `JobProfile`，来源链接只由 `analyze_jobs` 挂载；并加测试断言
+   `set(JobProfileDraft.model_fields) == set(JobProfile.model_fields) - {"source_url"}`。
+   教训与 ADR-045 一致：**不要向模型询问它不该知道的事实**，否则占位符会变成校验失败。
+2. **API 自己组装依赖，漏接 `pros_cons_extractor`**：`build_default_workflow` 与
+   `app/api/dependencies.py` 各写了一份 `WorkflowDependencies`，新依赖只加进了前者，
+   于是 CLI 有优缺点、真实 API 的 `analyze_pros_cons` 只跑了 0.35ms。修法是抽出
+   `build_dependencies(settings, llm=..., embedding=...)` 单一构造函数，两条入口共用，
+   把「漏接」从线上故障降级为测试可见的问题。
+3. **多词技能被相邻技能「粘」住导致整块学习计划消失**（既有缺陷，升级后才被看见）：
+   详情页对第二个岗位按需请求时始终降级为 `partial` 且计划为空。日志只有
+   `status=partial`，真正原因在报告 `errors` 里：
+   `skill_gaps:vector databases:missing JD support`。根因是 `mentions_term` 只把 haystack
+   准备成「保留分隔符」与「去除分隔符」两种形式，needle 却只去除分隔符——
+   `Preferred skills: FastAPI, vector databases` 里 `vector databases` 被压成
+   `vectordatabases`，在去分隔符文本中紧贴 `fastapi`，左侧边界永远是字母；保留分隔符的
+   文本里又找不到没有空格的 needle。两边同时落空 → Reflection 判 gap 无 JD 依据 →
+   两次确定性修复必然同样失败 → `finalize_reflection_failure` 清空 gaps 与计划。
+   修法是 needle 也准备两种形式（ADR-047），并补 4 条参数化用例；验证后同一请求变为
+   `status=success`，产出 LangGraph/RAG/FastAPI 三条学习任务与 1 条简历建议。
+   前端同时补上缺口：详情页在没有计划时显示原因（`errors`/`warnings`）与「重新生成」，
+   不再是一片空白。
+
+**浏览器端到端验证**：`localhost:5173` + `127.0.0.1:8000`，注入真实简历与两个 JD
+（第二个带链接），点击「开始分析」后：岗位清单渲染 2 张卡片（43.32 / 27.37，链接可点）、
+投递清单按分数排序、详情页显示匹配明细、优缺点（附 `JD 依据` 行号）、能力差距与
+学习计划、简历建议；切到第二个岗位时出现「为该岗位生成学习计划」，按需请求后补齐
+计划；无控制台报错、无 `error` 横幅。
+
+
+## 2026-11-27 / v1.1.0 收尾：第一、二轮实施
+
+- 本轮开始前实测：288 项离线测试通过、Ruff、Vue build、历史发布静态检查通过；Docker daemon 不可用。
+- 新增 `/agent/run-file`，复用内存文件解析与 Graph，保留 PDF 页/行 provenance；文本接口保持兼容。
+- 前端请求改为输入快照，详情使用提交时的简历与岗位；增加重复请求保护与旧响应隔离。
+- 从 Pydantic 生成 TypeScript 报告类型；拆出请求模块、页面 composable、画像/统计组件；新增引用展示和 JSON/Markdown 下载。
+- 第一次新增回归：284 passed、7 failed；失败分别来自新增请求编号改变错误响应断言，以及诊断日志由默认原文改为显式开启后旧断言不适用；已调整测试契约，待复跑。新增上传相关 3 项回归当轮均通过。
+- 当轮 Vue 类型检查与 build 通过。真实 GLM/BGE、本轮浏览器和容器尚未验证。
+- 下一步：完成日志/初始化保护、启动入口、浏览器回归与真实验收。
+
+
+### 第三至五轮实施与当前验收（2026-11-27）
+
+- 新增服务初始化、模型加载与检索器初始化互斥保护，按进程复用 BGE/FAISS；学习计划展示引用材料中的具体要点。
+- 请求编号贯穿 API/Graph/模型/检索；新增 provider 异常类型与 HTTP 状态的脱敏日志，日志轮转 5 MB × 4。
+- 新增 start.cmd、scripts.doctor、FastAPI 静态托管；Docker 改多阶段构建、非 root 运行；新增离线 CI 与浏览器回归。
+- v1.1 全量离线验证 293 passed（1 个 Starlette 上游弃用 warning），Vue build 通过；Playwright API-fixture 浏览器回归 3 passed（快照、上传、错误/编号、下载）。这些不是模型准确率验证。
+- npm 依赖审计首次 4 个 moderate：升级 Vite 补丁版与 vue-tsc 后审计 0 个，构建通过。
+- Linux CPU Torch 使用官方 CPU 源，uv.lock 从 107 个解析包减至 89 个，Windows 仍保留原 Torch；requirements.txt 已通过 uv export 生成。
+- 真实 GLM 连通性通过；真实文本/PDF 单岗位报告 success。首轮验收脚本误用 model_validate 读取 JSON 整数 key 后报 ValidationError，已改 model_validate_json；原响应本身通过契约。首轮其他场景出现短时 provider/Tool 失败并降级，未记作通过；保留 attempt-1 证据。
+- Docker daemon 已启动；第一次镜像构建因 npm 远端 ECONNRESET 失败，修复下载重试/缓存后正在重试。
+- 本机其他服务占用 8000、Windows 保留 8011；本轮真实验收服务使用 8765。启动可用 JOBPILOT_PORT 覆盖，未停止已有服务。
+- 下一步：完成五场景真实 API、真实浏览器、完整评测、容器运行与演示材料验收。
+
+
+### 真实验收与清理环境验证
+
+- 五场景真实 API 复测 5/5：文本、PDF、五岗位、第二岗位详情、未覆盖技能；全部 HTTP 200 / status=success。首轮 provider 失败与脚本 JSON-key 误判保留在 attempt-1，不抹除。
+- 真实生产页面 Playwright 1 passed：双岗位 GLM/BGE 分析、详情、下载、第二岗位计划；无 pageerror，截图与 WebM 录屏已保存。
+- uv sync 清理了早期遗留的 Streamlit/pandas 等 17 个非锁定包；修复早前服务占用导致的 httptools 不完整卸载后再次 sync 成功。锁定环境全量离线测试 294 passed，1 warning。
+- 实际运行 start.cmd 完成 uv sync、npm ci、Vue build、doctor 和 Uvicorn 8765 启动；当前版本可在单地址使用。
+- 完整 full 首轮 35 条基础案例、5 条模型调用失败，Matching 10/10、RAG Hit@1/4 均 5/5；首轮报告另存 v1.1-full-first-attempt，未记作通过。一次 SDK 传输重试后正在复测。
+- Linux CPU 导出需 --emit-index-url；第一次 +cpu 安装未带 index 失败，已使用 uv export 正确生成。基础镜像固定实际拉取的 digest 后已绕过 Docker Hub 标签鉴权断连；镜像依赖安装中。
+- “生成学习与简历建议”关闭时现同步跳过简历建议，Gap 仍保留；新增断言与评分维度展示。
+
+
+### 最终收尾记录
+
+- Docker 固定基础镜像、CPU uv.lock、非 root 和只读模型挂载均通过实际运行；已完成一次真实 GLM/BGE/Tool/RAG/Reflection 报告，HTTP 200 / success。
+- 构建中曾遇到 npm EOF、Docker Hub EOF 和 CPU index 未导出的错误，已通过缓存/重试、固定 digest 与直接 uv sync 解决；不是仅通过静态 Dockerfile 检查。
+- 清理验证容器后保留本机 start.cmd 启动的 8765 服务；没有停止原有 8000 服务。
+- 运行方法、架构覆盖、每轮决策、当前完整与失败报告均已更新；所有正式数据都来自实际运行，fixture 与真实路径分开。
+
+## 2026-12-02 / 工作台简化第一轮
+
+- 默认进入「我的岗位」。当前简历版本保存在 SQLite，上传失败保留原版本，已有数据库首次升级选中最新版本。
+- 岗位按条导入。临时分析复用已保存简历且不写入岗位库或历史。卡片筛选后仍可查看和调整已选名单，已保存岗位的分析继续写入历史。删除当前打开的报告会同步关闭报告和导出入口。
+- 验证：第一轮定向 pytest 12 项通过（Starlette 上游弃用警告 1 条），Ruff、Vue 类型检查和生产构建通过，Playwright 5 项通过（模拟 API）。其中截图回归运行本机 OCR，分析服务使用替身。本轮尚未重跑真实 GLM。
+- 下一步：第二轮按分句校验硬条件及证据。
+
+## 2026-12-02 / 工作台简化第二轮
+
+- 按分句判断到岗、时长、日期和城市。同一条件存在多个不同要求时标为待确认，逐条展示 JD 原文和行号。独立的优先项不会屏蔽硬条件。
+- 验证：定向 pytest 20 项通过，包含 11 条硬条件 eval（1 条 Starlette 上游弃用警告）。Ruff、Vue 类型检查与生产构建通过。定向 Playwright 1 项通过（模拟 API），验证详情同时展示补充证据。
+- 下一步：隔离单岗位匹配失败并验证 RAG 降级。
+
+## 2026-12-02 / 工作台简化第三轮与最终验收
+
+- 已完成第三轮。以已查证的必需技能归并跨组技能别名。单岗解析和匹配错误独立保留，成功岗位仍出分并入历史。重试使用原始 JD 和简历版本，另存一条单岗结果；原简历已删时提示使用当前简历重新对比。
+- 知识库初始化失败时保留基础匹配和技能差距；匹配失败数量独立于解析失败数量，排名使用成功匹配结果。关键阶段具备请求 ID 与岗位原索引日志。
+- 全量离线 pytest：首轮 323 项通过、1 项新用例因调用关键字参数错误失败；修复测试后复跑 324 项通过（1 条 Starlette 上游弃用警告）。含同条 JD 相互矛盾、技能别名、局部及全部岗位失败、历史重试、RAG 初始化失败。Ruff 检查与格式、Vue 类型检查与生产构建、发布静态检查通过。
+- Playwright 6 项通过，使用 API 模拟数据，包含导入预览、卡片筛选、保存后对比、匹配失败及重试交互。
+- 真实 GLM-4.7 与本地 bge-large-zh-v1.5 使用合成数据通过工作台 API 验收。上传 201；单岗预览 200 / success / 1 个匹配且未落库（请求 ee9fea56-1734-47ff-9204-3f9cfffa68a9）；双岗对比 201 / success / 2 个匹配（请求 d5072848-5950-4475-8521-b8c526e2e437）；重新创建应用实例后读取同一临时 SQLite，当前简历和历史报告逐字段一致。
+- 当前状态：三轮完成。未重新运行部署容器、真实浏览器和真实 RAG 故障验收。下一步为按 README 使用个人数据进行日常试用，记录遇到的 JD 条款与兼容性案例。
+
+## 2026-12-02 / 共用简历、归档岗位分析与卡片标记
+
+- 即时分析和我的岗位共用当前简历与版本管理。网页提交简历版本 ID，临时 JD 分析不写入历史，已提交的后续详情使用原版本。
+- 即时分析可选择已保存或已归档岗位。岗位卡片可直接分析一个岗位，归档岗位也可勾选对比。已保存岗位的结果进入对比历史。
+- 卡片用 20 字岗位标记替代旧备注输入。默认从岗位标题、公司或 JD 原文摘取，编辑后持久化，清空恢复自动值。旧备注仍在库内。
+- 验证：全量离线 pytest 326 项通过，保留 1 条 Starlette 上游弃用警告。Ruff 检查和格式、Vue 类型检查、生产构建、发布静态检查通过。浏览器模拟 API 回归首轮 6 项通过，归档下拉框缺显式无障碍名称导致 1 项超时。补齐名称后 7 项通过，覆盖简历共用、归档分析和标记保存。本轮未重跑真实模型。
+
+## 2026-12-02 / 即时分析页面布局优化
+
+- 桌面左侧集中编辑 JD 和提交操作，右侧集中当前简历与已保存岗位。手机按简历、JD 编辑、已保存岗位排列，输入项补齐可见标签。
+- 验证：Vue 类型检查与生产构建通过，Playwright 模拟 API 回归 7 项通过。另用 Chromium 预览 1440px 和 390px，确认布局顺序与横向溢出检查通过，并检查两张截图。本轮未调用真实模型。
+
+## 2026-12-02 / 岗位导入集中到即时分析
+
+- 即时分析的同一 JD 编辑区支持粘贴文本、读取或搜索公开链接以及截图识别。导入优先填空白项，已有内容时增加一项。保存后可继续编辑或发起临时分析。
+- 已保存与已归档岗位的单岗分析、多岗对比和硬条件设置集中在即时分析侧栏。「我的岗位」保留已存档卡片的浏览、搜索、意向筛选、标记和历史版本。
+- 验证：Vue 类型检查及生产构建通过，Playwright 模拟 API 回归 8 项通过，其中新增链接搜索和截图识别填入编辑区且保留原有 JD 的验证。导入、岗位库及硬条件后端定向回归 26 项通过（1 条 Starlette 上游弃用警告）。本轮未重跑真实 GLM 或真实招聘平台请求。
+
+## 2026-12-02 / 岗位卡片重排与长描述
+
+- 卡片前四项改为入库时间、可编辑职位描述、意向、岗位原文。职位描述沿用旧标记数据，自动生成结果最多 20 字，手动编辑支持更长文本和换行。旧库自动放宽描述长度约束。
+- 验证：全量离线 pytest 327 项通过，含旧 SQLite 迁移、长描述保存与历史版本读取（1 条 Starlette 上游弃用警告）。Ruff、Vue 类型检查及生产构建通过。Playwright 模拟 API 回归 8 项通过，覆盖卡片顺序和长描述刷新后的显示。
+
+## 2026-12-02 / 即时分析两行布局与简历预览
+
+- 第一行显示当前简历及预览入口。新上传的 PDF、TXT 和 Markdown 原件按版本写入 SQLite，旧版本显示已保存文本。删除简历版本会删除对应原件。
+- 第二行的「分析岗位」模块统一呈现新岗位、已有岗位和多岗位对比。多岗可直接勾选至少两个已保存或归档岗位，继续复用同一份当前简历。
+- 验证：全量离线 pytest 329 项通过（1 条 Starlette 上游弃用警告），含 PDF 和文本原件字节校验、旧版本降级与删除清理。Ruff、Vue 类型检查、生产构建和发布静态检查通过。Playwright 模拟 API 回归 9 项通过，覆盖预览和窄屏布局。另外用本机真实 FastAPI、生产构建和临时 SQLite 验证桌面布局与弹窗取得原 PDF 字节一致。本轮未调用真实模型。
+
+## 2026-12-02 / 即时分析入口横排
+
+- 分析新岗位、分析已有岗位、多岗位对比固定在同一横排。窄屏只在分析模块内横向滚动。
+- 验证：Vue 类型检查与生产构建通过，Playwright 模拟 API 回归 9 项通过。布局用例覆盖 880px 和 390px，确认三个区域同一行且页面没有横向溢出。
+
+## 2026-12-02 / 即时分析入口改为竖排
+
+- 「分析新岗位」「分析已有岗位」「多岗位对比」在同一模块里从上到下排列。
+- 验证：Vue 类型检查与生产构建通过，Playwright 布局用例通过。1280px、880px 和 390px 下排列顺序一致，页面没有横向溢出。
+
+## 2026-12-03 / 分析按钮右对齐与存档岗位分析修复
+
+- 「分析所选岗位」与「比较选中的岗位」在桌面移至选择区右侧。窄屏在选择区下方右对齐，三个分析入口继续竖排。
+- 原日志定位到简历解析首次结构化输出失败。使用实际存档岗位复现时，又发现 JD 缺少明确标题，模型生成的标题没有原文依据，导致报告无匹配结果。简历解析现将结构错误纳入一次纠正，岗位无可核验标题时展示「岗位名称待确认」，其余字段继续查证原文。补充了结构化错误分类日志及两条失败 eval 记录。
+- 真实验收：用同一存档岗位与当前简历的临时 SQLite 副本调用工作台分析接口。GLM-4.7 与本地 BGE 返回 HTTP 201，报告 `success`，1 条匹配，岗位与匹配错误均为 0。重新创建应用实例后读回报告一致。请求 ID 为 `18a17276-67b2-43c8-bf1f-dc7ab9048783`。实际岗位库和历史记录保留原样。
+- 自动验证：全量离线 pytest 334 项通过，含 1 条 Starlette 上游弃用警告。Vue 类型检查及生产构建通过。Playwright 定向布局测试 1 项通过，使用模拟 API 验证 1280px、880px、390px 下的按钮位置与页面横向溢出。
+- 验收范围为存档单岗快速分析及历史读回。简历结构首次失败的纠正分支由离线测试覆盖。日常使用继续通过请求 ID 跟踪其他模型输出异常。
+
+## 2026-12-03 / 岗位卡片原文弹窗
+
+- 「我的岗位」的原文入口改为站内弹窗。完整 JD 保留原有换行，长文可在弹窗内滚动。公司、城市与来源链接继续显示。点击右上角关闭或按 Esc 后，焦点返回原卡片的按钮。
+- 验证：Vue 类型检查和生产构建通过。原浏览器用例仍查找卡片内折叠文本，更新后 Playwright Chromium 9 项全过，使用模拟 API。覆盖桌面弹窗宽度、正文完整性、滚动、390px 窄屏及两种关闭方式。
+- 本次为前端展示调整，未调用真实模型。
+
+## 2026-12-03 / 存档岗位匹配质量与学历核验
+
+- 查看两条存档 JD、当前简历和既有报告。完整 JD 的历史分数为 17.79，项目明确包含 Python，独立技能表未列出该名称。旧条件列表不核验学历。较短 JD 只包含岗位名和地址。真实基线重放返回部分成功，完整 JD 在修复稿的一条引文定位失败后被丢弃，请求 876464e7-cda7-4a3c-a6c2-e5d193faf377。
+- 已补齐原文学历条款、简历明确的在读证据和独立核验。技能使用简历技能区、项目及经历中的可核验内容。课程证据仅支持 JD 明确的基础知识要求。示例工具和岗位标题、地点不作为评分输入。评分权重仍为 0.5 / 0.2 / 0.3，新报告使用口径 1.1。较短 JD 显示信息不足并保留详情入口。
+- 真实模型回归：中间复测曾收到 502，GLM 两次返回无法解析的简历参数，请求 4f54f0e0-7854-4bbe-923e-e93ddb8299f7。收敛修复提示后，最终用岗位库副本和同一简历运行真实 GLM-4.7 及本地 BGE，HTTP 201，整体 success，无岗位或匹配错误。完整 JD 为 85.02，4 项必需技能均有证据，学历判定符合。只有标题和地点的 JD 保持空分。新报告可以读回且与提交返回一致，请求 283e74d9-a131-4114-9685-adbfe4409a79。原岗位库仍为 2 个岗位、1 份当前简历和 2 份历史报告。
+- 自动验证：全量离线 pytest 349 项通过，含 1 条 Starlette 上游弃用警告。Ruff、Vue 类型检查、生产构建、发布静态检查均通过。Chromium 使用模拟 API 的 10 项回归通过。确定性 eval 失败 0 条，并新增学历、技能证据与坏引文回归记录。
+- 下一步：用户从即时分析重新运行已有岗位可生成新版报告。短 JD 补录职责、技能和资格要求后再比较。真实复测覆盖岗位库快速分析和保存读回，本轮未复测真实学习建议。
+
+## 2026-12-03 / 岗位标记与匹配输入边界
+
+- 卡片的「职位描述」保留为显示标记，界面补充用途说明。评分、技能抽取和资格核验共用保存的岗位原文，历史重试使用对应快照。
+- 验证：岗位库、工作台与学历定向离线 pytest 38 项通过（1 条 Starlette 上游弃用警告）。覆盖修改标记后原文、匹配结果和条件保持一致，历史重试继续读取原文。Ruff、Vue 类型检查和生产构建通过，模拟 API 的 Chromium 定向用例 1 项通过。本轮未发起真实模型请求。
+
+## 2026-12-03 / 能力差距改为按需技能解释
+
+- 工作台（即时分析、已保存岗位对比、岗位详情）不再检索知识库或生成学习计划：`learning_plan` 为空，不再出现「知识库素材不足」警告。技能差距、JD 依据、简历建议和评分保持不变；旧 `/agent` 接口继续生成学习计划。
+- 新增 `SkillExplainer` 与 `POST /library/skills/explain`：GLM 为每个技能差距生成一两句定义，每批最多 8 个并按请求索引对齐；学习建议、链接、多行、重复或越界的结果置空。前端只在「能力差距」区块按需请求并展示，模型无法确认时显示「暂未确认该术语的含义」，请求失败时保留差距与 JD 依据并可重试。岗位清单、全局警告与简历建议不再出现技能解释；旧报告缓存中的学习计划、检索片段和知识库警告在详情接口和页面上均不再展示。详情面板原「为该岗位生成学习计划」按钮改为「生成简历建议」，已保存岗位调用详情接口，临时分析以该岗位单独重跑，两者都只产出简历建议。
+- 真实验证：直接调用 GLM-4.7 解释 OpenClaw、OpenCode、Go、Hermes、Linux、Rust 和虚构词 BasketWeavingXYZ，Go、Linux、Rust 返回定义，虚构词与其余不确定术语返回空，没有学习建议或链接。随后用岗位库副本中完整的存档岗位运行工作台分析：HTTP 200 / success，6 项差距、3 条简历建议、学习计划为空、无警告，请求 `6c2c5ce3-e8b5-442d-81dc-8125dbaeeb07`；解释接口 HTTP 200，Linux、Rust、Go 有定义，OpenClaw、OpenCode、Hermes 因模型不确定返回空。原岗位库与历史记录未改动。
+- 自动验证：全量离线 pytest 357 项通过（1 条 Starlette 上游弃用警告）。新增 8 项覆盖索引对齐、建议与链接拒绝、日志计数、批量上限、服务缺失 503、工作台跳过检索与学习、旧 `/agent` 兼容、旧缓存清理。Ruff 检查与格式、Vue 类型检查和生产构建、发布静态检查通过。Playwright 模拟 API 回归 11 项通过，新增解释只展示一次、失败后重试、旧学习计划隐藏的用例，并验证「生成简历建议」只提交当前岗位且沿用简历版本 ID。
+- 未验证：真实浏览器中点击详情后的解释请求，本次由接口真实验证与模拟 API 浏览器回归分别覆盖。模型对新项目或语境含糊的术语返回空属于预期行为，界面会明确提示。
+
+## 2026-12-04 / 代码审查高、中优先级问题修复
+
+### 已完成
+
+- **存储与并发**：`LibraryStore` 改为启用 `WAL` 并基于只读 `PRAGMA schema_version` 缓存建表与迁移，避免每次查询争抢写锁，并补充 `jobs(source)`、`job_revisions(job_id)`、`runs(created_at)` 索引；`canonical_source` 校验 `http/https` 并抛出专用 `InvalidSourceUrl`。
+- **导入与 API 路由**：`job_import.html_text` 仅对 Greenhouse 执行前置 `unescape` 并调用 `close()`，避免破坏 Lever 原始 HTML；`search()` 跳过畸形条目并记日志；`JobCardLabel.label` 增加 `max_length=2000`；`add_job` 精准捕获 `InvalidSourceUrl`；`checked_run` 同时校验 `job_profiles` 与 `match_results`；`generate_detail` 按 `(run_id, job_index)` 加锁防止并发重复调用 LLM。
+- **业务规则与工作流**：`workbench.py` 从 `OPTIONAL` 移除「仅限」、支持列表符号前缀与无「市」区域名、规范化同义城市去重并对 `prepare_application` 技能去重；`education.py` 补齐英文小节边界、「本科在读或已毕业」/「XX届毕业」/「最低本科学历」规则及冲突学历等级证据；`ResumeOptimizer` 对齐 ADR-071 技能口径并改用 `mentions_term`；`finalize_reflection_failure` 保留独立 `pros_cons` 并在 `repair_outputs` 补日志。
+- **前端状态与 UI**：修复 `ApplicationBoard.vue` 首屏渲染期写入空草稿覆盖后端记录的问题；`LibraryPanel.vue` 分离只读刷新与写操作 `busy` 防止静默丢弃；`libraryRequest` 对非 JSON 200 响应显式抛错；`App.vue` 修复不可达空状态提示；`useJobPilot.ts` 切换详情清理错误并补充 `AbortSignal` 取消；`SkillGapPanel.vue` 按内容签名重置技能解释。
+- **回归测试与 eval**：新增 `tests/test_audit_fixes.py`（9 项），并在 `eval/datasets/hard_condition_cases.json` 与 `eval/datasets/education_cases.json` 各补充 3 条回归案例。
+
+### 实际验证
+
+- 离线全量 `pytest`：**372 passed**（1 个 Starlette 上游弃用警告）；使用注入式测试替身，未调用真实 GLM/BGE。
+- `ruff check` 与 `ruff format --check`（102 个文件）、`scripts.check_release`：全部通过。
+- 前端 `vue-tsc --noEmit && vite build`：通过。
+- Playwright Chromium 回归（模拟 API）：**11 passed**。
+- 未验证项：本次未重跑真实 GLM-4.7/BGE 接口及 Docker 容器验收。
+
+## 2026-12-04 / 简历建议升级为 1–3 条受控 LLM 改写
+
+### 已完成
+
+- **精准选材与 LLM 改写**（`app/agents/resume_optimizer.py`）：过滤纯技术栈罗列行与过短片段，优先挑选与目标 JD 职责和技能最相关的项目/经历原文；注入 GLM 结构化调用生成 1–3 条实质性建议（STAR 重组、`[待补充：...]` 量化缺口提示、具体核实与技能补强建议），按 `evidence_index` 由 Python 绑定原文与证据。
+- **反幻觉与防复读校验**（`app/agents/resume_optimizer.py`、`app/agents/reflection.py`）：拦截把缺失技能写入 `suggested_text`、拦截编造简历未出现的新数字/百分比、拦截无意义同义复读或句尾拼接标签；`Reflection` 同步校验 3 条上限与数字来源；LLM 异常安全降级为空列表。
+- **工作流与前端展示**（`app/graph/workflow.py`、`app/graph/nodes.py`、`frontend/src/App.vue`）：`build_dependencies` 向 `ResumeOptimizer` 注入 `llm` 并透传 `request_id`；详情页将简历建议渲染为清晰的「原文 → 建议」对比卡片与「补充核实 / 技能补强建议」列表。
+- **回归测试与 eval**：`tests/test_audit_fixes.py` 新增 3 项测试，`eval/datasets/error_cases.json` 新增 2 条失败回归案例。
+
+### 实际验证
+
+- 离线全量 `pytest`：**375 passed**（1 条 Starlette 上游弃用警告；使用注入式测试替身，未调用真实模型）。
+- `ruff check`、`ruff format --check`（102 个文件）与 `scripts.check_release`：全部通过。
+- 前端 `vue-tsc --noEmit && vite build` 通过；Playwright 模拟 API 回归 **11 passed**。
+- 未验证项：本次未运行真实 GLM-4.7 的简历建议生成与 Docker 容器验收；重启后端后点击「生成简历建议」即可体验真实模型效果。

@@ -1,0 +1,23 @@
+name: verification
+on: [push, pull_request]
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --locked
+      - run: uv run --locked ruff check app tests scripts eval main.py
+      - run: uv run --locked ruff format --check app tests scripts eval main.py
+      - run: uv run --locked pytest -q
+      - run: uv run --locked python -m scripts.generate_web_types && git diff --exit-code frontend/src/types.ts
+      - run: npm ci && npm run build && npx playwright install --with-deps chromium && npm run test:e2e
+        working-directory: frontend
+      - run: uv run --locked python -m scripts.check_release

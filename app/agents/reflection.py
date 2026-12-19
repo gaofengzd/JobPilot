@@ -1,5 +1,10 @@
 """Deterministic fact reflection over existing structured workflow output."""
 
+from app.agents.resume_optimizer import (
+    MAX_SUGGESTIONS,
+    _all_candidate_text,
+    _extract_numbers,
+)
 from app.business.matching_engine import match_key
 from app.graph.state import JobPilotState
 from app.schemas.common import EvidenceRef
@@ -16,6 +21,8 @@ class Reflection:
         selected = state["selected_job_index"]
 
         for index, job in jobs.items():
+            if index in state.get("match_errors", {}):
+                continue
             match = matches.get(index)
             if match is None:
                 issues.append(f"match_results:job:{index}:missing match result")
@@ -54,7 +61,12 @@ class Reflection:
             (item.source_id, item.quote, item.locator)
             for item in (candidate.evidence if candidate else [])
         }
+        allowed_numbers = _extract_numbers(_all_candidate_text(candidate)) if candidate else set()
         gap_skills = {match_key(gap.skill) for gap in state["skill_gaps"]}
+        if len(state["resume_suggestions"]) > MAX_SUGGESTIONS:
+            issues.append(
+                f"resume_suggestions:count:exceeds limit of {MAX_SUGGESTIONS} suggestions"
+            )
         for index, suggestion in enumerate(state["resume_suggestions"]):
             if any(
                 (item.source_id, item.quote, item.locator) not in candidate_evidence
@@ -66,6 +78,10 @@ class Reflection:
             if any(mentions_term(suggestion.suggested_text, skill) for skill in gap_skills):
                 issues.append(
                     f"resume_suggestions:{index}:suggestion presents a missing skill as experience"
+                )
+            if candidate and not _extract_numbers(suggestion.suggested_text) <= allowed_numbers:
+                issues.append(
+                    f"resume_suggestions:{index}:suggestion introduces unverified numbers"
                 )
 
         chunks = {document.chunk_id: document for document in state["retrieved_context"]}

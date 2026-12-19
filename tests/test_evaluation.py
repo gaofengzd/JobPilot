@@ -150,3 +150,21 @@ def test_eval_datasets_keep_expected_minimum_counts():
     assert counts["rag_cases.json"] >= 5
     assert counts["error_cases.json"] >= 5
     assert counts["grounding_cases.json"] >= 5
+
+
+def test_completed_model_calls_do_not_hide_extraction_label_differences():
+    from eval.run_eval import extraction_mismatches
+
+    metrics = {
+        "jd_extraction": {
+            "required": {
+                "failures": [{"id": "case", "missing": ["Pos tman"], "unexpected": ["Postman"]}]
+            },
+            "preferred": {
+                "failures": [{"id": "case", "missing": ["domain experience"], "unexpected": []}]
+            },
+        }
+    }
+    differences = extraction_mismatches(metrics)
+    assert differences["case_count"] == 1
+    assert len(differences["items"]) == 2

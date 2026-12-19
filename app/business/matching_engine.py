@@ -1,10 +1,15 @@
 """Deterministic CandidateProfile and JobProfile matching."""
 
+import logging
 import math
 import re
 import unicodedata
+from collections.abc import Iterable
+from itertools import chain
 
+from app.business.education import COURSE_LABEL
 from app.core.exceptions import MatchCalculationError
+from app.core.logging import log_event
 from app.schemas.candidate import CandidateProfile, Project
 from app.schemas.job import JobProfile
 from app.schemas.match import MatchResult
@@ -14,9 +19,14 @@ from app.utils.resume_files import collapse_skill_separators
 REQUIRED_WEIGHT = 0.5
 PREFERRED_WEIGHT = 0.2
 PROJECT_WEIGHT = 0.3
-SCORE_VERSION = "1.0"
+SCORE_VERSION = "1.1"
+SOURCE_RECOVERY_TERMS = ("Python", "机器学习", "大模型", "智能体")
+logger = logging.getLogger("jobpilot")
 
 SKILL_ALIASES = {
+    "agent": "agent",
+    "machine learning": "机器学习",
+    "智能体": "agent",
     "js": "javascript",
     "javascript": "javascript",
     "k8s": "kubernetes",
@@ -33,13 +43,37 @@ SKILL_ALIASES = {
     "typescript": "typescript",
 }
 
+# Search only text already approved by resume grounding. Keep Latin word and
+# language-symbol boundaries, and skip clauses describing plans or absences.
+_SKILL_CLAUSES = re.compile(r"[,，;；。！？!\n]+")
+_NO_SKILL_CLAUSE = re.compile(
+    r"不熟悉|不了解|不会|没有使用|未(?:曾)?(?:使用|掌握|接触|学习)|"
+    r"计划学习|准备学习|希望学习|有待学习|待学习|\b(?:never used|without|"
+    r"unfamiliar with|no experience (?:with|in)|plan to learn|"
+    r"(?:not|haven't) (?:yet )?(?:used|learned|familiar))\b",
+    re.I,
+)
+_INTRODUCTORY_REQUIREMENT = re.compile(
+    r"初步了解|(?:基础|基本)(?:知识|概念)|入门|^\s*(?:\d+[.)、）]\s*)?了解|"
+    r"\b(?:basic knowledge|basic understanding|introductory)\b",
+    re.I,
+)
+_PRACTICAL_REQUIREMENT = re.compile(
+    r"熟练|精通|经验|实战|实践|独立完成|\b(?:experience|proficient|hands-on)\b",
+    re.I,
+)
+
 
 class MatchingEngine:
     def __init__(self, embedding: EmbeddingClient | None = None) -> None:
         self.embedding = embedding or BGEEmbeddingClient()
 
     def match(self, candidate: CandidateProfile, job: JobProfile) -> MatchResult:
-        candidate_skills = _candidate_skill_index(candidate.skills)
+        candidate_skills = candidate_skill_evidence(
+            candidate,
+            chain(job.required_skills, job.preferred_skills),
+            introductory=introductory_skill_keys(job),
+        )
         required = _deduplicate_requirements(job.required_skills)
         preferred = _deduplicate_requirements(job.preferred_skills)
         overlap = {canonical for _, canonical in required} & {
@@ -70,6 +104,14 @@ class MatchingEngine:
         if similarity_available:
             dimensions.append((PROJECT_WEIGHT, similarity))
         score = _weighted_score(dimensions)
+        if score is None:
+            log_event(
+                logger,
+                "match.insufficient_evidence",
+                node="calculate_matches",
+                job_index=job.job_index,
+                status="unavailable",
+            )
         score_evidence = _score_evidence(
             score,
             required_available=bool(required),
@@ -142,11 +184,100 @@ def match_key(skill: str) -> str:
     return collapse_skill_separators(normalize_skill(skill))
 
 
-def _candidate_skill_index(skills: list[str]) -> dict[str, str]:
+def candidate_skill_evidence(
+    candidate: CandidateProfile,
+    requirements: Iterable[str],
+    *,
+    introductory: frozenset[str] = frozenset(),
+) -> dict[str, str]:
+    """Resolve each requested skill to the candidate's own grounded wording."""
     index: dict[str, str] = {}
-    for skill in skills:
-        index.setdefault(match_key(skill), skill)
+    technologies = chain.from_iterable(
+        item.technologies for item in chain(candidate.projects, candidate.experiences)
+    )
+    for skill in chain(candidate.skills, technologies):
+        if not _NO_SKILL_CLAUSE.search(skill):
+            index.setdefault(match_key(skill), skill)
+    clauses = _candidate_skill_clauses(candidate)
+    coursework = [
+        ref.quote
+        for ref in candidate.evidence
+        if ref.source_id.startswith("resume:") and COURSE_LABEL.match(ref.quote.lstrip("-*• "))
+    ]
+    for requirement in requirements:
+        canonical = match_key(requirement)
+        if canonical not in index:
+            found = _skill_in_clauses(requirement, canonical, clauses)
+            if found is None and canonical in introductory:
+                found = _skill_in_clauses(requirement, canonical, coursework)
+            if found is not None:
+                index[canonical] = found
     return index
+
+
+def requirement_depth(clause: str) -> str | None:
+    if _PRACTICAL_REQUIREMENT.search(clause):
+        return "practice"
+    if _INTRODUCTORY_REQUIREMENT.search(clause):
+        return "introductory"
+    return None
+
+
+def introductory_skill_keys(job: JobProfile) -> frozenset[str]:
+    """Coursework may support basics only when an explicit requirement says so."""
+    keys = set()
+    for skill in job.required_skills:
+        pattern = skill_pattern(unicodedata.normalize("NFKC", skill))
+        quotes = [
+            ref.quote
+            for ref in job.evidence
+            if pattern.search(unicodedata.normalize("NFKC", ref.quote))
+        ]
+        depths = {requirement_depth(quote) for quote in quotes}
+        if "introductory" in depths and "practice" not in depths:
+            keys.add(match_key(skill))
+    return frozenset(keys)
+
+
+def _candidate_skill_clauses(candidate: CandidateProfile) -> list[str]:
+    sources = [*candidate.skills]
+    for item in chain(candidate.projects, candidate.experiences):
+        sources.extend((item.description, *item.technologies, *item.achievements))
+    return list(
+        dict.fromkeys(
+            clause.strip()
+            for text in sources
+            for clause in _SKILL_CLAUSES.split(text)
+            if clause.strip() and not _NO_SKILL_CLAUSE.search(clause)
+        )
+    )
+
+
+def skill_pattern(term: str) -> re.Pattern[str]:
+    """Match an atomic skill without treating JavaScript or C++ as Java or C."""
+    words = re.split(r"[\s_.-]+", term.strip().strip("."))
+    pattern = r"[\s_.-]+".join(re.escape(word) for word in words)
+    if term.startswith("."):
+        pattern = r"\." + pattern
+    if term and term[0].isascii():
+        pattern = r"(?<![a-z0-9+#])" + pattern
+    if term and term[-1].isascii():
+        pattern += r"(?![a-z0-9+#])"
+    return re.compile(pattern, re.I | re.ASCII)
+
+
+def _skill_in_clauses(original: str, canonical: str, clauses: list[str]) -> str | None:
+    if len(canonical) < 3:
+        return None
+    aliases = (
+        alias for alias in SKILL_ALIASES if match_key(alias) == canonical and len(alias) >= 3
+    )
+    for term in dict.fromkeys((unicodedata.normalize("NFKC", original), *aliases)):
+        pattern = skill_pattern(term)
+        for clause in clauses:
+            if pattern.search(unicodedata.normalize("NFKC", clause)):
+                return clause
+    return None
 
 
 def _deduplicate_requirements(skills: list[str]) -> list[tuple[str, str]]:

@@ -67,6 +67,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    from app.core.logging import configure_logging
+
+    configure_logging()
     args = build_parser().parse_args()
     report = run_evaluation(args.mode)
     write_report(report, args.output_prefix)
@@ -158,6 +161,7 @@ def run_evaluation(mode: str) -> dict:
     }
     return {
         "report_version": "0.6",
+        "project_version": "1.1.0",
         "generated_at": datetime.now(UTC).isoformat(),
         "mode": mode,
         "dataset": {
@@ -171,6 +175,7 @@ def run_evaluation(mode: str) -> dict:
         "baseline": baseline,
         "baseline_comparison": comparison,
         "failures": failures,
+        "quality_mismatches": extraction_mismatches(metrics),
         "failure_analyses": analyses,
         "duration_seconds": round(perf_counter() - started, 3),
         "limitations": [
@@ -180,6 +185,22 @@ def run_evaluation(mode: str) -> dict:
             "A one-request live workflow rate is evidence of that run, not a reliability claim.",
         ],
     }
+
+
+def extraction_mismatches(metrics: dict) -> dict:
+    """Keep label differences visible even when every provider call completed."""
+    items = []
+    for area in ("jd_extraction", "resume_extraction"):
+        metric = metrics.get(area, {})
+        fields = (
+            metric.get("fields", {})
+            if area == "resume_extraction"
+            else {kind: metric.get(kind, {}) for kind in ("required", "preferred")}
+        )
+        for field, values in fields.items():
+            for mismatch in values.get("failures", []):
+                items.append({"area": area, "field": field, **mismatch})
+    return {"case_count": len({(i["area"], i["id"]) for i in items}), "items": items}
 
 
 def _run_live(resume_cases: list[dict], jd_cases: list[dict]) -> tuple[dict, dict, list]:
@@ -380,7 +401,11 @@ def _markdown(report: dict) -> str:
                 "",
             ]
         )
-    lines.extend(["## Limitations", ""])
+    quality = report.get("quality_mismatches", extraction_mismatches(metrics))
+    lines.extend(["## Extraction label differences (separate from execution failures)", ""])
+    lines.append(f"- Cases with differences: {quality['case_count']}")
+    lines.extend(f"- {item}" for item in quality["items"])
+    lines.extend(["", "## Limitations", ""])
     lines.extend(f"- {item}" for item in report["limitations"])
     return "\n".join(lines) + "\n"
 
@@ -406,6 +431,7 @@ def _console_summary(report: dict, prefix: Path) -> dict:
         "mode": report["mode"],
         "base_cases": report["dataset"]["base_case_count"],
         "failures": len(report["failures"]),
+        "quality_mismatch_cases": report.get("quality_mismatches", {}).get("case_count", 0),
         "json_report": str(_report_path(prefix, ".json")),
         "markdown_report": str(_report_path(prefix, ".md")),
     }

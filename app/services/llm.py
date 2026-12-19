@@ -87,6 +87,7 @@ class LLMClient:
             ),
             HumanMessage(content=text),
         ]
+        issue = "schema_validation"
         try:
             if self.settings.llm_structured_method == "function_calling":
                 # GLM accepts auto tool choice, but rejects OpenAI's object form
@@ -95,6 +96,11 @@ class LLMClient:
                 calls = getattr(raw, "tool_calls", None) or []
                 matching = [call for call in calls if call.get("name") == schema.__name__]
                 if len(matching) != 1:
+                    issue = (
+                        "invalid_tool_arguments"
+                        if not matching and getattr(raw, "invalid_tool_calls", None)
+                        else "schema_tool_call_count"
+                    )
                     raise StructuredOutputError(
                         "Model response must contain exactly one schema tool call."
                     )
@@ -110,7 +116,7 @@ class LLMClient:
                     raise StructuredOutputError("Model response failed schema validation.")
                 result = schema.model_validate(parsed)
                 raw = response.get("raw")
-        except StructuredOutputError:
+        except (StructuredOutputError, ValidationError, ValueError, TypeError) as exc:
             log_event(
                 self.logger,
                 "llm.invalid_output",
@@ -118,19 +124,13 @@ class LLMClient:
                 status="failed",
                 duration_ms=round((perf_counter() - started) * 1000, 2),
                 error_type="StructuredOutputError",
+                structured_schema=schema.__name__,
+                structured_issue=issue,
             )
-            raise
-        except (ValidationError, ValueError, TypeError):
-            log_event(
-                self.logger,
-                "llm.invalid_output",
-                **event,
-                status="failed",
-                duration_ms=round((perf_counter() - started) * 1000, 2),
-                error_type="StructuredOutputError",
-            )
+            if isinstance(exc, StructuredOutputError):
+                raise
             raise StructuredOutputError("Model response failed schema validation.") from None
-        except Exception:
+        except Exception as exc:
             log_event(
                 self.logger,
                 "llm.failed",
@@ -138,6 +138,8 @@ class LLMClient:
                 status="failed",
                 duration_ms=round((perf_counter() - started) * 1000, 2),
                 error_type="ModelCallError",
+                provider_error_type=type(exc).__name__,
+                provider_status_code=getattr(exc, "status_code", None),
             )
             raise ModelCallError(
                 "Model request failed. Check endpoint, credentials and provider availability."
@@ -264,7 +266,18 @@ class LLMClient:
                 )
             except JobPilotError:
                 raise
-            except Exception:
+            except Exception as exc:
+                log_event(
+                    self.logger,
+                    "tool.failed",
+                    request_id=request_id,
+                    node=schema.__name__,
+                    status="failed",
+                    error_type="ModelCallError",
+                    provider_error_type=type(exc).__name__,
+                    provider_status_code=getattr(exc, "status_code", None),
+                    duration_ms=round((perf_counter() - started) * 1000, 2),
+                )
                 raise ModelCallError(
                     "Model tool request failed. Check endpoint and provider availability."
                 ) from None

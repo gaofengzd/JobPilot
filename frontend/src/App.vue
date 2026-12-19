@@ -1,69 +1,51 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-
-type Report = Record<string, any>
-
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
-const resumeText = ref('')
-const resumeFile = ref<File | null>(null)
-const jobText = ref('')
-const needAdvice = ref(true)
-const loading = ref(false)
-const error = ref('')
-const report = ref<Report | null>(null)
-
-const selectedMatch = computed(() => {
-  const matches = report.value?.match_results || []
-  return matches.find((item: any) => item.job_index === report.value?.selected_job_index)
-})
-
-function onFileChange(event: Event) {
-  const input = event.target as HTMLInputElement
-  resumeFile.value = input.files?.[0] || null
+import { computed, ref } from "vue"
+import { useJobPilot } from "./useJobPilot"
+import ReportSummary from "./components/ReportSummary.vue"
+import LibraryPanel from "./components/LibraryPanel.vue"
+import JobImporter from "./components/JobImporter.vue"
+import { conditionLabels } from "./library"
+import type { JobDraft, SavedResume, SavedRun } from "./library"
+import PreparationPanel from './components/PreparationPanel.vue'
+import InterviewPanel from './components/InterviewPanel.vue'
+import SkillGapPanel from './components/SkillGapPanel.vue'
+const { MAX_JOBS, apiBaseUrl, jobs, needAdvice, loading, error, report, activeIndex, statusLabel, cards, deliveryList, activeCard, activeDetail, elapsed, addJob, removeJob, jobTitle, jobCompany, scoreText, scoreNote, openDetail, closeDetail, analyze, loadExample, clearInput, downloadReport, showSavedReport, removeSavedReport, submitted, savedRun, conditions, retrySavedJob, retrying, retryError, prepare, prepByJob, prepLoading, prepError, loadDetail, detailLoading, detailError } = useJobPilot()
+const view = ref<'analyze' | 'jobs' | 'history' | 'applications'>('jobs')
+const activeResume = ref<SavedResume | null>(null)
+const historyVersion = ref(0)
+const conditionFilter = ref<'all' | 'no-conflict' | 'fit'>('all')
+const LEARNING_WARNING = /知识库素材不足|学习任务|学习计划/
+const visibleWarnings = computed(() => (report.value?.warnings || []).filter(warning => !LEARNING_WARNING.test(warning)))
+const detailWarnings = computed(() => (activeDetail.value?.warnings || []).filter(warning => !LEARNING_WARNING.test(warning)))
+const filteredCards = computed(() => cards.value.filter(card => {
+  const checks = conditions.value[card.index] || []
+  if (conditionFilter.value === 'fit') return !!checks.length && checks.every(check => check.status === 'fit')
+  if (conditionFilter.value === 'no-conflict') return !checks.some(check => check.status === 'conflict')
+  return true
+}))
+const eligibleDelivery = computed(() => deliveryList.value.filter(card => filteredCards.value.some(item => item.index === card.index)))
+function openSaved(run: SavedRun) {
+  conditionFilter.value = 'all'
+  showSavedReport(run)
+  view.value = 'history'
 }
-
-async function readResume() {
-  if (!resumeFile.value) return resumeText.value
-  return await resumeFile.value.text()
+async function retryJob(index: number) {
+  if (await retrySavedJob(index)) {
+    conditionFilter.value = 'all'
+    historyVersion.value++
+  }
 }
-
-async function analyze() {
-  error.value = ''
-  report.value = null
-  const text = (await readResume()).trim()
-  const job = jobText.value.trim()
-  if (!text) {
-    error.value = '请提供简历文本或上传文本层文件。'
-    return
-  }
-  if (!job) {
-    error.value = '请填写目标岗位 JD。'
-    return
-  }
-  loading.value = true
-  try {
-    const response = await fetch(`${apiBaseUrl}/agent/run`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        resume_text: text,
-        raw_jobs: [job],
-        selected_job_index: 0,
-        need_advice: needAdvice.value,
-      }),
-    })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      const detail = data.detail
-      error.value = typeof detail === 'object' ? `${detail.code || 'APIError'}: ${detail.message || '请求失败'}` : String(detail || `HTTP ${response.status}`)
-      return
-    }
-    report.value = data
-  } catch (cause) {
-    error.value = `无法连接 API：${cause instanceof Error ? cause.message : String(cause)}`
-  } finally {
-    loading.value = false
-  }
+function emptyJobIndex() {
+  return jobs.value.findIndex(row => !row.text.trim() && !row.source.trim())
+}
+const canImport = computed(() => jobs.value.length < MAX_JOBS || emptyJobIndex() >= 0)
+function acceptImportedJob(draft: JobDraft) {
+  const row = { ...draft, source: draft.source || '' }
+  const index = emptyJobIndex()
+  if (index >= 0) jobs.value[index] = row
+  else if (jobs.value.length < MAX_JOBS) jobs.value.push(row)
+  else return false
+  return true
 }
 </script>
 
@@ -71,92 +53,463 @@ async function analyze() {
   <main class="shell">
     <header class="hero">
       <div>
-        <p class="eyebrow">JOBPILOT / V1.0</p>
+        <p class="eyebrow">JOBPILOT / V1.1</p>
         <h1>岗位分析工作台</h1>
-        <p class="subtitle">用简历和岗位描述生成可追溯的匹配、差距与行动建议。</p>
+        <p class="subtitle">导入并分析新岗位，或从岗位库挑选已保存的岗位对比。</p>
       </div>
       <span class="api-status">API {{ apiBaseUrl }}</span>
     </header>
 
-    <section class="workspace">
-      <div class="panel input-panel">
-        <div class="section-heading"><span>01</span><h2>候选人简历</h2></div>
-        <textarea v-model="resumeText" placeholder="粘贴 Markdown/TXT 简历内容" rows="10" />
-        <label class="file-input">或上传文本文件<input type="file" accept=".md,.txt,.pdf" @change="onFileChange" /></label>
-        <p v-if="resumeFile" class="muted">已选择：{{ resumeFile.name }}</p>
-      </div>
+    <nav class="library-toolbar" aria-label="工作台导航">
+      <button class="ghost" :aria-pressed="view === 'analyze'" @click="view = 'analyze'">即时分析</button>
+      <button class="ghost" :aria-pressed="view === 'jobs'" @click="view = 'jobs'">我的岗位</button>
+      <button class="ghost" :aria-pressed="view === 'history'" @click="view = 'history'">对比历史</button>
+      <button class="ghost" :aria-pressed="view === 'applications'" @click="view = 'applications'">投递看板</button>
+    </nav>
+    <LibraryPanel
+      v-model:active-resume="activeResume"
+      :view="view"
+      :history-version="historyVersion"
+      @report="openSaved"
+      @analyze-view="view = 'analyze'"
+      @removed="removeSavedReport"
+    >
+      <template #instant-editor="{ saveJob, libraryBusy }">
+        <form class="instant-editor" aria-labelledby="instant-editor-title" novalidate @submit.prevent="analyze(activeResume?.id)">
+          <header class="instant-editor-header">
+            <div>
+              <h3 id="instant-editor-title">分析新岗位</h3>
+              <p>粘贴 JD、读取链接或识别截图，核对后分析或保存。</p>
+            </div>
+            <button class="ghost" type="button" :disabled="loading" @click="loadExample">载入岗位示例</button>
+          </header>
 
-      <div class="panel input-panel jobs-panel">
-        <div class="section-heading"><span>02</span><h2>目标岗位</h2></div>
-        <p class="muted jobs-hint">填写一个岗位描述，一次分析一个岗位。</p>
-        <textarea v-model="jobText" placeholder="粘贴岗位描述（JD）" rows="10" />
-      </div>
+          <JobImporter :disabled="loading || libraryBusy || !canImport" :fill-job="acceptImportedJob" />
 
-      <div class="controls">
-        <label class="checkbox"><input v-model="needAdvice" type="checkbox" />生成学习与简历建议</label>
-        <button class="primary" :disabled="loading" @click="analyze">{{ loading ? '分析中…' : '开始分析' }}</button>
-      </div>
-
-      <p v-if="error" class="error">{{ error }}</p>
-
-      <section v-if="report" class="panel report-panel">
-        <div class="section-heading"><span>03</span><h2>分析报告</h2><strong>{{ report.status === 'success' ? '成功' : report.status === 'failed' ? '失败' : report.status }}</strong></div>
-        <div v-if="selectedMatch" class="score-grid">
-          <div><small>匹配分数</small><b>{{ selectedMatch.score ?? '-' }}</b></div>
-          <div><small>已匹配必需技能</small><p>{{ (selectedMatch.matched_required_skills || []).join('、') || '无' }}</p></div>
-          <div><small>缺失必需技能</small><p>{{ (selectedMatch.missing_required_skills || []).join('、') || '无' }}</p></div>
-        </div>
-        <div v-if="report.skill_gaps?.length" class="result-block">
-          <h3>能力差距</h3>
-          <ul class="item-list">
-            <li v-for="(gap, gapIndex) in report.skill_gaps" :key="`gap-${gapIndex}`">
-              <div class="item-head">
-                <b>{{ gap.skill }}</b>
-                <span class="tag">{{ gap.requirement_type === 'required' ? '必需' : '加分' }}</span>
+          <div class="instant-job-fields">
+            <div v-for="(row, index) in jobs" :key="index" class="instant-job">
+              <div class="instant-job-heading">
+                <label :for="`instant-jd-${index}`">{{ jobs.length === 1 ? '岗位描述（JD）' : `岗位 ${index + 1} 的描述（JD）` }}</label>
+                <button v-if="jobs.length > 1" class="link-button" type="button" @click="removeJob(index)">删除</button>
               </div>
-              <p class="item-text">{{ gap.reason }}</p>
-              <p v-if="gap.jd_evidence?.length" class="item-source">
-                JD 依据：{{ gap.jd_evidence[0].quote }}（{{ gap.jd_evidence[0].locator }}）
-              </p>
-            </li>
-          </ul>
+              <textarea :id="`instant-jd-${index}`" v-model="row.text" placeholder="粘贴岗位描述（JD）" :rows="jobs.length === 1 ? 9 : 6" />
+              <label class="instant-source">
+                <span>来源链接 <small>可选</small></span>
+                <input v-model="row.source" class="link-input" type="url" placeholder="例如 https://example.com/jobs/123" />
+              </label>
+              <button class="ghost instant-save" type="button" :disabled="loading || libraryBusy || !row.text.trim()"
+                @click="saveJob({ ...row, text: row.text.trim(), source: row.source.trim() || null })">保存到岗位库</button>
+            </div>
+          </div>
+
+          <div class="instant-add">
+            <button class="link-button" type="button" :disabled="jobs.length >= MAX_JOBS" @click="addJob">＋ 添加岗位</button>
+            <span v-if="jobs.length > 1">{{ jobs.length }} / {{ MAX_JOBS }} 个岗位</span>
+          </div>
+
+          <footer class="instant-actions">
+            <label class="checkbox"><input v-model="needAdvice" type="checkbox" />生成简历建议</label>
+            <div class="instant-buttons">
+              <button class="ghost" type="button" :disabled="loading" @click="clearInput">清除输入</button>
+              <button class="primary" type="submit" :disabled="loading || !activeResume">{{ loading ? '分析中…' : '开始分析' }}</button>
+            </div>
+          </footer>
+          <p v-if="loading" class="instant-feedback muted" role="status">分析中，已等待 {{ elapsed }} 秒。多岗位和首次模型加载可能需要数分钟。</p>
+          <p v-if="error" class="instant-feedback error" role="alert">{{ error }}</p>
+        </form>
+      </template>
+    </LibraryPanel>
+
+    <section class="workspace">
+      <template v-if="(view === 'analyze' && submitted) || (view === 'history' && savedRun)">
+      <ReportSummary v-if="report" :report="report" />
+      <section v-if="report" class="panel report-panel">
+        <div class="section-heading">
+          <span>03</span>
+          <h2>岗位清单</h2>
+          <button class="ghost" @click="downloadReport('json')">下载 JSON</button>
+          <button class="ghost" @click="downloadReport('md')">下载 Markdown</button>
+          <strong>{{ statusLabel }}</strong>
         </div>
-        <div v-if="report.learning_plan?.tasks?.length" class="result-block">
-          <h3>学习计划</h3>
-          <ul class="item-list">
-            <li v-for="(task, taskIndex) in report.learning_plan.tasks" :key="`task-${taskIndex}`">
-              <div class="item-head"><b>{{ task.skill }}</b><span class="tag">{{ task.priority }}</span></div>
-              <p class="item-text">{{ task.objective }}</p>
-              <ol class="sub-list">
-                <li v-for="(action, actionIndex) in task.actions || []" :key="actionIndex">{{ action }}</li>
-              </ol>
-              <p class="item-source">
-                产出：{{ task.deliverable }}
-                <template v-if="task.source_chunk_ids?.length">（来源：{{ task.source_chunk_ids.join('、') }}）</template>
-              </p>
-            </li>
-          </ul>
+        <div v-if="report.batch_statistics" class="stat-row">
+          <span>共 {{ report.batch_statistics.total_jobs }} 个岗位</span>
+          <span>匹配成功 {{ report.match_results.length }}</span>
+          <span>解析失败 {{ report.batch_statistics.failed_jobs }}</span>
+          <span>匹配失败 {{ Object.keys(report.match_errors || {}).length }}</span>
         </div>
-        <div v-if="report.resume_suggestions?.length" class="result-block">
-          <h3>简历建议</h3>
-          <ul class="item-list">
-            <li v-for="(item, itemIndex) in report.resume_suggestions" :key="`suggestion-${itemIndex}`">
-              <p class="item-text">原文：{{ item.original_text }}</p>
-              <p class="item-text">建议：{{ item.suggested_text }}</p>
-              <ul class="sub-list">
-                <li v-for="(question, questionIndex) in item.questions_to_confirm || []" :key="questionIndex">
-                  {{ question }}
+        <p v-if="report.status !== 'success'" class="muted">请求编号 {{ report.request_id }}</p>
+        <p v-if="retryError" class="error" role="alert">{{ retryError }}</p>
+
+        <label v-if="Object.values(conditions).some(checks => checks.length)">硬条件筛选
+          <select v-model="conditionFilter">
+            <option value="all">全部岗位</option><option value="no-conflict">排除明确冲突</option><option value="fit">只看明确符合</option>
+          </select>
+        </label>
+        <div v-if="filteredCards.length" class="card-grid">
+          <article
+            v-for="card in filteredCards"
+            :key="`card-${card.index}`"
+            class="job-card"
+            :class="{ 'job-card-failed': !!card.error, 'job-card-active': activeIndex === card.index }"
+          >
+            <header class="job-card-head">
+              <div>
+                <h3>{{ jobTitle(card) }}</h3>
+                <p class="muted">{{ jobCompany(card) }}</p>
+              </div>
+              <div class="job-card-score">
+                <b>{{ scoreText(card) }}</b>
+                <small>匹配分</small>
+              </div>
+            </header>
+            <p v-if="scoreNote(card)" class="muted card-empty">{{ scoreNote(card) }}</p>
+            <ul v-if="conditions[card.index]?.length" class="compact-list">
+              <li v-for="check in conditions[card.index]" :key="check.key">
+                <b>{{ conditionLabels[check.status] }}</b> · {{ check.detail }}
+              </li>
+            </ul>
+            <template v-if="card.error">
+              <p class="card-error">{{ card.matchFailed ? '匹配失败' : '解析失败' }}：{{ card.error }}</p>
+              <button v-if="savedRun" class="ghost" :disabled="retrying !== null" @click="retryJob(card.index)">
+                {{ retrying === card.index ? '重试中…' : '单独重试' }}
+              </button>
+            </template>
+            <template v-else>
+              <ul class="point-list pros">
+                <li v-for="(point, pointIndex) in card.pros.slice(0, 2)" :key="`pro-${pointIndex}`">
+                  <span class="mark">优</span>{{ point.summary }}
                 </li>
               </ul>
-              <p v-if="item.candidate_evidence?.length" class="item-source">
-                简历依据：{{ item.candidate_evidence[0].quote }}（{{ item.candidate_evidence[0].locator }}）
+              <ul class="point-list cons">
+                <li v-for="(point, pointIndex) in card.cons.slice(0, 2)" :key="`con-${pointIndex}`">
+                  <span class="mark">忧</span>{{ point.summary }}
+                </li>
+              </ul>
+              <p v-if="!card.pros.length && !card.cons.length" class="muted card-empty">
+                JD 中未提取到可评估的优缺点。
               </p>
+              <p class="muted card-gaps">能力差距 {{ card.gaps.length }} 项</p>
+              <div class="job-card-foot">
+                <a
+                  v-if="card.job?.source_url"
+                  class="source-link"
+                  :href="card.job.source_url"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >查看招聘原页</a>
+                <button class="ghost" type="button" @click="openDetail(card.index)">查看详情</button>
+              </div>
+            </template>
+          </article>
+        </div>
+        <p v-else class="muted">没有可展示的岗位。</p>
+
+        <p v-if="visibleWarnings.length" class="warning">{{ visibleWarnings.join('；') }}</p>
+        <p v-if="report.errors?.length" class="error">{{ report.errors.join('；') }}</p>
+      </section>
+
+      <section v-if="report && eligibleDelivery.length" class="panel report-panel">
+        <div class="section-heading"><span>04</span><h2>投递清单</h2><em>按匹配分排序</em></div>
+        <ol class="delivery-list">
+          <li v-for="card in eligibleDelivery" :key="`delivery-${card.index}`">
+            <div class="delivery-main">
+              <b>{{ jobTitle(card) }}</b>
+              <span class="muted">{{ jobCompany(card) }}</span>
+            </div>
+            <strong class="delivery-score">{{ scoreText(card) }}</strong>
+            <a
+              v-if="card.job?.source_url"
+              class="source-link"
+              :href="card.job.source_url"
+              target="_blank"
+              rel="noreferrer noopener"
+            >原页</a>
+            <span v-else class="muted">无来源链接</span>
+            <button class="link-button" type="button" @click="openDetail(card.index)">详情</button>
+          </li>
+        </ol>
+        <p class="muted delivery-note">本工具只生成投递清单，不会自动投递，请自行决定并前往原页投递。</p>
+      </section>
+
+      <section v-if="activeCard" class="panel report-panel detail-panel">
+        <div class="section-heading">
+          <span>05</span>
+          <h2>岗位详情 · {{ jobTitle(activeCard) }}</h2>
+          <button class="link-button" type="button" @click="closeDetail">返回清单</button>
+        </div>
+
+        <div v-if="conditions[activeCard.index]?.length" class="result-block">
+          <h3>岗位条件与依据</h3>
+          <ul><li v-for="check in conditions[activeCard.index]" :key="check.key">
+            {{ conditionLabels[check.status] }} · {{ check.detail }}
+            <blockquote v-if="check.evidence">{{ check.evidence.quote }}（{{ check.evidence.locator }}）</blockquote>
+            <blockquote v-for="item in check.additional_evidence" :key="item.source_id + item.locator + item.quote">{{ item.quote }}（{{ item.source_id.startsWith('resume:') ? '简历' : 'JD' }} · {{ item.locator }}）</blockquote>
+          </li></ul>
+        </div>
+        <p v-if="activeCard.job?.source_url" class="detail-source">
+          JD 来源：<a :href="activeCard.job.source_url" target="_blank" rel="noreferrer noopener">{{ activeCard.job.source_url }}</a>
+        </p>
+
+        <details v-if="activeCard.job" class="result-block">
+          <summary>岗位画像与 JD 原文证据</summary>
+          <p>学历要求：{{ activeCard.job.education_requirement || '未提取到明确的学历要求' }}</p>
+          <p>经验要求：{{ activeCard.job.experience_requirement || 'JD 未明确或未提取' }}</p>
+          <p class="muted">学历与经验需结合原文核对，不混入技能匹配分。</p>
+          <ul><li v-for="item in activeCard.job.responsibilities" :key="item">{{ item }}</li></ul>
+          <blockquote v-for="e in activeCard.job.evidence" :key="e.locator + e.quote">{{ e.quote }}（{{ e.locator }}）</blockquote>
+        </details>
+        <div v-if="activeCard.match" class="score-grid">
+          <div><small>匹配分数（非录用概率）</small><b>{{ scoreText(activeCard) }}</b></div>
+          <div>
+            <small>已匹配必需技能</small>
+            <p>{{ (activeCard.match.matched_required_skills || []).join('、') || '无' }}</p>
+            <small>缺失必需技能</small>
+            <p>{{ (activeCard.match.missing_required_skills || []).join('、') || '无' }}</p>
+          </div>
+          <div>
+            <small>已匹配加分技能</small>
+            <p>{{ (activeCard.match.matched_preferred_skills || []).join('、') || '无' }}</p>
+            <small>缺失加分技能</small>
+            <p>{{ (activeCard.match.missing_preferred_skills || []).join('、') || '无' }}</p>
+          </div>
+        </div>
+        <p v-if="scoreNote(activeCard)" class="muted">{{ scoreNote(activeCard) }}</p>
+
+        <details v-if="activeCard.match" class="result-block">
+          <summary>评分依据与维度</summary>
+          <p>必需覆盖率：{{ activeCard.match.matched_required_skills.length + activeCard.match.missing_required_skills.length ? (activeCard.match.required_skill_coverage * 100).toFixed(0) + '%' : '不适用' }}</p>
+          <p>加分覆盖率：{{ activeCard.match.matched_preferred_skills.length + activeCard.match.missing_preferred_skills.length ? (activeCard.match.preferred_skill_coverage * 100).toFixed(0) + '%' : '不适用' }}</p>
+          <p>项目相关性：{{ activeCard.match.project_similarity_available ? (activeCard.match.project_similarity * 100).toFixed(1) + '%' : '不适用' }}</p>
+          <ul><li v-for="item in activeCard.match.evidence" :key="item">{{ item }}</li></ul>
+        </details>
+        <div class="split">
+          <div class="result-block">
+            <h3>优点</h3>
+            <ul v-if="activeCard.pros.length" class="point-list detail-points pros">
+              <li v-for="(point, pointIndex) in activeCard.pros" :key="`dpro-${pointIndex}`">
+                <b>{{ point.summary }}</b>
+                <p class="item-text">{{ point.detail }}</p>
+                <p v-if="point.evidence?.length" class="item-source">
+                  JD 依据：{{ point.evidence[0].locator }}
+                </p>
+              </li>
+            </ul>
+            <p v-else class="muted">未从 JD 中提取到优点。</p>
+          </div>
+          <div class="result-block">
+            <h3>缺点</h3>
+            <ul v-if="activeCard.cons.length" class="point-list detail-points cons">
+              <li v-for="(point, pointIndex) in activeCard.cons" :key="`dcon-${pointIndex}`">
+                <b>{{ point.summary }}</b>
+                <p class="item-text">{{ point.detail }}</p>
+                <p v-if="point.evidence?.length" class="item-source">
+                  JD 依据：{{ point.evidence[0].locator }}
+                </p>
+              </li>
+            </ul>
+            <p v-else class="muted">未从 JD 中提取到缺点。</p>
+          </div>
+        </div>
+
+        <SkillGapPanel
+          :key="(savedRun?.id || report?.request_id || 'instant') + ':' + activeCard.index"
+          :gaps="activeCard.gaps"
+        />
+
+        <div v-if="activeDetail?.resume_suggestions?.length" class="result-block">
+          <h3>简历建议</h3>
+          <ul class="item-list suggestion-list">
+            <li v-for="(item, itemIndex) in activeDetail.resume_suggestions" :key="`suggestion-${itemIndex}`" class="suggestion-card">
+              <div class="suggestion-head">
+                <span class="tag">建议 {{ itemIndex + 1 }}</span>
+                <span v-if="item.candidate_evidence?.[0]?.locator" class="muted">定位：{{ item.candidate_evidence[0].locator }}</span>
+              </div>
+              <div class="suggestion-diff">
+                <p class="suggestion-before"><strong>原文：</strong>{{ item.original_text }}</p>
+                <p class="suggestion-after"><strong>建议：</strong>{{ item.suggested_text }}</p>
+              </div>
+              <p class="item-source"><strong>修改理由：</strong>{{ item.reason }}</p>
+              <div v-if="item.questions_to_confirm?.length" class="suggestion-actions">
+                <small class="muted">补充核实 / 技能补强建议</small>
+                <ul class="sub-list">
+                  <li v-for="(question, questionIndex) in item.questions_to_confirm" :key="questionIndex">
+                    {{ question }}
+                  </li>
+                </ul>
+              </div>
             </li>
           </ul>
         </div>
-        <p v-if="report.warnings?.length" class="warning">{{ report.warnings.join('；') }}</p>
-        <p v-if="report.errors?.length" class="error">{{ report.errors.join('；') }}</p>
+        <div v-else-if="submitted || savedRun" class="result-block">
+          <button class="ghost" type="button" :disabled="detailLoading !== null" @click="loadDetail(activeCard.index)">
+            {{ detailLoading === activeCard.index ? '生成简历建议中…' : '生成简历建议' }}
+          </button>
+          <p v-if="detailError" class="error" role="alert">{{ detailError }}</p>
+        </div>
+        <p v-if="detailWarnings.length" class="warning">{{ detailWarnings.join('；') }}</p>
+        <p v-if="activeDetail?.errors?.length" class="error">{{ activeDetail.errors.join('；') }}</p>
+      </section>
+
+      <section v-if="savedRun && activeCard && view === 'history'" class="panel report-panel">
+        <p v-if="prepError" class="error" role="alert">{{ prepError }}</p>
+        <button class="primary" :disabled="prepLoading !== null" @click="prepare">生成投递准备清单</button>
+        <PreparationPanel v-if="prepByJob[activeCard.index]" :key="activeCard.index" :prep="prepByJob[activeCard.index]" />
+      </section>
+
+      <InterviewPanel v-if="savedRun && activeCard && view === 'history'" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" />
+      </template>
+
+      <section v-if="!report && view === 'analyze'" class="panel report-panel empty-state">
+        <p class="muted">填写简历并至少导入一个 JD，开始后会得到岗位清单、投递清单与每个岗位的详情。</p>
       </section>
     </section>
   </main>
 </template>
+
+<style scoped>
+.instant-editor {
+  min-width: 0;
+  border: 1px solid #dfe9e5;
+  border-radius: 12px;
+  background: #fff;
+  padding: clamp(13px, 2vw, 20px);
+}
+
+.instant-editor-header,
+.instant-job-heading,
+.instant-add,
+.instant-actions,
+.instant-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.instant-editor-header {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid #e6eceb;
+}
+
+.instant-editor-header h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.instant-editor-header p {
+  margin: 6px 0 0;
+  color: #546478;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.instant-editor-header .ghost,
+.instant-buttons .ghost,
+.instant-buttons .primary {
+  margin: 0;
+  min-height: 42px;
+  padding: 9px 16px;
+  white-space: nowrap;
+}
+
+.instant-job-fields {
+  display: grid;
+  gap: 22px;
+}
+
+.instant-job + .instant-job {
+  border-top: 1px solid #e6eceb;
+  padding-top: 20px;
+}
+
+.instant-job-heading,
+.instant-source > span {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.instant-job-heading { margin-bottom: 8px; }
+
+.instant-job textarea {
+  display: block;
+  min-height: 128px;
+  padding: 13px 14px;
+  border-color: #ced9df;
+  background: #fbfcfd;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.instant-job textarea:focus { background: white; }
+
+.instant-source {
+  display: grid;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.instant-source small {
+  margin-left: 4px;
+  color: #617085;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.instant-source .link-input { margin: 0; min-height: 42px; font-size: 14px; }
+.instant-save.ghost { margin-top: 10px; padding: 8px 12px; font-size: 13px; }
+
+.instant-add {
+  margin-top: 16px;
+  color: #617085;
+  font-size: 13px;
+}
+
+.instant-add .link-button {
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.instant-add .link-button:hover { text-decoration: underline; }
+
+.instant-actions {
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid #e6eceb;
+}
+
+.instant-actions .checkbox { color: #405369; font-size: 14px; }
+.instant-buttons { margin-left: auto; }
+.instant-buttons .primary { min-width: 112px; }
+.instant-feedback { margin: 14px 0 0; font-size: 14px; line-height: 1.55; }
+
+.instant-editor button:disabled { cursor: not-allowed; }
+
+.suggestion-card { display: grid; gap: 8px; }
+.suggestion-head { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.suggestion-diff { display: grid; gap: 6px; }
+.suggestion-before,
+.suggestion-after {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.suggestion-before { background: #f6f8fa; color: #4a5a6e; }
+.suggestion-after { background: #eef8f4; border-left: 3px solid #2e8b6e; color: #18212f; }
+.suggestion-actions { display: grid; gap: 4px; padding-top: 2px; }
+
+@media (max-width: 540px) {
+  .instant-editor-header { padding-bottom: 16px; margin-bottom: 16px; }
+  .instant-actions { align-items: stretch; flex-direction: column; }
+  .instant-buttons { width: 100%; margin-left: 0; }
+  .instant-buttons > button { flex: 1; }
+}
+</style>

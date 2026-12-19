@@ -1,0 +1,282 @@
+{
+  "request_id": "e52612cd-4473-44a1-bea4-8bb77da8c892",
+  "status": "success",
+  "candidate_profile": {
+    "education": [
+      {
+        "school": "Southlake University",
+        "degree": "Bachelor",
+        "major": "Computer Science",
+        "start_date": "2022",
+        "end_date": "2026"
+      }
+    ],
+    "skills": [
+      "Python",
+      "FastAPI",
+      "PostgreSQL"
+    ],
+    "projects": [
+      {
+        "name": "Campus API",
+        "description": "REST API for course search",
+        "technologies": [
+          "Python",
+          "FastAPI",
+          "PostgreSQL"
+        ],
+        "achievements": [
+          "Reduced median response time to 120 ms"
+        ]
+      }
+    ],
+    "experiences": [],
+    "certificates": [],
+    "evidence": [
+      {
+        "source_id": "resume:text",
+        "quote": "Education: Southlake University",
+        "locator": "line:2"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Degree: Bachelor",
+        "locator": "line:3"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Major: Computer Science",
+        "locator": "line:4"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Dates: 2022-2026",
+        "locator": "line:5"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Skills: Python, FastAPI, PostgreSQL",
+        "locator": "line:6"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Project: Campus API Description: REST API for course search",
+        "locator": "line:6-line:8"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Technologies: Python, FastAPI, PostgreSQL",
+        "locator": "line:9"
+      },
+      {
+        "source_id": "resume:text",
+        "quote": "Achievement: Reduced median response time to 120 ms",
+        "locator": "line:10"
+      }
+    ]
+  },
+  "job_profiles": [
+    {
+      "title": "Craft Intern",
+      "company": null,
+      "required_skills": [
+        "Python"
+      ],
+      "preferred_skills": [
+        "BasketWeavingXYZ"
+      ],
+      "responsibilities": [
+        "Build Python APIs."
+      ],
+      "education_requirement": null,
+      "experience_requirement": null,
+      "keywords": [],
+      "evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Required skills: Python",
+          "locator": "line:2"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: BasketWeavingXYZ",
+          "locator": "line:3"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Responsibilities: Build Python APIs.",
+          "locator": "line:4"
+        }
+      ],
+      "job_index": 0,
+      "source_url": null
+    }
+  ],
+  "pros_cons": [
+    {
+      "job_index": 0,
+      "pros": [],
+      "cons": []
+    }
+  ],
+  "match_results": [
+    {
+      "job_index": 0,
+      "matched_required_skills": [
+        "Python"
+      ],
+      "missing_required_skills": [],
+      "matched_preferred_skills": [],
+      "missing_preferred_skills": [
+        "BasketWeavingXYZ"
+      ],
+      "required_skill_coverage": 1.0,
+      "preferred_skill_coverage": 0.0,
+      "project_similarity": 0.622057,
+      "evidence": [
+        "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+        "project similarity: 'Campus API' <-> 'Build Python APIs.' = 0.622057 (bge-large-zh-v1.5)",
+        "score 1.0: 68.66/100; available weights: required:0.5, preferred:0.2, project:0.3"
+      ],
+      "project_similarity_available": true,
+      "score": 68.66,
+      "score_version": "1.0"
+    }
+  ],
+  "selected_job_index": 0,
+  "skill_gaps": [
+    {
+      "skill": "BasketWeavingXYZ",
+      "requirement_type": "preferred",
+      "reason": "简历中未提及该岗位加分技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: BasketWeavingXYZ",
+          "locator": "line:3"
+        }
+      ],
+      "priority": 2
+    }
+  ],
+  "job_gaps": {
+    "0": [
+      {
+        "skill": "BasketWeavingXYZ",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Preferred skills: BasketWeavingXYZ",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 2
+      }
+    ]
+  },
+  "retrieved_context": [
+    {
+      "doc_id": "rag",
+      "chunk_id": "rag:0",
+      "content": "# RAG learning guide\n\nRetrieval augmented generation, or RAG, grounds generated advice in an external knowledge base. A basic pipeline loads trusted documents, splits them into traceable chunks, embeds each chunk, retrieves Top-K candidates, and preserves chunk identifiers for citations.\n\nPractice: prepare five labeled queries, calculate Hit at K, inspect failed retrievals, and reject learning claims that do not cite a retrieved chunk.",
+      "source": "rag.md",
+      "score": 0.6666780114173889
+    },
+    {
+      "doc_id": "test_case_design",
+      "chunk_id": "test_case_design:0",
+      "content": "# Test case design learning guide\n\nA test case states the precondition, the steps, the input, and the expected result, so someone else can run it and reach the same verdict. Derive cases from the requirements and keep one case per observable behaviour, so a failure points at one cause. Coverage that rests on ad hoc cases leaves gaps nobody can see.\n\nPractice: write cases for one feature with a precondition, steps, input, and expected result for each, have someone else execute them, and record where the wording was ambiguous.",
+      "source": "test_case_design.md",
+      "score": 0.5968353152275085
+    },
+    {
+      "doc_id": "white_box_testing",
+      "chunk_id": "white_box_testing:0",
+      "content": "# White box testing learning guide\n\nWhite box testing uses the implementation to choose cases, so coverage is the main measure. Start from statement coverage, then add branch coverage for every decision, and reserve path and condition coverage for the logic that guards a critical behaviour. A branch that cannot be reached is a defect in either the code or the test, and it must be recorded either way.\n\nPractice: take one function with several branches, list the branches, write the minimum cases that cover them, and measure the coverage your tool reports. Save the coverage number you actually measured.",
+      "source": "white_box_testing.md",
+      "score": 0.5576471090316772
+    },
+    {
+      "doc_id": "black_box_testing",
+      "chunk_id": "black_box_testing:0",
+      "content": "# Black box testing learning guide\n\nBlack box testing derives cases from the specification instead of the code. Equivalence partitioning splits input into classes that should behave alike, and boundary value analysis then targets the edges of each class, where most defects hide. Decision tables keep combinations of conditions explicit when several inputs interact.\n\nPractice: define the input classes for one form, derive the boundary values, execute them, and record which ones exposed a defect and which passed.",
+      "source": "black_box_testing.md",
+      "score": 0.5561814308166504
+    }
+  ],
+  "learning_plan": {
+    "job_index": 0,
+    "tasks": [],
+    "warnings": [
+      "BasketWeavingXYZ: 知识库素材不足，该技能差距保留，未生成缺乏依据的学习任务。"
+    ]
+  },
+  "resume_suggestions": [
+    {
+      "original_text": "Skills: Python, FastAPI, PostgreSQL",
+      "suggested_text": "Skills: Python, FastAPI, PostgreSQL | 相关技能：Python",
+      "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+      "candidate_evidence": [
+        {
+          "source_id": "resume:text",
+          "quote": "Skills: Python, FastAPI, PostgreSQL",
+          "locator": "line:6"
+        }
+      ],
+      "questions_to_confirm": [
+        "补充可量化成果前，请先与原始数据核实。"
+      ]
+    },
+    {
+      "original_text": "Technologies: Python, FastAPI, PostgreSQL",
+      "suggested_text": "Technologies: Python, FastAPI, PostgreSQL | 相关技能：Python",
+      "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+      "candidate_evidence": [
+        {
+          "source_id": "resume:text",
+          "quote": "Technologies: Python, FastAPI, PostgreSQL",
+          "locator": "line:9"
+        }
+      ],
+      "questions_to_confirm": [
+        "补充可量化成果前，请先与原始数据核实。"
+      ]
+    }
+  ],
+  "batch_statistics": {
+    "total_jobs": 1,
+    "valid_jobs": 1,
+    "failed_jobs": 0,
+    "frequencies": [
+      {
+        "skill": "BasketWeavingXYZ",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Python",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": true
+      }
+    ],
+    "high_frequency_missing_skills": [
+      "BasketWeavingXYZ"
+    ]
+  },
+  "job_errors": {},
+  "errors": [],
+  "warnings": [
+    "BasketWeavingXYZ: 知识库素材不足，该技能差距保留，未生成缺乏依据的学习任务。"
+  ],
+  "schema_version": "1.0"
+}

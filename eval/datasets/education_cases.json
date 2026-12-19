@@ -1,0 +1,14 @@
+[
+  {"id":"either-undergrad-or-masters-enrolled","jd":"职位要求\n1、本科/硕士在读，对软件开发有兴趣","resume":"教育背景\n示例大学 硕士研究生 2025.09—至今","expected_requirement":"本科/硕士在读","status":"fit","resume_evidence":true},
+  {"id":"degree-without-enrollment","jd":"学历要求：本科在读","resume":"学历：本科","expected_requirement":"学历要求：本科在读","status":"unknown"},
+  {"id":"minimum-degree-conflict","jd":"岗位要求\n硕士及以上学历","resume":"教育经历\n示例学院 本科","expected_requirement":"硕士及以上学历","status":"conflict","resume_evidence":true},
+  {"id":"degree-preferred-only","jd":"本科及以上学历优先，熟悉 Python","resume":"学历：大专","expected_requirement":"本科及以上学历优先","status":"unknown"},
+  {"id":"degree-open","jd":"学历不限，欢迎申请","resume":"Built an API","expected_requirement":"学历不限","status":"fit"},
+  {"id":"contradictory-levels","jd":"本科在读\n学历要求：博士","resume":"学历：本科在读","expected_requirement":"本科在读","status":"unknown"},
+  {"id":"degree-not-in-title-or-resume-intent","jd":"研究生招生运营实习生，地址北京","resume":"求职意向：面向硕士的实习","expected_requirement":null,"status":null},
+  {"id":"background-mentioned-outside-education","jd":"本科及以上学历","resume":"项目经历\n面向硕士研究生开发课程系统","expected_requirement":"本科及以上学历","status":"unknown"},
+  {"id":"separate-preference-is-not-degree-softener","jd":"职位要求\n本科及以上学历，有工程经历者优先","resume":"学历：硕士","expected_requirement":"本科及以上学历","status":"fit","resume_evidence":true},
+  {"id":"enrolled-or-graduated-both-accepted","jd":"学历要求：本科在读或已毕业","resume":"教育经历\n示例大学 本科 已毕业","expected_requirement":"学历要求：本科在读或已毕业","status":"fit","resume_evidence":true},
+  {"id":"graduation-cohort-stays-unknown","jd":"学历要求：2026届本科毕业","resume":"教育经历\n示例大学 本科 在读","expected_requirement":"学历要求：2026届本科毕业","status":"unknown"},
+  {"id":"english-resume-section-boundary","jd":"硕士及以上学历","resume":"Education\nExample University Bachelor\nExperience\nScrum Master leading agile sprints","expected_requirement":"硕士及以上学历","status":"conflict","resume_evidence":true}
+]

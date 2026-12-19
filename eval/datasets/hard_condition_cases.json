@@ -1,0 +1,154 @@
+[
+  {
+    "id": "same-line-contradictory-attendance",
+    "jd": "每周至少到岗 2 天，每周至少到岗 5 天",
+    "preferences": {
+      "days_per_week": 3
+    },
+    "status": "unknown",
+    "quotes": [
+      "每周至少到岗 2 天",
+      "每周至少到岗 5 天"
+    ]
+  },
+  {
+    "id": "unrelated-optional-qualifier",
+    "jd": "每周至少到岗 5 天，有项目经验者优先",
+    "preferences": {
+      "days_per_week": 3
+    },
+    "status": "conflict",
+    "quotes": [
+      "每周至少到岗 5 天"
+    ]
+  },
+  {
+    "id": "soft-condition-after-comma",
+    "jd": "每周到岗 5 天，可协商",
+    "preferences": {
+      "days_per_week": 3
+    },
+    "status": "unknown",
+    "quotes": []
+  },
+  {
+    "id": "two-start-deadlines",
+    "jd": "最晚到岗：2026年12月15日；最晚到岗：2027-01-03",
+    "preferences": {
+      "available_from": "2026-12-20"
+    },
+    "status": "unknown",
+    "quotes": [
+      "最晚到岗：2026年12月15日",
+      "最晚到岗：2027-01-03"
+    ]
+  },
+  {
+    "id": "remote-and-preferred-city",
+    "jd": "工作地点：上海优先，可远程",
+    "preferences": {
+      "city": "北京"
+    },
+    "status": "unknown",
+    "quotes": [
+      "工作地点：上海优先",
+      "可远程"
+    ]
+  },
+  {
+    "id": "location-english-alias",
+    "jd": "Location: Shanghai, China",
+    "preferences": {
+      "city": "上海"
+    },
+    "status": "fit",
+    "quotes": [
+      "Location: Shanghai"
+    ]
+  },
+  {
+    "id": "multiple-cities",
+    "jd": "工作地点：北京，上海",
+    "preferences": {
+      "city": "上海"
+    },
+    "status": "fit",
+    "quotes": [
+      "工作地点：北京",
+      "上海"
+    ]
+  },
+  {
+    "id": "duration-minimum",
+    "jd": "工作地点：上海\n至少实习 3 个月",
+    "preferences": {
+      "months": 4
+    },
+    "status": "fit",
+    "quotes": [
+      "至少实习 3 个月"
+    ],
+    "line": 2
+  },
+  {
+    "id": "incomplete-date",
+    "jd": "最晚到岗 12 月底",
+    "preferences": {
+      "available_from": "2026-12-20"
+    },
+    "status": "unknown",
+    "quotes": []
+  },
+  {
+    "id": "nonpositive-duration",
+    "jd": "实习时长：0 个月",
+    "preferences": {
+      "months": 4
+    },
+    "status": "unknown",
+    "quotes": []
+  },
+  {
+    "id": "decimal-attendance",
+    "jd": "每周到岗 4.5 天",
+    "preferences": {
+      "days_per_week": 3
+    },
+    "status": "unknown",
+    "quotes": []
+  },
+  {
+    "id": "strict-only-attendance",
+    "jd": "仅限每周至少到岗 4 天",
+    "preferences": {
+      "days_per_week": 3
+    },
+    "status": "conflict",
+    "quotes": [
+      "仅限每周至少到岗 4 天"
+    ]
+  },
+  {
+    "id": "bulleted-city-district",
+    "jd": "- 工作地点：北京海淀区",
+    "preferences": {
+      "city": "北京"
+    },
+    "status": "fit",
+    "quotes": [
+      "工作地点：北京海淀区"
+    ]
+  },
+  {
+    "id": "bilingual-same-city",
+    "jd": "工作地点：北京；Location: Beijing",
+    "preferences": {
+      "city": "北京"
+    },
+    "status": "fit",
+    "quotes": [
+      "工作地点：北京",
+      "Location: Beijing"
+    ]
+  }
+]

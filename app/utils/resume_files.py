@@ -206,17 +206,30 @@ def mentions_term(text: str, term: str) -> bool:
     sentence into one token and a plain word-boundary rule therefore rejects every
     embedded Chinese phrase.  The ASCII-only guard still keeps ``Java`` from
     matching inside ``JavaScript``.
+
+    Both sides are prepared in the same two forms.  Comparing a stripped needle
+    against a spaced haystack misses multi-word terms such as
+    ``vector databases`` in ``Preferred skills: FastAPI, vector databases``:
+    the stripped needle is ``vectordatabases``, and in the stripped haystack it is
+    glued to ``fastapi`` so the left boundary never holds.  The spaced needle
+    finds its own token boundary instead.
     """
-    needle = normalize_text(term)
-    if not needle:
-        return False
-    raw = unicodedata.normalize("NFKC", text).casefold()
-    if not raw:
+    raw_term = unicodedata.normalize("NFKC", term).casefold()
+    raw_text = unicodedata.normalize("NFKC", text).casefold()
+    if not raw_term or not raw_text:
         return False
     # The token form keeps Latin separators so `Jmeter/LoadRunner` stays two terms;
     # the stripped form tolerates the model disagreeing about spacing.
-    candidates = (" ".join(re.findall(r"\w+", raw)), normalize_text(raw))
-    return any(_bounded_contains(haystack, needle) for haystack in candidates)
+    needles = (" ".join(re.findall(r"\w+", raw_term)), normalize_text(raw_term))
+    needles = tuple(dict.fromkeys(needle for needle in needles if needle))
+    if not needles:
+        return False
+    candidates = (" ".join(re.findall(r"\w+", raw_text)), normalize_text(raw_text))
+    for haystack in candidates:
+        for needle in needles:
+            if _bounded_contains(haystack, needle):
+                return True
+    return False
 
 
 def _bounded_contains(haystack: str, needle: str) -> bool:

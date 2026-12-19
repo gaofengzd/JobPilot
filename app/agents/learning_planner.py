@@ -2,7 +2,7 @@
 
 from app.schemas.gap import SkillGap
 from app.schemas.learning import LearningPlan, LearningTask, RetrievedDocument
-from app.utils.resume_files import normalize_text
+from app.utils.resume_files import mentions_term
 
 EMPTY_RETRIEVAL_WARNING = "知识库素材不足，该技能差距保留，未生成缺乏依据的学习任务。"
 
@@ -25,11 +25,10 @@ class LearningPlanner:
         ]
 
         for gap in sorted(gaps, key=lambda item: (item.priority, item.skill.casefold())):
-            needle = normalize_text(gap.skill)
             sources = [
                 document
                 for document in unique_documents
-                if needle in normalize_text(document.content)
+                if mentions_term(document.content, gap.skill)
             ][:2]
             if not sources:
                 warnings.append(f"{gap.skill}: {EMPTY_RETRIEVAL_WARNING}")
@@ -42,7 +41,16 @@ class LearningPlanner:
                     actions=[
                         f"阅读 {source.source} 中的 {gap.skill} 相关材料。" for source in sources
                     ]
-                    + [f"基于上述材料完成一个最小的 {gap.skill} 练习，并记录结果。"],
+                    + [
+                        f"材料要点（{source.source}）：{source.content.strip()[:500]}"
+                        for source in sources
+                    ]
+                    + [
+                        (
+                            f"基于上述材料完成一个最小的 {gap.skill} 练习，"
+                            "并记录操作、预期结果和实际结果。"
+                        )
+                    ],
                     deliverable=f"一个可运行的最小 {gap.skill} 示例与学习笔记。",
                     source_chunk_ids=[source.chunk_id for source in sources],
                 )

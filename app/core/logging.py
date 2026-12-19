@@ -5,10 +5,14 @@ import json
 import logging
 import os
 import sys
+from contextvars import ContextVar
 from datetime import datetime
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import TextIO
 from zoneinfo import ZoneInfo
+
+request_id_context: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 EVENT_FIELDS = (
     "request_id",
@@ -18,6 +22,10 @@ EVENT_FIELDS = (
     "duration_ms",
     "attempt",
     "error_type",
+    "provider_error_type",
+    "provider_status_code",
+    "structured_schema",
+    "structured_issue",
     "input_tokens",
     "output_tokens",
     "total_tokens",
@@ -30,6 +38,9 @@ EVENT_FIELDS = (
     "output_sha256",
     "output_preview",
     "grounding_issue",
+    "recovered_count",
+    "explained_count",
+    "item_count",
     "unsupported_count",
     "unsupported_fields",
     "unsupported_chars",
@@ -48,7 +59,7 @@ class JsonFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         payload = {
-            "timestamp": datetime.now(self._timezone).isoformat(),
+            "timestamp": datetime.fromtimestamp(record.created, self._timezone).isoformat(),
             "level": record.levelname,
             "event": record.getMessage(),
         }
@@ -74,7 +85,9 @@ def configure_logging(
     logger.addHandler(handler)
     target_dir = log_dir or Path(__file__).resolve().parents[2] / "log"
     target_dir.mkdir(parents=True, exist_ok=True)
-    file_handler = logging.FileHandler(target_dir / "jobpilot.log", encoding="utf-8")
+    file_handler = RotatingFileHandler(
+        target_dir / "jobpilot.log", maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
+    )
     file_handler.setFormatter(JsonFormatter(timezone))
     logger.addHandler(file_handler)
     logger.setLevel(level)
@@ -111,6 +124,8 @@ def log_event(
     level: int = logging.INFO,
     **fields: object,
 ) -> None:
+    if fields.get("request_id") is None and request_id_context.get():
+        fields["request_id"] = request_id_context.get()
     # event is a developer-defined constant, never user-provided text.
     logger.log(
         level,

@@ -1,0 +1,426 @@
+{
+  "request_id": "8afc8ad4-bdbb-4a68-a4b6-f41e33f15db2",
+  "status": "success",
+  "candidate_profile": {
+    "education": [
+      {
+        "school": "East Bay University",
+        "degree": "Bachelor",
+        "major": "Software Engineering",
+        "start_date": "2021",
+        "end_date": "2025"
+      }
+    ],
+    "skills": [
+      "Python",
+      "LangGraph",
+      "RAG"
+    ],
+    "projects": [
+      {
+        "name": "Paper Assistant",
+        "description": "Retrieval augmented paper question answering",
+        "technologies": [
+          "Python",
+          "LangGraph",
+          "RAG"
+        ],
+        "achievements": [
+          "Evaluated retrieval with Recall at 5"
+        ]
+      }
+    ],
+    "experiences": [],
+    "certificates": [],
+    "evidence": [
+      {
+        "source_id": "resume:candidate_agent.pdf",
+        "quote": "Education: East Bay University",
+        "locator": "page:1 line:2"
+      },
+      {
+        "source_id": "resume:candidate_agent.pdf",
+        "quote": "Degree: Bachelor",
+        "locator": "page:1 line:3"
+      },
+      {
+        "source_id": "resume:candidate_agent.pdf",
+        "quote": "Major: Software Engineering",
+        "locator": "page:1 line:4"
+      },
+      {
+        "source_id": "resume:candidate_agent.pdf",
+        "quote": "Dates: 2021-2025",
+        "locator": "page:1 line:5"
+      },
+      {
+        "source_id": "resume:candidate_agent.pdf",
+        "quote": "Skills: Python, LangGraph, RAG",
+        "locator": "page:1 line:6"
+      },
+      {
+        "source_id": "resume:candidate_agent.pdf",
+        "quote": "Project: Paper Assistant Description: Retrieval augmented paper question answering",
+        "locator": "page:1 line:6-page:1 line:8"
+      },
+      {
+        "source_id": "resume:candidate_agent.pdf",
+        "quote": "Technologies: Python, LangGraph, RAG",
+        "locator": "page:1 line:9"
+      },
+      {
+        "source_id": "resume:candidate_agent.pdf",
+        "quote": "Achievement: Evaluated retrieval with Recall at 5",
+        "locator": "page:1 line:10"
+      }
+    ]
+  },
+  "job_profiles": [
+    {
+      "title": "Backend Engineer",
+      "company": "Northstar Labs",
+      "required_skills": [
+        "Python",
+        "FastAPI",
+        "PostgreSQL"
+      ],
+      "preferred_skills": [
+        "Redis",
+        "Docker"
+      ],
+      "responsibilities": [
+        "Build and maintain REST APIs"
+      ],
+      "education_requirement": "Bachelor degree",
+      "experience_requirement": "2 years backend development",
+      "keywords": [
+        "API",
+        "reliability"
+      ],
+      "evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Title: Backend Engineer",
+          "locator": "line:1"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Company: Northstar Labs",
+          "locator": "line:2"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Required skills: Python, FastAPI, PostgreSQL",
+          "locator": "line:3"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: Redis, Docker",
+          "locator": "line:4"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Responsibilities: Build and maintain REST APIs",
+          "locator": "line:5"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Education requirement: Bachelor degree",
+          "locator": "line:6"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Experience requirement: 2 years backend development",
+          "locator": "line:7"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Keywords: API, reliability",
+          "locator": "line:8"
+        }
+      ],
+      "job_index": 0,
+      "source_url": null
+    }
+  ],
+  "pros_cons": [
+    {
+      "job_index": 0,
+      "pros": [
+        {
+          "summary": "技术栈明确",
+          "detail": "Required skills: Python, FastAPI, PostgreSQL",
+          "evidence": [
+            {
+              "source_id": "job:0",
+              "quote": "Required skills: Python, FastAPI, PostgreSQL",
+              "locator": "line:3"
+            }
+          ]
+        }
+      ],
+      "cons": [
+        {
+          "summary": "学历门槛",
+          "detail": "Education requirement: Bachelor degree",
+          "evidence": [
+            {
+              "source_id": "job:0",
+              "quote": "Education requirement: Bachelor degree",
+              "locator": "line:6"
+            }
+          ]
+        },
+        {
+          "summary": "硬性年限",
+          "detail": "Experience requirement: 2 years backend development",
+          "evidence": [
+            {
+              "source_id": "job:0",
+              "quote": "Experience requirement: 2 years backend development",
+              "locator": "line:7"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "match_results": [
+    {
+      "job_index": 0,
+      "matched_required_skills": [
+        "Python"
+      ],
+      "missing_required_skills": [
+        "FastAPI",
+        "PostgreSQL"
+      ],
+      "matched_preferred_skills": [],
+      "missing_preferred_skills": [
+        "Redis",
+        "Docker"
+      ],
+      "required_skill_coverage": 0.3333333333333333,
+      "preferred_skill_coverage": 0.0,
+      "project_similarity": 0.461832,
+      "evidence": [
+        "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+        "project similarity: 'Paper Assistant' <-> 'Build and maintain REST APIs' = 0.461832 (bge-large-zh-v1.5)",
+        "score 1.0: 30.52/100; available weights: required:0.5, preferred:0.2, project:0.3"
+      ],
+      "project_similarity_available": true,
+      "score": 30.52,
+      "score_version": "1.0"
+    }
+  ],
+  "selected_job_index": 0,
+  "skill_gaps": [
+    {
+      "skill": "FastAPI",
+      "requirement_type": "required",
+      "reason": "简历中未提及该岗位必需技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Required skills: Python, FastAPI, PostgreSQL",
+          "locator": "line:3"
+        }
+      ],
+      "priority": 1
+    },
+    {
+      "skill": "PostgreSQL",
+      "requirement_type": "required",
+      "reason": "简历中未提及该岗位必需技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Required skills: Python, FastAPI, PostgreSQL",
+          "locator": "line:3"
+        }
+      ],
+      "priority": 1
+    },
+    {
+      "skill": "Redis",
+      "requirement_type": "preferred",
+      "reason": "简历中未提及该岗位加分技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: Redis, Docker",
+          "locator": "line:4"
+        }
+      ],
+      "priority": 2
+    },
+    {
+      "skill": "Docker",
+      "requirement_type": "preferred",
+      "reason": "简历中未提及该岗位加分技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: Redis, Docker",
+          "locator": "line:4"
+        }
+      ],
+      "priority": 2
+    }
+  ],
+  "job_gaps": {
+    "0": [
+      {
+        "skill": "FastAPI",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Required skills: Python, FastAPI, PostgreSQL",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "PostgreSQL",
+        "requirement_type": "required",
+        "reason": "简历中未提及该岗位必需技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Required skills: Python, FastAPI, PostgreSQL",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "skill": "Redis",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Preferred skills: Redis, Docker",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      },
+      {
+        "skill": "Docker",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Preferred skills: Redis, Docker",
+            "locator": "line:4"
+          }
+        ],
+        "priority": 2
+      }
+    ]
+  },
+  "retrieved_context": [],
+  "learning_plan": null,
+  "resume_suggestions": [
+    {
+      "original_text": "Skills: Python, LangGraph, RAG",
+      "suggested_text": "Skills: Python, LangGraph, RAG | 相关技能：Python",
+      "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+      "candidate_evidence": [
+        {
+          "source_id": "resume:candidate_agent.pdf",
+          "quote": "Skills: Python, LangGraph, RAG",
+          "locator": "page:1 line:6"
+        }
+      ],
+      "questions_to_confirm": [
+        "补充可量化成果前，请先与原始数据核实。"
+      ]
+    },
+    {
+      "original_text": "Technologies: Python, LangGraph, RAG",
+      "suggested_text": "Technologies: Python, LangGraph, RAG | 相关技能：Python",
+      "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+      "candidate_evidence": [
+        {
+          "source_id": "resume:candidate_agent.pdf",
+          "quote": "Technologies: Python, LangGraph, RAG",
+          "locator": "page:1 line:9"
+        }
+      ],
+      "questions_to_confirm": [
+        "补充可量化成果前，请先与原始数据核实。"
+      ]
+    }
+  ],
+  "batch_statistics": {
+    "total_jobs": 1,
+    "valid_jobs": 1,
+    "failed_jobs": 0,
+    "frequencies": [
+      {
+        "skill": "Docker",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "FastAPI",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "PostgreSQL",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Python",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": true
+      },
+      {
+        "skill": "Redis",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": false
+      }
+    ],
+    "high_frequency_missing_skills": [
+      "Docker",
+      "FastAPI",
+      "PostgreSQL",
+      "Redis"
+    ]
+  },
+  "job_errors": {},
+  "errors": [],
+  "warnings": [],
+  "schema_version": "1.0"
+}

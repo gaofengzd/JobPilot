@@ -1,6 +1,6 @@
 [project]
 name = "jobpilot"
-version = "1.0.0"
+version = "1.1.0"
 description = "JobPilot v1.0 - structured job analysis Agent"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
@@ -16,6 +16,10 @@ dependencies = [
     "python-multipart>=0.0.20,<1",
     "sentence-transformers>=3,<6",
     "uvicorn>=0.34,<1",
+    "torch>=2.6,<3",
+    "tzdata>=2025.1",
+    "rapidocr-onnxruntime==1.4.4",
+    "pillow>=11,<13",
 ]
 
 [tool.uv]
@@ -39,3 +43,12 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.16.8",
 ]
+
+# The default deployment uses CPU BGE; avoid downloading Linux CUDA runtimes.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

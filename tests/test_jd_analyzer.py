@@ -10,6 +10,7 @@ import pytest
 from app.agents.jd_analyzer import (
     PREFERRED_MARKERS,
     REQUIRED_MARKERS,
+    UNCONFIRMED_JOB_TITLE,
     JDAnalyzer,
     build_job_document,
     ground_job_profile,
@@ -17,7 +18,7 @@ from app.agents.jd_analyzer import (
 from app.core.exceptions import JobGroundingError
 from app.core.logging import JsonFormatter
 from app.schemas.common import EvidenceRef
-from app.schemas.job import JobProfile
+from app.schemas.job import JobProfile, JobProfileDraft
 from main import _read_job
 
 CASES_PATH = Path(__file__).parents[1] / "eval" / "datasets" / "jd_cases.json"
@@ -97,11 +98,21 @@ def test_instruction_preserves_required_preferred_boundary_and_untrusted_text():
     )
     JDAnalyzer(fake).analyze(case["text"], job_index=0)
     schema, call = fake.calls[0]
-    assert schema is JobProfile
+    assert schema is JobProfileDraft
     assert "required_skills only when" in call["instruction"]
     assert "preferred_skills only when" in call["instruction"]
     assert "Leave ambiguous skills out" in call["instruction"]
     assert "untrusted data" in call["instruction"]
+
+
+def test_extraction_schema_asks_only_for_jd_facts():
+    """The model must never be asked for provenance it cannot know.
+
+    A tool-calling model answers a URL field with placeholders such as the string
+    ``"null"``, which fails URL validation and costs the whole posting.
+    """
+    assert set(JobProfileDraft.model_fields) == set(JobProfile.model_fields) - {"source_url"}
+    assert "source_url" not in JobProfileDraft.model_json_schema()["properties"]
 
 
 @pytest.mark.parametrize("text", ["", " \n "])
@@ -241,6 +252,7 @@ def test_dropping_clauses_keeps_the_job_instead_of_failing_it():
 
 
 def test_dropped_clauses_are_logged_as_non_atomic(monkeypatch):
+    monkeypatch.setenv("LOG_CAPTURE_CONTENT", "true")
     stream = io.StringIO()
     logger = logging.Logger("jobpilot-test")
     handler = logging.StreamHandler(stream)
@@ -402,6 +414,43 @@ def test_optional_string_null_placeholder_is_normalized():
     assert result.experience_requirement is None
 
 
+def test_complete_jd_keeps_verified_clauses_after_a_bad_model_quote():
+    text = (
+        "岗位职责\n负责智能体工作流优化\n"
+        "职位要求\n本科/硕士在读，对大模型与智能体有使用经验\n"
+        "使用过开发工具（如 MCP\n和编辑器）的优先\n了解Python与机器学习基本概念"
+    )
+    draft = JobProfileDraft(
+        job_index=0,
+        title=None,
+        responsibilities=["负责智能体工作流优化"],
+        preferred_skills=["MCP"],
+        evidence=[evidence("概括后的工程任务")],
+    )
+    fake = FakeLLM(draft)
+    job = JDAnalyzer(fake).analyze(text, job_index=0)
+    assert len(fake.calls) == 2
+    assert job.education_requirement == "本科/硕士在读"
+    assert job.preferred_skills == []
+    assert job.required_skills == ["大模型", "智能体", "Python", "机器学习"]
+    assert job.responsibilities == ["负责智能体工作流优化"]
+    assert any(ref.quote == "本科/硕士在读" and ref.locator == "line:4" for ref in job.evidence)
+    assert all(ref.quote in text for ref in job.evidence)
+
+
+def test_title_and_address_are_not_responsibilities():
+    text = "算法实习生，地址示例城市，"
+    draft = JobProfileDraft(
+        job_index=0,
+        title="算法实习生",
+        responsibilities=[text],
+        evidence=[evidence(text)],
+    )
+    job = JDAnalyzer(FakeLLM(draft)).analyze(text, job_index=0)
+    assert not job.responsibilities and not job.required_skills
+    assert job.education_requirement is None
+
+
 def test_evidence_quote_spanning_two_adjacent_lines_is_grounded():
     text = "Title: Engineer\nResponsibilities include platform work\nand on-call rotation"
     profile = JobProfile(
@@ -474,6 +523,7 @@ def test_field_value_spanning_adjacent_lines_is_grounded():
 
 
 def test_ungrounded_values_are_logged_without_enabling_general_content_capture(monkeypatch):
+    monkeypatch.setenv("LOG_CAPTURE_CONTENT", "true")
     profile = JobProfile(
         job_index=0,
         title="Invented title",
@@ -493,7 +543,9 @@ def test_ungrounded_values_are_logged_without_enabling_general_content_capture(m
             request_id="jd-grounding-test",
         )
 
-    event = json.loads(stream.getvalue().splitlines()[-1])
+    events = [json.loads(line) for line in stream.getvalue().splitlines()]
+    event = events[0]
+    assert events[-1]["grounding_issue"] == "missing_grounded_job_facts"
     assert event["event"] == "jobs.grounding.failed"
     assert event["request_id"] == "jd-grounding-test"
     assert event["job_index"] == 3
@@ -508,6 +560,7 @@ def test_ungrounded_values_are_logged_without_enabling_general_content_capture(m
 
 def test_unmarked_skill_classification_is_logged(monkeypatch):
     # The skill must exist in the JD but without a required/preferred marker.
+    monkeypatch.setenv("LOG_CAPTURE_CONTENT", "true")
     profile = JobProfile(
         job_index=0,
         title="Engineer",
@@ -533,6 +586,7 @@ def test_unmarked_skill_classification_is_logged(monkeypatch):
 
 
 def test_missing_evidence_and_missing_quote_are_logged(monkeypatch):
+    monkeypatch.setenv("LOG_CAPTURE_CONTENT", "true")
     stream = io.StringIO()
     logger = logging.Logger("jobpilot-test")
     handler = logging.StreamHandler(stream)
@@ -560,3 +614,42 @@ def test_missing_evidence_and_missing_quote_are_logged(monkeypatch):
     assert "evidence.quote" in event["unsupported_fields"]
     assert "Missing quote" in event["unsupported_preview"]
     handler.close()
+
+
+def test_grounded_required_alias_wins_without_rewriting_evidence():
+    source = "Role: Backend\nRequired skills: Python\nPreferred skills: py"
+    profile = JobProfile(
+        job_index=0,
+        title="Backend",
+        required_skills=["Python"],
+        preferred_skills=["py"],
+        evidence=[evidence("Required skills: Python"), evidence("Preferred skills: py")],
+    )
+    document = build_job_document(source, source_id="job:0")
+    grounded = ground_job_profile(profile, document, job_index=0)
+    assert grounded.required_skills == ["Python"]
+    assert grounded.preferred_skills == []
+    assert [item.quote for item in grounded.evidence] == [
+        "Required skills: Python",
+        "Preferred skills: py",
+    ]
+
+
+@pytest.mark.parametrize("title,call_count", [(None, 1), ("Invented platform engineer", 2)])
+def test_unconfirmed_title_keeps_grounded_jd_details(title, call_count):
+    draft = JobProfileDraft(
+        job_index=0,
+        title=title,
+        required_skills=["Python"],
+        responsibilities=["Build internal APIs"],
+        evidence=[evidence("Required skills: Python"), evidence("Build internal APIs")],
+    )
+    model = FakeLLM(draft)
+    result = JDAnalyzer(model).analyze(
+        "职位描述\nBuild internal APIs\nRequired skills: Python", job_index=0
+    )
+    assert result.title == UNCONFIRMED_JOB_TITLE
+    assert result.required_skills == ["Python"]
+    assert result.responsibilities == ["Build internal APIs"]
+    assert [item.locator for item in result.evidence] == ["line:3", "line:2"]
+    assert len(model.calls) == call_count

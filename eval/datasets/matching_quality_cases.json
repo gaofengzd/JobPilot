@@ -1,0 +1,22 @@
+[
+  {
+    "id": "resume-project-and-experience-skill-evidence",
+    "candidate_skills": ["Agent与工作流编排", "计划学习 MCP", "Python工程化"],
+    "candidate_projects": [
+      {"name": "接口项目", "description": "使用 JavaScript 实现 Web 页面", "technologies": ["Python", "C++"]}
+    ],
+    "candidate_experiences": [
+      {"description": "用 FastAPI 开发接口；未使用 Neo4j", "technologies": ["Docker"]}
+    ],
+    "required_skills": ["Python", "智能体", "FastAPI", "Docker", "C", "Java"],
+    "preferred_skills": ["MCP", "Neo4j"],
+    "expected": {
+      "matched_required": ["Python", "智能体", "FastAPI", "Docker"],
+      "missing_required": ["C", "Java"],
+      "matched_preferred": [],
+      "missing_preferred": ["MCP", "Neo4j"],
+      "required_coverage": 0.6666666666666666,
+      "preferred_coverage": 0.0
+    }
+  }
+]

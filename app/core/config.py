@@ -7,6 +7,7 @@ from pydantic import Field, HttpUrl, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.exceptions import ConfigurationError
+from app.schemas.common import MAX_JOBS_PER_REQUEST
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,7 +24,7 @@ class Settings(BaseSettings):
     llm_base_url: HttpUrl | None = None
     llm_structured_method: Literal["json_schema", "function_calling"] = "function_calling"
     llm_thinking_type: Literal["enabled", "disabled"] = "disabled"
-    llm_max_retries: int = Field(default=0, ge=0, le=2)
+    llm_max_retries: int = Field(default=1, ge=0, le=2)
     embedding_model: str = ""
     embedding_api_key: SecretStr = SecretStr("")
     embedding_model_path: Path = Path("E:/00project/02agent/models/bge-large-zh-v1.5")
@@ -33,7 +34,7 @@ class Settings(BaseSettings):
     vector_index_dir: Path = PROJECT_ROOT / "data" / "vector_index"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     log_capture_content: bool = False
-    max_jobs: int = Field(default=1, ge=1, le=1)
+    max_jobs: int = Field(default=20, ge=1, le=MAX_JOBS_PER_REQUEST)
     max_repair_attempts: int = Field(default=2, ge=0, le=2)
     # A structured-output call that also has to copy long Chinese source text
     # verbatim regularly outlasts a one minute budget on a hosted reasoning

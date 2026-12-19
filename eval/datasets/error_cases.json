@@ -505,5 +505,23 @@
       "services": "not initialized"
     },
     "expected": "health responds without loading LLM, BGE, or FAISS"
+  },
+  {
+    "id": "resume-optimizer-trivial-rewrite-blocked",
+    "category": "resume_optimizer",
+    "input": {
+      "original_text": "技术栈：Python+MySQL+Redis",
+      "suggested_text": "技术栈：Python+MySQL+Redis | 相关技能：Python"
+    },
+    "expected": "filter out pure tech-stack list lines and trivial tag-appended rewrites"
+  },
+  {
+    "id": "resume-optimizer-fabricated-metric-blocked",
+    "category": "resume_optimizer",
+    "input": {
+      "original_text": "基于 FastAPI 构建后端接口",
+      "suggested_text": "基于 FastAPI 构建高并发接口，吞吐量提升 45%"
+    },
+    "expected": "reject fabricated numbers not present in candidate resume; require explicit placeholder"
   }
 ]

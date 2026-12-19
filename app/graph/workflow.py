@@ -10,13 +10,14 @@ from langgraph.graph.state import CompiledStateGraph
 from app.agents.gap_analyzer import GapAnalyzer
 from app.agents.jd_analyzer import JDAnalyzer
 from app.agents.learning_planner import LearningPlanner
+from app.agents.pros_cons import ProsConsExtractor
 from app.agents.reflection import Reflection
 from app.agents.resume_optimizer import ResumeOptimizer
 from app.agents.resume_parser import ResumeParser
 from app.business.batch_analyzer import BatchAnalyzer
 from app.business.matching_engine import MatchingEngine
 from app.core.config import Settings
-from app.core.logging import log_event
+from app.core.logging import log_event, request_id_context
 from app.graph.edges import route_learning, route_reflection
 from app.graph.nodes import WorkflowDependencies, WorkflowNodes
 from app.graph.state import JobPilotState
@@ -39,6 +40,7 @@ def _logged_node(name: str, node):
             node=name,
             status="running",
         )
+        token = request_id_context.set(request_id)
         try:
             result = node(state)
         except Exception as exc:
@@ -53,6 +55,8 @@ def _logged_node(name: str, node):
                 error_type=type(exc).__name__,
             )
             raise
+        finally:
+            request_id_context.reset(token)
         log_event(
             logger,
             "workflow.node.completed",
@@ -72,6 +76,7 @@ def build_workflow(dependencies: WorkflowDependencies) -> CompiledStateGraph:
     graph.add_node("validate_input", _logged_node("validate_input", nodes.validate_input))
     graph.add_node("parse_resume", _logged_node("parse_resume", nodes.parse_resume))
     graph.add_node("analyze_jobs", _logged_node("analyze_jobs", nodes.analyze_jobs))
+    graph.add_node("analyze_pros_cons", _logged_node("analyze_pros_cons", nodes.analyze_pros_cons))
     graph.add_node("calculate_matches", _logged_node("calculate_matches", nodes.calculate_matches))
     graph.add_node(
         "calculate_statistics", _logged_node("calculate_statistics", nodes.calculate_statistics)
@@ -90,10 +95,19 @@ def build_workflow(dependencies: WorkflowDependencies) -> CompiledStateGraph:
     )
     graph.add_node("final_report", _logged_node("final_report", nodes.build_final_report))
 
-    graph.add_edge(START, "validate_input")
+    graph.add_conditional_edges(
+        START,
+        lambda state: "reuse" if state.get("reuse_parsed") else "parse",
+        {"reuse": "analyze_gap", "parse": "validate_input"},
+    )
     graph.add_edge("validate_input", "parse_resume")
     graph.add_edge("parse_resume", "analyze_jobs")
-    graph.add_edge("analyze_jobs", "calculate_matches")
+    graph.add_conditional_edges(
+        "analyze_jobs",
+        lambda state: "quick" if state.get("quick_compare") else "enrich",
+        {"quick": "calculate_matches", "enrich": "analyze_pros_cons"},
+    )
+    graph.add_edge("analyze_pros_cons", "calculate_matches")
     graph.add_edge("calculate_matches", "calculate_statistics")
     graph.add_edge("calculate_statistics", "analyze_gap")
     graph.add_conditional_edges(
@@ -125,12 +139,13 @@ def build_workflow(dependencies: WorkflowDependencies) -> CompiledStateGraph:
     return graph.compile()
 
 
-def build_default_workflow(settings: Settings) -> CompiledStateGraph:
-    llm = LLMClient(settings)
-    embedding = BGEEmbeddingClient(
-        settings.embedding_model_path,
-        device=settings.embedding_device,
-    )
+def build_dependencies(settings: Settings, *, llm, embedding) -> WorkflowDependencies:
+    """Assemble every node dependency once, for CLI, API and tests alike.
+
+    Both entry points used to build this list by hand, so adding a dependency to
+    one of them silently left the other without it. Keeping a single constructor
+    makes such a miss a test failure instead of a missing feature in production.
+    """
 
     def create_retriever() -> KnowledgeRetriever:
         retriever = KnowledgeRetriever(embedding)
@@ -140,16 +155,25 @@ def build_default_workflow(settings: Settings) -> CompiledStateGraph:
     def create_knowledge_tool() -> LLMKnowledgeTool:
         return LLMKnowledgeTool(llm, RetrieveKnowledgeTool(create_retriever()))
 
-    dependencies = WorkflowDependencies(
+    return WorkflowDependencies(
         resume_parser=ResumeParser(llm),
         jd_analyzer=JDAnalyzer(llm),
+        pros_cons_extractor=ProsConsExtractor(llm),
         matching_engine=MatchingEngine(embedding),
         gap_analyzer=GapAnalyzer(),
         batch_analyzer=BatchAnalyzer(),
         learning_planner=LearningPlanner(),
-        resume_optimizer=ResumeOptimizer(),
+        resume_optimizer=ResumeOptimizer(llm),
         knowledge_tool_factory=create_knowledge_tool,
         reflection=Reflection(),
         max_repair_attempts=settings.max_repair_attempts,
     )
-    return build_workflow(dependencies)
+
+
+def build_default_workflow(settings: Settings) -> CompiledStateGraph:
+    llm = LLMClient(settings)
+    embedding = BGEEmbeddingClient(
+        settings.embedding_model_path,
+        device=settings.embedding_device,
+    )
+    return build_workflow(build_dependencies(settings, llm=llm, embedding=embedding))

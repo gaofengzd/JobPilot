@@ -8,7 +8,7 @@ from app.graph.state import JobPilotState
 def route_learning(
     state: JobPilotState,
 ) -> Literal["retrieve_knowledge", "optimize_resume"]:
-    if state["need_advice"] and state["skill_gaps"]:
+    if state["need_advice"] and state["learning_enabled"] and state["skill_gaps"]:
         return "retrieve_knowledge"
     return "optimize_resume"
 

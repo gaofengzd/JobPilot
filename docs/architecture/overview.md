@@ -1,3 +1,14 @@
+# v1.1 当前交付入口（2026-11-27）
+
+- 开发：Vite 5173 → FastAPI；发布：FastAPI 同源托管 Vue 静态文件，只暴露一个端口。
+- `/agent/run` 接收 JSON 文本；`/agent/run-file` 接收 multipart file/payload，内存解析为 ResumeDocument 后复用同一 Graph，保留 PDF 页/行。
+- 前端请求使用不可变输入快照；类型从 Pydantic 生成；报告和详情只在内存中保留，显式下载保存。
+- API 请求编号通过 ContextVar 串联模型/检索/Graph 日志，并返回 X-Request-ID。默认不记录原文预览。
+- 模型、知识库和 FAISS 按进程延迟初始化并复用，初始化互斥；没有数据库、任务队列或开放多 Agent 循环。
+- Docker 多阶段构建前端，使用 Linux CPU Torch 与只读模型挂载；requirements 来源为带 index 的 uv export。
+
+以下为历史架构说明；发生冲突时以上述当前入口、开发文档覆盖决策及 decisions.md 为准。
+
 # JobPilot v1.0 Architecture
 
 ```mermaid

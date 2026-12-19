@@ -13,7 +13,7 @@ from pydantic import SecretStr, ValidationError
 from app.core.config import Settings, load_settings
 from app.core.exceptions import ConfigurationError, ModelCallError, StructuredOutputError
 from app.core.logging import configure_logging, log_event
-from app.schemas.common import Contract, NonEmptyText
+from app.schemas.common import MAX_JOBS_PER_REQUEST, Contract, NonEmptyText
 from app.services.llm import LLMClient
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -64,7 +64,7 @@ def test_missing_credentials_fail_before_model_creation():
 def test_invalid_config_values():
     for values in (
         {"max_jobs": 0},
-        {"max_jobs": 2},
+        {"max_jobs": MAX_JOBS_PER_REQUEST + 1},
         {"max_repair_attempts": 3},
         {"request_timeout_seconds": 0},
         {"llm_base_url": "not-a-url"},
@@ -74,7 +74,7 @@ def test_invalid_config_values():
 
 
 def test_shipped_env_example_loads_with_project_defaults(tmp_path, monkeypatch):
-    """The template and the local .env must both satisfy the single-JD contract.
+    """The template and the local .env must both satisfy the multi-JD contract.
 
     A stale MAX_JOBS value here is invisible to the rest of the suite because every
     other test constructs Settings explicitly; only a real load_settings() call fails.
@@ -86,7 +86,10 @@ def test_shipped_env_example_loads_with_project_defaults(tmp_path, monkeypatch):
         for key in ("LLM_MODEL", "LLM_API_KEY", "MAX_JOBS", "MAX_REPAIR_ATTEMPTS"):
             monkeypatch.delenv(key, raising=False)
         config = Settings(_env_file=env_path)
-        assert config.max_jobs == 1, f"{env_name} must keep MAX_JOBS within the single-JD bound"
+        assert 1 <= config.max_jobs <= MAX_JOBS_PER_REQUEST, (
+            f"{env_name} must keep MAX_JOBS within the {MAX_JOBS_PER_REQUEST}-JD bound"
+        )
+        assert config.max_jobs > 1, f"{env_name} must allow more than one JD per request"
 
 
 def test_settings_load_env_file_and_hide_secret(tmp_path, monkeypatch):

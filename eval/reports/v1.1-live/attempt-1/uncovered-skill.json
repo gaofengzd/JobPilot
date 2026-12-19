@@ -1,0 +1,210 @@
+{
+  "request_id": "61e7b218-79fe-4567-ad03-9150a6104316",
+  "status": "partial",
+  "candidate_profile": {
+    "education": [
+      {
+        "school": "Southlake University",
+        "degree": "Bachelor",
+        "major": "Computer Science",
+        "start_date": "2022",
+        "end_date": "2026"
+      }
+    ],
+    "skills": [
+      "Python",
+      "FastAPI",
+      "PostgreSQL"
+    ],
+    "projects": [
+      {
+        "name": "Campus API",
+        "description": "REST API for course search",
+        "technologies": [
+          "Python",
+          "FastAPI",
+          "PostgreSQL"
+        ],
+        "achievements": [
+          "Reduced median response time to 120 ms"
+        ]
+      }
+    ],
+    "experiences": [],
+    "certificates": [],
+    "evidence": [
+      {
+        "source_id": "resume:text",
+        "quote": "Skills: Python, FastAPI, PostgreSQL",
+        "locator": "line:6"
+      }
+    ]
+  },
+  "job_profiles": [
+    {
+      "title": "Craft Intern",
+      "company": null,
+      "required_skills": [
+        "Python"
+      ],
+      "preferred_skills": [
+        "BasketWeavingXYZ"
+      ],
+      "responsibilities": [
+        "Build Python APIs."
+      ],
+      "education_requirement": null,
+      "experience_requirement": null,
+      "keywords": [],
+      "evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Title: Craft Intern",
+          "locator": "line:1"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Required skills: Python",
+          "locator": "line:2"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: BasketWeavingXYZ",
+          "locator": "line:3"
+        },
+        {
+          "source_id": "job:0",
+          "quote": "Responsibilities: Build Python APIs.",
+          "locator": "line:4"
+        }
+      ],
+      "job_index": 0,
+      "source_url": null
+    }
+  ],
+  "pros_cons": [
+    {
+      "job_index": 0,
+      "pros": [],
+      "cons": []
+    }
+  ],
+  "match_results": [
+    {
+      "job_index": 0,
+      "matched_required_skills": [
+        "Python"
+      ],
+      "missing_required_skills": [],
+      "matched_preferred_skills": [],
+      "missing_preferred_skills": [
+        "BasketWeavingXYZ"
+      ],
+      "required_skill_coverage": 1.0,
+      "preferred_skill_coverage": 0.0,
+      "project_similarity": 0.622057,
+      "evidence": [
+        "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+        "project similarity: 'Campus API' <-> 'Build Python APIs.' = 0.622057 (bge-large-zh-v1.5)",
+        "score 1.0: 68.66/100; available weights: required:0.5, preferred:0.2, project:0.3"
+      ],
+      "project_similarity_available": true,
+      "score": 68.66,
+      "score_version": "1.0"
+    }
+  ],
+  "selected_job_index": 0,
+  "skill_gaps": [
+    {
+      "skill": "BasketWeavingXYZ",
+      "requirement_type": "preferred",
+      "reason": "简历中未提及该岗位加分技能。",
+      "evidence_status": "not_mentioned",
+      "jd_evidence": [
+        {
+          "source_id": "job:0",
+          "quote": "Preferred skills: BasketWeavingXYZ",
+          "locator": "line:3"
+        }
+      ],
+      "priority": 2
+    }
+  ],
+  "job_gaps": {
+    "0": [
+      {
+        "skill": "BasketWeavingXYZ",
+        "requirement_type": "preferred",
+        "reason": "简历中未提及该岗位加分技能。",
+        "evidence_status": "not_mentioned",
+        "jd_evidence": [
+          {
+            "source_id": "job:0",
+            "quote": "Preferred skills: BasketWeavingXYZ",
+            "locator": "line:3"
+          }
+        ],
+        "priority": 2
+      }
+    ]
+  },
+  "retrieved_context": [],
+  "learning_plan": {
+    "job_index": 0,
+    "tasks": [],
+    "warnings": [
+      "BasketWeavingXYZ: 知识库素材不足，该技能差距保留，未生成缺乏依据的学习任务。"
+    ]
+  },
+  "resume_suggestions": [
+    {
+      "original_text": "Skills: Python, FastAPI, PostgreSQL",
+      "suggested_text": "Skills: Python, FastAPI, PostgreSQL | 相关技能：Python",
+      "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+      "candidate_evidence": [
+        {
+          "source_id": "resume:text",
+          "quote": "Skills: Python, FastAPI, PostgreSQL",
+          "locator": "line:6"
+        }
+      ],
+      "questions_to_confirm": [
+        "补充可量化成果前，请先与原始数据核实。"
+      ]
+    }
+  ],
+  "batch_statistics": {
+    "total_jobs": 1,
+    "valid_jobs": 1,
+    "failed_jobs": 0,
+    "frequencies": [
+      {
+        "skill": "BasketWeavingXYZ",
+        "required_count": 0,
+        "preferred_count": 1,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": false
+      },
+      {
+        "skill": "Python",
+        "required_count": 1,
+        "preferred_count": 0,
+        "any_count": 1,
+        "ratio": 1.0,
+        "candidate_has_evidence": true
+      }
+    ],
+    "high_frequency_missing_skills": [
+      "BasketWeavingXYZ"
+    ]
+  },
+  "job_errors": {},
+  "errors": [
+    "retrieve_knowledge_tool:BasketWeavingXYZ: Model tool request failed. Check endpoint and provider availability."
+  ],
+  "warnings": [
+    "BasketWeavingXYZ: 知识库素材不足，该技能差距保留，未生成缺乏依据的学习任务。"
+  ],
+  "schema_version": "1.0"
+}

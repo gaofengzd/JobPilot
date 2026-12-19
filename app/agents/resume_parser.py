@@ -6,7 +6,9 @@ from collections.abc import Iterator
 from typing import Protocol
 from uuid import uuid4
 
-from app.core.exceptions import ResumeGroundingError
+from app.business.education import complete_resume_education
+from app.business.matching_engine import SOURCE_RECOVERY_TERMS, match_key, skill_pattern
+from app.core.exceptions import ResumeGroundingError, StructuredOutputError
 from app.core.logging import content_fields, log_event
 from app.schemas.candidate import CandidateProfile
 from app.schemas.common import EvidenceRef
@@ -20,6 +22,15 @@ MAX_PRUNE_PASSES = 32
 # Cap on citations rebuilt from the profile itself, so a large resume cannot
 # turn a failed citation into an unbounded evidence list.
 MAX_DERIVED_EVIDENCE = 12
+_SKILL_HEADER = re.compile(r"^(?:专业技能|个人技能|技术技能|技能(?:清单)?|Skills)\s*[:：]?$", re.I)
+_NEXT_SECTION = re.compile(
+    r"^(?:项目(?:经历|经验)|实习(?:经历|经验)|工作经历|教育(?:经历|背景)|获奖|自我评价|"
+    r"experience|projects|education)\s*[:：]?$",
+    re.I,
+)
+_AFFIRMATIVE_SKILL = re.compile(r"熟悉|熟练|掌握|了解|精通|使用|开发|实现")
+_NEGATIVE_SKILL = re.compile(r"尚未|未曾|不熟悉|不了解|不会|没有|未使用|未学习|计划学习|待学习")
+_RECOVERABLE_SKILLS = tuple(map(skill_pattern, SOURCE_RECOVERY_TERMS))
 
 
 class StructuredLLM(Protocol):
@@ -45,41 +56,62 @@ class ResumeParser:
     ) -> CandidateProfile:
         request_id = request_id or str(uuid4())
         instruction = _instruction(document.source_id)
-        profile = self.llm.structured(
-            CandidateProfile,
-            instruction=instruction,
-            text=document.prompt_text,
-            request_id=request_id,
-        )
+        profile: CandidateProfile | None = None
         try:
-            return ground_candidate_profile(
-                profile,
-                document,
-                request_id=request_id,
-            )
-        except ResumeGroundingError:
-            # One bounded correction keeps grounding strict while recovering
-            # exact text split across a small number of wrapped source lines.
             profile = self.llm.structured(
                 CandidateProfile,
-                instruction=instruction
-                + "\nThis is a repair attempt. Output exact source text from one line or "
-                "up to three consecutive source lines joined with spaces; do not paraphrase. "
-                "Do not invent a project name: if the resume never names the project, omit "
-                "the project. Omit any field that cannot be copied exactly. A field you "
-                "cannot copy exactly is discarded rather than guessed.",
+                instruction=instruction,
                 text=document.prompt_text,
                 request_id=request_id,
             )
-            # The last attempt degrades instead of failing: text that still lacks
-            # verbatim support is dropped, so one stubborn paraphrase no longer
-            # turns the whole request into a server error.
-            return ground_candidate_profile(
-                profile,
-                document,
+            grounded = ground_candidate_profile(profile, document, request_id=request_id)
+        except (StructuredOutputError, ResumeGroundingError) as exc:
+            log_event(
+                logger,
+                "resume.extraction.repair_started",
+                level=logging.WARNING,
+                node="parse_resume",
                 request_id=request_id,
-                drop_unverifiable=True,
+                status="running",
+                attempt=2,
+                error_type=type(exc).__name__,
             )
+        else:
+            return _complete_from_source(grounded, document, request_id)
+
+        try:
+            profile = self.llm.structured(
+                CandidateProfile,
+                instruction=instruction
+                + "\nThis is a repair attempt. Return one schema result with the declared fields. "
+                "Use JSON null for missing optional values and omit optional fields you cannot "
+                "copy exactly. Output exact source text from one line or up to three consecutive "
+                "source lines joined with spaces; do not paraphrase. Omit unnamed projects "
+                "or projects without a directly quotable description. Use one short description "
+                "per entry and short evidence quotes. Escape double quotes inside JSON strings.",
+                text=document.prompt_text,
+                request_id=request_id,
+            )
+        except StructuredOutputError:
+            if profile is None:
+                raise StructuredOutputError(
+                    "简历解析重试后仍未返回符合要求的结构化结果，请重试。"
+                ) from None
+            log_event(
+                logger,
+                "resume.extraction.repair_using_initial_profile",
+                level=logging.WARNING,
+                node="parse_resume",
+                request_id=request_id,
+                status="filtered",
+                attempt=2,
+            )
+
+        # Keep only independently grounded facts, including when the repair response failed.
+        grounded = ground_candidate_profile(
+            profile, document, request_id=request_id, drop_unverifiable=True
+        )
+        return _complete_from_source(grounded, document, request_id)
 
     def parse_text(
         self,
@@ -101,6 +133,60 @@ class ResumeParser:
             ),
             request_id=request_id,
         )
+
+
+def _complete_from_source(
+    profile: CandidateProfile, document: ResumeDocument, request_id: str
+) -> CandidateProfile:
+    completed = complete_resume_education(profile, document)
+    if completed is not profile:
+        log_event(
+            logger,
+            "resume.education.from_source",
+            request_id=request_id,
+            node="parse_resume",
+            status="success",
+        )
+    skills = list(completed.skills)
+    evidence = list(completed.evidence)
+    seen_keys = {match_key(skill) for skill in skills}
+    in_skills = 0
+    for locator, line in document.lines:
+        heading = line.strip("# \t")
+        if _SKILL_HEADER.fullmatch(heading):
+            in_skills = 16
+            continue
+        if not in_skills:
+            continue
+        if _NEXT_SECTION.fullmatch(heading):
+            in_skills = 0
+            continue
+        in_skills -= 1
+        for clause in re.split(r"[,，;；。]", line):
+            if not _AFFIRMATIVE_SKILL.search(clause) or _NEGATIVE_SKILL.search(clause):
+                continue
+            for pattern in _RECOVERABLE_SKILLS:
+                match = pattern.search(clause)
+                if match is None or match_key(match[0]) in seen_keys:
+                    continue
+                skills.append(match[0])
+                seen_keys.add(match_key(match[0]))
+                ref = EvidenceRef(
+                    source_id=document.source_id, quote=clause.strip(), locator=locator
+                )
+                if ref not in evidence:
+                    evidence.append(ref)
+    if skills != completed.skills:
+        log_event(
+            logger,
+            "resume.skills.from_source",
+            request_id=request_id,
+            node="parse_resume",
+            status="success",
+            recovered_count=len(skills) - len(completed.skills),
+        )
+        return completed.model_copy(update={"skills": skills, "evidence": evidence})
+    return completed
 
 
 def ground_candidate_profile(
@@ -337,7 +423,7 @@ def _log_unverifiable_dropped(
         **content_fields(
             [{"field": field, "value": value} for field, value in details],
             prefix="unsupported",
-            capture=True,
+            capture=None,
         ),
     )
 
@@ -366,7 +452,7 @@ def _log_grounding_failure(
         **content_fields(
             [{"field": field, "value": value} for field, value in details],
             prefix="unsupported",
-            capture=True,
+            capture=None,
         ),
     )
 
@@ -381,6 +467,10 @@ do not translate, paraphrase, combine non-adjacent lines, expand abbreviations,
 infer proficiency, or add facts.
 For project and experience descriptions, copy exact source text only; omit the
 description rather than summarizing or combining non-adjacent lines.
+Extract each explicitly listed degree. Preserve an exact enrollment or graduation
+marker (e.g. 在读, 至今, 已毕业) in end_date when written with that degree.
+Prefer one explicitly stated technical name per skills or technologies item.
+Read skills, projects, and work experience; do not infer technologies from titles.
 Use None or an empty list when a value is absent.
 Add short, exact quotes to evidence for every populated section; quotes may span up to
 three consecutive source lines.

@@ -37,6 +37,14 @@ from app.utils.resume_files import mentions_term
         ("Python", "熟悉Python开发", True),
         # Model spacing may disagree with the source spacing.
         ("Pos tman", "熟悉 Postman 工具", True),
+        # A multi-word term directly after another term: the stripped form glues
+        # them ("fastapivectordatabases"), so the spaced form has to decide.
+        ("vector databases", "Preferred skills: FastAPI, vector databases", True),
+        ("vector databases", "Preferred skills: FastAPI, vector databases, RAG", True),
+        ("vector databases", "Preferred skills: FastAPI and vector databases", True),
+        ("machine learning", "Required skills: PyTorch, machine learning", True),
+        # The same sentence must still reject a Latin fragment of the previous term.
+        ("API", "Preferred skills: FastAPI, vector databases", False),
         ("", "anything", False),
     ],
 )

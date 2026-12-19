@@ -1,0 +1,102 @@
+{
+  "version": "1.1.0",
+  "date": "2026-11-27",
+  "checks": {
+    "offline": {
+      "status": "passed",
+      "command": "uv run --locked --no-sync pytest",
+      "passed": 297,
+      "warnings": 1
+    },
+    "web_build": {
+      "status": "passed",
+      "command": "npm run build"
+    },
+    "llm_smoke": {
+      "status": "passed",
+      "mode": "live",
+      "model": "glm-4.7",
+      "message": "jobpilot-ok"
+    },
+    "browser_mock": {
+      "status": "passed",
+      "mode": "API fixture",
+      "passed": 4,
+      "command": "npm run test:e2e"
+    },
+    "live_api": {
+      "status": "passed",
+      "mode": "real GLM-4.7 + local BGE",
+      "passed": 5,
+      "total": 5,
+      "evidence": "eval/reports/v1.1-live/summary.json",
+      "first_attempt": "eval/reports/v1.1-live/attempt-1/summary.json"
+    },
+    "live_browser": {
+      "status": "passed",
+      "mode": "real browser/API/GLM/BGE",
+      "passed": 2,
+      "command": "npm run test:live",
+      "screenshot": "docs/release/demo.png",
+      "video": "docs/release/demo.webm"
+    },
+    "docker": {
+      "status": "passed",
+      "image": "jobpilot:1.1",
+      "image_id": "sha256:2ce88c2c6857def1691e21b2d88fa03594d16e1a643e1e0f6ea4a9558e6e47bc",
+      "health": "healthy",
+      "web_http_status": 200,
+      "analysis_http_status": 200,
+      "analysis_status": "success",
+      "request_id": "eeaf18b6-a4d5-4d6e-ae64-11ee1f5b6ea9",
+      "learning_tasks": 1,
+      "resume_suggestions": 2,
+      "cold_acceptance_duration_seconds": 140.18,
+      "evidence": "eval/reports/v1.1-container.json",
+      "mode": "real Linux CPU Torch + local BGE + GLM + RAG",
+      "user": "jobpilot (non-root)"
+    },
+    "npm_audit": {
+      "status": "passed",
+      "vulnerabilities": 0
+    },
+    "startup": {
+      "status": "passed",
+      "command": "set JOBPILOT_PORT=8765 then start.cmd",
+      "url": "http://127.0.0.1:8765",
+      "steps": [
+        "uv sync --locked",
+        "npm ci",
+        "npm run build",
+        "scripts.doctor",
+        "uvicorn"
+      ]
+    },
+    "full_eval": {
+      "status": "passed_with_limitations",
+      "mode": "real GLM + local BGE + Tool + Workflow",
+      "evidence": "eval/reports/v1.1-full.json",
+      "base_cases": 35,
+      "execution_failures": 0,
+      "quality_mismatch_cases": 1,
+      "resume_exact": "3/3",
+      "jd_exact": "11/12",
+      "required_f1": 0.9714285714285714,
+      "preferred_f1": 0.9767441860465117,
+      "matching_exact": "10/10",
+      "rag_hit_at_1": "5/5",
+      "rag_hit_at_4": "5/5",
+      "tool_success": "2/2",
+      "workflow_success": "1/1",
+      "first_attempt_evidence": "eval/reports/v1.1-full-first-attempt.json",
+      "notes": [
+        "One JD differs on Postman spacing and domain-experience preference; labels were not rewritten.",
+        "A successful rerun is not a general reliability estimate."
+      ]
+    },
+    "ci": {
+      "status": "configured_not_run_on_github",
+      "path": ".github/workflows/ci.yml"
+    }
+  }
+}

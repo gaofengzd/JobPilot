@@ -1,0 +1,52 @@
+{
+  "mode": "live",
+  "version": "1.1.0",
+  "timestamp": "2026-11-27T01:58:19.043179+08:00",
+  "results": [
+    {
+      "case": "text-single",
+      "ok": true,
+      "http_status": 200,
+      "status": "success",
+      "request_id": "a725349f-f176-46a1-809e-b73644061582",
+      "duration_seconds": 78.8,
+      "errors": []
+    },
+    {
+      "case": "pdf-single",
+      "ok": true,
+      "http_status": 200,
+      "status": "success",
+      "request_id": "8afc8ad4-bdbb-4a68-a4b6-f41e33f15db2",
+      "duration_seconds": 18.88,
+      "errors": []
+    },
+    {
+      "case": "batch-five",
+      "ok": true,
+      "http_status": 200,
+      "status": "success",
+      "request_id": "7899578d-250e-42ed-a2dc-d7b4ef266b51",
+      "duration_seconds": 90.42,
+      "errors": []
+    },
+    {
+      "case": "detail-second",
+      "ok": true,
+      "http_status": 200,
+      "status": "success",
+      "request_id": "29fe7d60-31f8-4bff-8970-5c40feeec8ff",
+      "duration_seconds": 29.94,
+      "errors": []
+    },
+    {
+      "case": "uncovered-skill",
+      "ok": true,
+      "http_status": 200,
+      "status": "success",
+      "request_id": "e52612cd-4473-44a1-bea4-8bb77da8c892",
+      "duration_seconds": 13.53,
+      "errors": []
+    }
+  ]
+}

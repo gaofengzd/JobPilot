@@ -2,28 +2,21 @@
 
 import logging
 from dataclasses import dataclass
+from threading import Lock
 from time import perf_counter
 
 from fastapi import Request
 
-from app.agents.gap_analyzer import GapAnalyzer
-from app.agents.jd_analyzer import JDAnalyzer
-from app.agents.learning_planner import LearningPlanner
-from app.agents.reflection import Reflection
-from app.agents.resume_optimizer import ResumeOptimizer
-from app.agents.resume_parser import ResumeParser
+from app.agents.skill_explainer import SkillExplainer
 from app.business.batch_analyzer import BatchAnalyzer
-from app.business.matching_engine import MatchingEngine
 from app.core.config import Settings, load_settings
 from app.core.logging import log_event
-from app.graph.nodes import WorkflowDependencies
-from app.graph.workflow import build_workflow
-from app.rag.retriever import KnowledgeRetriever
+from app.graph.workflow import build_dependencies, build_workflow
 from app.services.embedding import BGEEmbeddingClient
 from app.services.llm import LLMClient
-from app.tools.retrieval_tool import LLMKnowledgeTool, RetrieveKnowledgeTool
 
 logger = logging.getLogger("jobpilot")
+_services_lock = Lock()
 
 
 @dataclass(frozen=True)
@@ -34,6 +27,7 @@ class ApiServices:
     matching_engine: object
     batch_analyzer: BatchAnalyzer
     workflow: object
+    skill_explainer: SkillExplainer | None = None
 
 
 def build_default_services(settings: Settings | None = None) -> ApiServices:
@@ -56,37 +50,17 @@ def build_default_services(settings: Settings | None = None) -> ApiServices:
             error_type=type(exc).__name__,
         )
         raise
-    resume_parser = ResumeParser(llm)
-    jd_analyzer = JDAnalyzer(llm)
-    matching_engine = MatchingEngine(embedding)
-    batch_analyzer = BatchAnalyzer()
-
-    def create_knowledge_tool() -> LLMKnowledgeTool:
-        retriever = KnowledgeRetriever(embedding)
-        retriever.index_directory(settings.knowledge_dir)
-        return LLMKnowledgeTool(llm, RetrieveKnowledgeTool(retriever))
-
-    workflow = build_workflow(
-        WorkflowDependencies(
-            resume_parser=resume_parser,
-            jd_analyzer=jd_analyzer,
-            matching_engine=matching_engine,
-            gap_analyzer=GapAnalyzer(),
-            batch_analyzer=batch_analyzer,
-            learning_planner=LearningPlanner(),
-            resume_optimizer=ResumeOptimizer(),
-            knowledge_tool_factory=create_knowledge_tool,
-            reflection=Reflection(),
-            max_repair_attempts=settings.max_repair_attempts,
-        )
-    )
+    # One dependency graph for both the standalone endpoints and the workflow,
+    # so a component can never be wired into one path but missing from the other.
+    dependencies = build_dependencies(settings, llm=llm, embedding=embedding)
     result = ApiServices(
         settings=settings,
-        resume_parser=resume_parser,
-        jd_analyzer=jd_analyzer,
-        matching_engine=matching_engine,
-        batch_analyzer=batch_analyzer,
-        workflow=workflow,
+        resume_parser=dependencies.resume_parser,
+        jd_analyzer=dependencies.jd_analyzer,
+        matching_engine=dependencies.matching_engine,
+        batch_analyzer=dependencies.batch_analyzer,
+        workflow=build_workflow(dependencies),
+        skill_explainer=SkillExplainer(llm),
     )
     log_event(
         logger,
@@ -101,6 +75,9 @@ def build_default_services(settings: Settings | None = None) -> ApiServices:
 def get_services(request: Request) -> ApiServices:
     services = getattr(request.app.state, "services", None)
     if services is None:
-        services = request.app.state.services_factory()
-        request.app.state.services = services
+        with _services_lock:
+            services = getattr(request.app.state, "services", None)
+            if services is None:
+                services = request.app.state.services_factory()
+                request.app.state.services = services
     return services

@@ -176,8 +176,8 @@ def test_agent_requests_have_isolated_state_and_same_business_results():
     assert first.json()["status"] == second.json()["status"] == "success"
 
 
-def test_agent_rejects_invalid_selection_and_multiple_jobs():
-    client = TestClient(create_app(services(max_jobs=1)))
+def test_agent_rejects_invalid_selection_and_accepts_multiple_jobs():
+    client = TestClient(create_app(services(max_jobs=2)))
     invalid_selection = client.post(
         "/agent/run",
         json={"resume_text": "Python", "raw_jobs": ["Python"], "selected_job_index": 1},
@@ -188,8 +188,12 @@ def test_agent_rejects_invalid_selection_and_multiple_jobs():
     )
     empty_jobs = client.post("/agent/run", json={"resume_text": "Python", "raw_jobs": []})
     assert invalid_selection.status_code == 422
-    assert multiple_jobs.status_code == 422
     assert empty_jobs.status_code == 422
+    # Multiple JDs are part of the contract: the workflow analyses each one.
+    assert multiple_jobs.status_code == 200
+    body = multiple_jobs.json()
+    assert [job["job_index"] for job in body["job_profiles"]] == [0, 1]
+    assert [match["job_index"] for match in body["match_results"]] == [0, 1]
 
 
 class FailingJDAnalyzer:
@@ -203,7 +207,11 @@ def test_model_failure_maps_to_redacted_502():
     )
     assert response.status_code == 502
     assert response.json() == {
-        "detail": {"code": "ModelCallError", "message": "Model request failed safely."}
+        "detail": {
+            "code": "ModelCallError",
+            "message": "Model request failed safely.",
+            "request_id": response.headers["x-request-id"],
+        }
     }
 
 
@@ -234,5 +242,6 @@ def test_configuration_failure_maps_to_503():
         "detail": {
             "code": "ConfigurationError",
             "message": "Model provider is not configured.",
+            "request_id": response.headers["x-request-id"],
         }
     }

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "pdf-as-text",
+    "input": "Text-layer PDF upload through webpage",
+    "expected": "multipart /agent/run-file, server PDF parser, original page locators",
+    "regression": "tests/test_file_workflow.py::test_upload_keeps_pdf_document_provenance"
+  },
+  {
+    "id": "mutable-detail-input",
+    "input": "Analyze resume A, edit to B, request second job detail",
+    "expected": "Detail request still uses snapshot A",
+    "regression": "frontend/e2e/workbench.spec.ts"
+  },
+  {
+    "id": "private-log-default",
+    "input": "Grounding rejects a private field with capture disabled",
+    "expected": "Fields and hashes only, no raw preview",
+    "regression": "tests/test_file_workflow.py::test_grounding_content_is_opt_in"
+  },
+  {
+    "id": "job-limit-before-model",
+    "input": "Submit more jobs than MAX_JOBS",
+    "expected": "422 before resume/model call",
+    "regression": "tests/test_file_workflow.py::test_json_job_limit_is_checked_before_parsing"
+  }
+]

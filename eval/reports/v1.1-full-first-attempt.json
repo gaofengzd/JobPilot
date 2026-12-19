@@ -1,0 +1,484 @@
+{
+  "report_version": "0.6",
+  "generated_at": "2026-11-26T18:05:51.890751+00:00",
+  "mode": "full",
+  "dataset": {
+    "inventory": {
+      "resume": 3,
+      "jd": 12,
+      "matching": 10,
+      "rag": 5,
+      "citation": 5,
+      "batch": 3,
+      "workflow": 8,
+      "error_regressions": 50
+    },
+    "base_case_count": 35,
+    "base_definition": "3 resume + 12 JD + 10 matching + 5 RAG + 5 error",
+    "expectations": "human-authored synthetic or de-identified labels"
+  },
+  "metrics": {
+    "matching": {
+      "cases": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage_mean_absolute_error": 0.0,
+      "exact_cases": 10,
+      "failures": []
+    },
+    "citation_support": {
+      "metric": "Citation Support",
+      "supported": 5,
+      "checked": 5,
+      "value": 1.0,
+      "unsupported_case_ids": []
+    },
+    "rag": {
+      "hit_at_1": {
+        "metric": "Hit@1",
+        "hits": 5,
+        "total": 5,
+        "value": 1.0,
+        "cases": [
+          {
+            "id": "fastapi-dependency-injection",
+            "hit": true,
+            "expected_doc_ids": [
+              "fastapi"
+            ],
+            "retrieved_doc_ids": [
+              "fastapi"
+            ]
+          },
+          {
+            "id": "docker-python-container",
+            "hit": true,
+            "expected_doc_ids": [
+              "docker"
+            ],
+            "retrieved_doc_ids": [
+              "docker"
+            ]
+          },
+          {
+            "id": "langgraph-state-routing",
+            "hit": true,
+            "expected_doc_ids": [
+              "langgraph"
+            ],
+            "retrieved_doc_ids": [
+              "langgraph"
+            ]
+          },
+          {
+            "id": "postgresql-indexes",
+            "hit": true,
+            "expected_doc_ids": [
+              "postgresql"
+            ],
+            "retrieved_doc_ids": [
+              "postgresql"
+            ]
+          },
+          {
+            "id": "rag-citations",
+            "hit": true,
+            "expected_doc_ids": [
+              "rag"
+            ],
+            "retrieved_doc_ids": [
+              "rag"
+            ]
+          }
+        ]
+      },
+      "hit_at_4": {
+        "metric": "Hit@4",
+        "hits": 5,
+        "total": 5,
+        "value": 1.0,
+        "cases": [
+          {
+            "id": "fastapi-dependency-injection",
+            "hit": true,
+            "expected_doc_ids": [
+              "fastapi"
+            ],
+            "retrieved_doc_ids": [
+              "fastapi",
+              "postman",
+              "jmeter",
+              "langgraph"
+            ]
+          },
+          {
+            "id": "docker-python-container",
+            "hit": true,
+            "expected_doc_ids": [
+              "docker"
+            ],
+            "retrieved_doc_ids": [
+              "docker",
+              "fastapi",
+              "postman",
+              "security_testing"
+            ]
+          },
+          {
+            "id": "langgraph-state-routing",
+            "hit": true,
+            "expected_doc_ids": [
+              "langgraph"
+            ],
+            "retrieved_doc_ids": [
+              "langgraph",
+              "rag",
+              "black_box_testing",
+              "postman"
+            ]
+          },
+          {
+            "id": "postgresql-indexes",
+            "hit": true,
+            "expected_doc_ids": [
+              "postgresql"
+            ],
+            "retrieved_doc_ids": [
+              "postgresql",
+              "postman",
+              "loadrunner",
+              "fastapi"
+            ]
+          },
+          {
+            "id": "rag-citations",
+            "hit": true,
+            "expected_doc_ids": [
+              "rag"
+            ],
+            "retrieved_doc_ids": [
+              "rag",
+              "langgraph",
+              "loadrunner",
+              "test_strategy"
+            ]
+          }
+        ]
+      }
+    },
+    "resume_extraction": {
+      "cases": 3,
+      "predictions": 0,
+      "exact_cases": 0,
+      "exact_case_rate": 0.0,
+      "fields": {
+        "skills": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "true_positive": 0,
+          "false_positive": 0,
+          "false_negative": 9,
+          "failures": [
+            {
+              "id": "resume-backend-md",
+              "missing": [
+                "fastapi",
+                "postgresql",
+                "python"
+              ],
+              "unexpected": []
+            },
+            {
+              "id": "resume-data-txt",
+              "missing": [
+                "pandas",
+                "python",
+                "scikit-learn"
+              ],
+              "unexpected": []
+            },
+            {
+              "id": "resume-agent-pdf",
+              "missing": [
+                "langgraph",
+                "python",
+                "rag"
+              ],
+              "unexpected": []
+            }
+          ]
+        },
+        "project_names": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "true_positive": 0,
+          "false_positive": 0,
+          "false_negative": 3,
+          "failures": [
+            {
+              "id": "resume-backend-md",
+              "missing": [
+                "campus api"
+              ],
+              "unexpected": []
+            },
+            {
+              "id": "resume-data-txt",
+              "missing": [
+                "churn forecast"
+              ],
+              "unexpected": []
+            },
+            {
+              "id": "resume-agent-pdf",
+              "missing": [
+                "paper assistant"
+              ],
+              "unexpected": []
+            }
+          ]
+        },
+        "education_schools": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "true_positive": 0,
+          "false_positive": 0,
+          "false_negative": 3,
+          "failures": [
+            {
+              "id": "resume-backend-md",
+              "missing": [
+                "southlake university"
+              ],
+              "unexpected": []
+            },
+            {
+              "id": "resume-data-txt",
+              "missing": [
+                "north river college"
+              ],
+              "unexpected": []
+            },
+            {
+              "id": "resume-agent-pdf",
+              "missing": [
+                "east bay university"
+              ],
+              "unexpected": []
+            }
+          ]
+        }
+      }
+    },
+    "jd_extraction": {
+      "cases": 12,
+      "predictions": 11,
+      "exact_cases": 10,
+      "exact_case_rate": 0.8333333333333334,
+      "required": {
+        "precision": 1.0,
+        "recall": 0.9142857142857143,
+        "f1": 0.955223880597015,
+        "true_positive": 32,
+        "false_positive": 0,
+        "false_negative": 3,
+        "failures": [
+          {
+            "id": "backend-python",
+            "missing": [
+              "fastapi",
+              "postgresql",
+              "python"
+            ],
+            "unexpected": []
+          }
+        ]
+      },
+      "preferred": {
+        "precision": 1.0,
+        "recall": 0.8636363636363636,
+        "f1": 0.9268292682926829,
+        "true_positive": 19,
+        "false_positive": 0,
+        "false_negative": 3,
+        "failures": [
+          {
+            "id": "backend-python",
+            "missing": [
+              "docker",
+              "redis"
+            ],
+            "unexpected": []
+          },
+          {
+            "id": "chinese-section-required",
+            "missing": [
+              "军工单位"
+            ],
+            "unexpected": []
+          }
+        ]
+      },
+      "confusion_cases": []
+    },
+    "structured_output": {
+      "first_schema_valid": 11,
+      "calls": 15,
+      "first_schema_valid_rate": 0.7333333333333333,
+      "retry_after_failure": "not_run"
+    },
+    "tool_success": {
+      "successful": 0,
+      "actual_calls": 0,
+      "value": null
+    },
+    "workflow": {
+      "success": 0,
+      "partial": 0,
+      "failed": 1,
+      "requests": 1,
+      "success_rate": 0.0
+    }
+  },
+  "runtime": {
+    "mode": "full",
+    "llm_calls_performed": true,
+    "embedding_inference_performed": true,
+    "embedding_model": "bge-large-zh-v1.5",
+    "indexed_chunks": 15,
+    "reranker_used": false,
+    "llm_model": "glm-4.7",
+    "extraction_calls": 15,
+    "extraction_successes": 11,
+    "average_extraction_latency_seconds": 2.643137133307755,
+    "workflow_latency_seconds": 0.46253619994968176,
+    "observed_token_usage": {
+      "input_tokens": 12868,
+      "output_tokens": 3398,
+      "total_tokens": 16266
+    },
+    "token_scope": "Only calls whose provider response exposed usage metadata.",
+    "cost": null,
+    "cost_reason": "No reviewed price table is configured."
+  },
+  "baseline": {
+    "name": "documented-v0.5-baseline",
+    "provenance": "docs/progress.md Day 6-Day 8 recorded results",
+    "metrics": {
+      "rag_hit_at_1": 1.0,
+      "rag_hit_at_4": 1.0,
+      "matching_exact_case_rate": 1.0,
+      "workflow_live_success_rate": 1.0
+    },
+    "notes": [
+      "RAG baseline contains five fixed human-labeled queries.",
+      "Workflow baseline contains one documented real Day 8 request and is not a general reliability estimate."
+    ]
+  },
+  "baseline_comparison": {
+    "matching_exact_case_rate": {
+      "baseline": 1.0,
+      "current": 1.0,
+      "delta": 0.0
+    },
+    "rag_hit_at_1": {
+      "baseline": 1.0,
+      "current": 1.0,
+      "delta": 0.0
+    },
+    "rag_hit_at_4": {
+      "baseline": 1.0,
+      "current": 1.0,
+      "delta": 0.0
+    },
+    "workflow_live_success_rate": {
+      "baseline": 1.0,
+      "current": 0.0,
+      "delta": -1.0
+    }
+  },
+  "failures": [
+    {
+      "area": "resume_extraction",
+      "id": "resume-backend-md",
+      "error_type": "ModelCallError",
+      "error": "Model request failed. Check endpoint, credentials and provider availability."
+    },
+    {
+      "area": "resume_extraction",
+      "id": "resume-data-txt",
+      "error_type": "ModelCallError",
+      "error": "Model request failed. Check endpoint, credentials and provider availability."
+    },
+    {
+      "area": "resume_extraction",
+      "id": "resume-agent-pdf",
+      "error_type": "ModelCallError",
+      "error": "Model request failed. Check endpoint, credentials and provider availability."
+    },
+    {
+      "area": "jd_extraction",
+      "id": "backend-python",
+      "error_type": "ModelCallError",
+      "error": "Model request failed. Check endpoint, credentials and provider availability."
+    },
+    {
+      "area": "workflow",
+      "id": "live-backend",
+      "error_type": "ModelCallError",
+      "error": "Model request failed. Check endpoint, credentials and provider availability."
+    }
+  ],
+  "failure_analyses": [
+    {
+      "id": "glm-string-null",
+      "observed": "GLM-4.7 returned the literal string null for optional JD fields.",
+      "root_cause": "Compatible structured output did not consistently preserve JSON null semantics.",
+      "fix": "Normalize a small allowlist of optional placeholder values only when absent from source text.",
+      "regression": "tests/test_jd_analyzer.py::test_optional_string_null_placeholder_is_normalized",
+      "provenance": "docs/decisions.md ADR-011"
+    },
+    {
+      "id": "windows-unicode-evidence",
+      "observed": "A Unicode arrow in match evidence raised UnicodeEncodeError on a GBK Windows console.",
+      "root_cause": "Machine-generated evidence used a character unsupported by the active console encoding.",
+      "fix": "Use the ASCII <-> separator for generated evidence.",
+      "regression": "matching eval case and Day 4 output test",
+      "provenance": "docs/decisions.md Day 4 Windows output compatibility"
+    },
+    {
+      "id": "glm-intermittent-structured-output",
+      "observed": "A real --analyze-job call returned StructuredOutputError although the same sample later succeeded.",
+      "root_cause": "Provider output was nondeterministic and did not contain exactly one valid schema tool call.",
+      "fix": "Keep strict validation and safe failure; Day 8 added bounded business repair without relaxing the schema.",
+      "regression": "eval/datasets/error_cases.json#day3-live-intermittent-structured-output",
+      "provenance": "docs/decisions.md Day 3 live nondeterminism observation"
+    },
+    {
+      "id": "day9-live-grounding-mutation",
+      "observed": "The first Day 9 full run returned data qualityB for a JD keyword and Python grounding rejected the case; the complete rerun passed 10/10.",
+      "root_cause": "The provider produced a nondeterministic suffix that was absent from the source JD.",
+      "fix": "Keep exact grounding, count the first call as failed, continue the batch, and retain the case for repeatability analysis.",
+      "regression": "eval/datasets/error_cases.json#day9-live-jd-grounding-mutation",
+      "provenance": "Day 9 first full report on 2026-09-22"
+    },
+    {
+      "id": "resume-description-wrapped-lines",
+      "observed": "Resume descriptions split across adjacent PDF/text lines could be summarized or concatenated by the model and rejected by strict single-line grounding.",
+      "root_cause": "Grounding compared extracted values against the whole text but evidence locators only identified one source line; physical line wrapping was not an explicit contract.",
+      "fix": "Allow exact normalized spans across at most three physically consecutive lines in one page/section; continue rejecting paraphrases, skipped lines, and cross-page joins.",
+      "regression": "eval/datasets/grounding_cases.json and tests/test_resume_parser.py::test_adjacent_line_grounding_eval_cases",
+      "provenance": "User-observed GLM-4.7 resume grounding failure; deterministic fixture authored 2026-10-15"
+    }
+  ],
+  "duration_seconds": 115.478,
+  "limitations": [
+    "The five-query RAG set is too small to establish broad retrieval quality.",
+    "Citation Support uses stored human labels and does not infer truth from overlap.",
+    "Cost is unknown because no reviewed price table is configured.",
+    "A one-request live workflow rate is evidence of that run, not a reliability claim."
+  ]
+}
