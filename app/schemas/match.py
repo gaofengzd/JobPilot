@@ -21,6 +21,9 @@ class MatchResult(Contract):
     project_similarity_available: bool
     score: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     score_version: NonEmptyText = "1.0"
+    score_components: dict[str, Ratio] = Field(default_factory=dict)
+    skill_levels: dict[str, NonEmptyText] = Field(default_factory=dict)
+    information_level: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def check_partitions(self) -> Self:

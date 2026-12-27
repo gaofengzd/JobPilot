@@ -2,6 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { applicationLabels, libraryRequest, localDate } from '../library'
 import type { ApplicationRecord, ApplicationStage, LibraryJob } from '../library'
+import ApplicationStats from './ApplicationStats.vue'
+import FollowUpList from './FollowUpList.vue'
+import ApplicationTimeline from './ApplicationTimeline.vue'
 
 const props = defineProps<{ jobs: LibraryJob[] }>()
 const records = ref<Record<string, ApplicationRecord>>({})
@@ -11,6 +14,10 @@ const addId = ref('')
 const busy = ref(false)
 const message = ref('')
 const error = ref('')
+const expandedTimeline = ref('')
+function toggleTimeline(id: string) {
+  expandedTimeline.value = expandedTimeline.value === id ? '' : id
+}
 const tracked = computed(() => props.jobs.filter(job => records.value[job.id] || job.interest === 'interested'))
 const available = computed(() => props.jobs.filter(job =>
   job.interest !== 'archived' && !tracked.value.some(item => item.id === job.id)
@@ -58,6 +65,8 @@ function save(id: string) {
 }
 </script>
 <template>
+  <ApplicationStats />
+  <FollowUpList />
   <section class="panel report-panel">
     <h2>投递看板</h2>
     <p class="muted">有意向岗位会出现在待投。投递阶段、截止日期和跟进备注可以单独保存。</p>
@@ -90,6 +99,10 @@ function save(id: string) {
             <button class="ghost" :disabled="busy">保存进度</button>
           </form>
           <p v-if="records[job.id]?.updated_at" class="muted">更新于 {{ localDate(records[job.id].updated_at) }}</p>
+          <button class="ghost" type="button" :aria-expanded="expandedTimeline === job.id" @click="toggleTimeline(job.id)">
+            {{ expandedTimeline === job.id ? '收起时间线' : '查看时间线' }}
+          </button>
+          <ApplicationTimeline v-if="expandedTimeline === job.id" :key="job.id" :job-id="job.id" />
         </article>
       </section>
     </div>

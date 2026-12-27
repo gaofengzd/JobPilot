@@ -536,3 +536,42 @@ test('analysis modes stack vertically with actions aligned to the right', async 
  await dialog.getByRole('button', { name: '关闭预览' }).click()
  await expect(dialog).toHaveCount(0)
 })
+
+test('streamed scores, personal evidence, focus return and readable export', async ({ page }) => {
+ await mockSharedLibrary(page)
+ await mockSkillExplanations(page)
+ const report = structuredClone(fixture)
+ for (const match of report.match_results) {
+   Object.assign(match, { score_version: '1.3', information_level: '部分', score_components: { 必需技能: 0.8 }, skill_levels: { Python: '项目佐证' } })
+ }
+ await page.route('**/library/runs/instant', route => {
+   if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+   expect(route.request().headers().accept).toBe('text/event-stream')
+   return route.fulfill({ headers: cors, contentType: 'text/event-stream', body: [
+     { type: 'progress', stage: 'parse_resume' }, { type: 'result', data: report },
+   ].map(e => 'data: ' + JSON.stringify(e) + '\n\n').join('') })
+ })
+ await page.route('**/library/materials/search', route => {
+   if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+   return route.fulfill({ headers: cors, json: { hits: [{ chunk_id: '1:0', source: '项目日志', line: 1, quote: '用 LangGraph 编排流程' }], reranked: true } })
+ })
+ await page.goto('/')
+ await page.getByRole('button', { name: '即时分析', exact: true }).click()
+ await page.getByRole('button', { name: '载入岗位示例' }).click()
+ await page.getByRole('button', { name: '开始分析' }).click()
+ const trigger = page.getByRole('button', { name: '查看详情', exact: true }).nth(1)
+ await trigger.click()
+ await expect(page.getByLabel('匹配分解读')).toContainText('80.0%')
+ await page.getByText('从个人材料核对经历', { exact: true }).click()
+ await page.getByRole('button', { name: '查找 LangGraph' }).click()
+ await expect(page.getByText('用 LangGraph 编排流程')).toBeVisible()
+ await page.getByLabel('本次已核对，确为本人实践').check()
+ await expect(page.getByText(/可在对应项目下补充/)).toBeVisible()
+ await page.getByRole('button', { name: '返回清单' }).click()
+ await expect(trigger).toBeFocused()
+ const download = page.waitForEvent('download')
+ await page.getByRole('button', { name: '下载 Markdown' }).click()
+ const content = readFileSync(await (await download).path(), 'utf-8')
+ expect(content).toContain('### 能力差距')
+ expect(content).not.toContain('用 LangGraph 编排流程')
+})

@@ -24,6 +24,8 @@ LLM_STRUCTURED_METHOD=function_calling
 LLM_THINKING_TYPE=disabled
 EMBEDDING_MODEL_PATH=E:/00project/02agent/models/bge-large-zh-v1.5
 EMBEDDING_DEVICE=cpu
+RERANKER_MODEL_PATH=E:/00project/02agent/models/bge-reranker-v2-m3
+JOB_WORKERS=3
 MAX_JOBS=20
 LOG_CAPTURE_CONTENT=false
 ```
@@ -82,6 +84,16 @@ npm run dev
 
 SQLite 默认保存在 `data/private/jobpilot.sqlite3`，可通过 `JOBPILOT_LIBRARY_PATH` 覆盖。容器部署时挂载 `/app/data/private`。删除岗位或简历版本后，旧报告仍保留当时的岗位原文和证据。「即时分析」使用同一份当前简历处理临时 JD 和已保存岗位。
 
+## 工作台更新
+
+- 即时分析与存档对比使用同一份当前简历、岗位原文和个人条件。存档对比默认跳过优缺点抽取，勾选「同时分析存档岗位优缺点」可开启。处理时可以看到进度和初步分数，最终报告为准。
+- 详情页展示各维度、技能证据等级及可用信息。1.3 评分按必需技能 35、加分技能 10、项目职责相关性 30、技能实践 15、相关经历 10 计权。逐条职责找最相关项目再取均值，缺少输入的维度不计入分母。信息有限的高分需要人工核实。硬条件独立显示，旧报告保持原始评分。
+- 「当前简历」下展开「管理个人项目材料」，粘贴或导入不超过 3 万字的 UTF-8 TXT/Markdown。岗位详情展开「从个人材料核对经历」，选技能查看材料和原文。确认只在当前页面有效。材料明文保存在本机 SQLite，跨简历版本共用，删除简历不会删除个人材料。
+- 即时详情快照单进程最多 12 份，15 分钟后或服务重启时需要重新分析。长期回看请先保存岗位，从已保存的岗位发起对比。Markdown 用于阅读，JSON 保留结构化明细，两者可能含个人信息，请妥善保管。
+- 运行 `uv run --locked python -m eval.workbench_eval` 生成离线结果。在同一命令后附加 `--live --output log/workbench-live.json` 会使用合成输入调用配置的大模型，产生 API 用量。详见 [评测口径](eval/datasets/README.md) 与 [演示脚本](docs/release/demo-script.md)。
+
+真实网页复测请先执行 `npm --prefix frontend run build`，再运行 `uv run --locked python -m scripts.verify_browser`。该命令需要本地 Chromium 和已配置的 GLM，会产生模型用量。测试使用随机回环端口及临时 SQLite，结束后关闭服务，截图写入 `log/workbench-demo.png`。
+
 ## 设计与边界
 
 ```mermaid
@@ -92,6 +104,7 @@ flowchart TD
   Parse --> Match[Python 技能集合 / 评分 / 批量统计]
   Match --> Gap[逐岗位 Gap 与 JD 证据]
   Gap --> Explain[GLM 按需解释缺失技能]
+  Gap --> Personal[本地个人材料检索与人工核对]
   Gap --> Advice[已有事实简历建议]
   Advice --> Reflection[Python Reflection / 有界修复]
   Reflection --> Report[FinalReport / success · partial · failed]
@@ -100,8 +113,8 @@ flowchart TD
 - LLM 负责语义抽取与受控工具请求；计算、评分、统计和事实检查由 Python 完成。
 - Grounding 对两边执行统一查找清洗，忽略空白、标点和不可见字符，原始内容保持；最多三条物理连续行，不放行语义改写。
 - 技能匹配保留术语边界与显式别名，不能将 JavaScript 当作 Java。
-- 网页工作台不生成学习计划；技能解释由 GLM 按需生成并只展示在「能力差距」中。RAG 仅保留给旧 `/agent` 接口的学习计划分支，不参与候选经历的生成。
-- Embedding 固定使用本地 `bge-large-zh-v1.5`。重排尚未启用；若后续评测证明有需要，使用本地 `bge-reranker-v2-m3`。
+- 工作台仅在「能力差距」按需展示 GLM 技能解释。旧 `/agent` 的学习检索独立保留。个人材料只用于本地核对，原文不会作为简历事实或输入自动交给大模型。
+- Embedding 使用本地 `bge-large-zh-v1.5`。个人材料查找用 FAISS 召回、本地 `bge-reranker-v2-m3` 重排。重排不可用时保留向量顺序。
 - 岗位优缺点只基于 JD，来源链接导入仅访问 Greenhouse/Lever 公开招聘接口。项目面向个人使用，支持手动记录投递状态。
 
 ## API

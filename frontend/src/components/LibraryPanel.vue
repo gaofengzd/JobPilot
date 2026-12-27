@@ -2,7 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { compactCardDescription, interestLabels, LibraryError, libraryRequest, localDate } from '../library'
 import type { Interest, JobDraft, LibraryJob, RunSummary, SavedResume, SavedRun } from '../library'
+import { getProfile } from '../dossier'
 import ApplicationBoard from './ApplicationBoard.vue'
+import PersonalMaterials from './PersonalMaterials.vue'
+import DossierPanel from './DossierPanel.vue'
 import JobOriginalDialog from './JobOriginalDialog.vue'
 import ResumePreviewDialog from './ResumePreviewDialog.vue'
 
@@ -29,11 +32,14 @@ const resumeText = ref('')
 const resumeFile = ref<File | null>(null)
 const fileKey = ref(0)
 const busy = ref(false)
+const enrich = ref(false)
+const stage = ref('')
 const refreshing = ref(false)
 const error = ref('')
 const notice = ref('')
 const opened = ref<SavedRun | null>(null)
 let refreshGeneration = 0
+let preferencesSeeded = false
 const visibleJobs = computed(() => jobs.value.filter(job =>
   (filter.value === 'all' || job.interest === filter.value)
   && `${job.title || ''} ${job.company || ''} ${job.text} ${job.source || ''} ${job.card_label || ''}`.toLowerCase().includes(query.value.trim().toLowerCase())
@@ -52,6 +58,7 @@ function pickerName(job: LibraryJob) {
 async function perform(action: () => Promise<void>) {
   if (busy.value) return
   busy.value = true
+  stage.value = ''
   error.value = ''
   notice.value = ''
   try { await action() }
@@ -75,6 +82,17 @@ async function refresh() {
     activeResume.value = current
     selected.value = selected.value.filter(id => jobList.some(job => job.id === id))
     if (!jobList.some(job => job.id === instantJob.value)) instantJob.value = ''
+    if (!preferencesSeeded) {
+      const profile = await getProfile().catch(() => null)
+      if (token !== refreshGeneration) return
+      if (profile) {
+        preferredCity.value = profile.preferences.city || ''
+        availableDays.value = profile.preferences.days_per_week
+        availableMonths.value = profile.preferences.months
+        availableFrom.value = profile.preferences.available_from || ''
+      }
+      preferencesSeeded = true
+    }
   } catch (cause) {
     if (token === refreshGeneration) error.value = cause instanceof Error ? cause.message : String(cause)
   } finally {
@@ -170,8 +188,8 @@ function compare(ids: string[]) {
     if (!activeResume.value || !ids.length) return
     const run = await libraryRequest<SavedRun>('/runs', 'POST', {
       resume_id: activeResume.value.id, job_ids: ids, need_advice: false,
-      preferences: preferences.value,
-    })
+      preferences: preferences.value, quick_compare: !enrich.value,
+    }, undefined, text => { stage.value = text })
     opened.value = run
     runs.value = [run, ...runs.value]
     emit('report', run)
@@ -188,7 +206,7 @@ function openRun(id: string) {
 
 <template>
   <section class="workspace" :class="{ 'instant-workspace': view === 'analyze' }">
-    <p v-if="busy || refreshing" class="instant-message muted" role="status">处理中…</p>
+    <p v-if="busy || refreshing" class="instant-message muted" role="status">{{ stage || '处理中…' }}</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="notice" class="instant-message muted" role="status">{{ notice }}</p>
     <div v-if="view === 'analyze'" class="instant-layout">
@@ -212,6 +230,8 @@ function openRun(id: string) {
           <label>或上传简历 <input :key="fileKey" type="file" accept=".txt,.md,.pdf" @change="resumeFile = ($event.target as HTMLInputElement).files?.[0] || null" /></label>
           <button class="ghost" :disabled="busy || (!resumeFile && (!resumeName.trim() || !resumeText.trim()))">保存并设为当前简历</button>
         </form>
+        <PersonalMaterials />
+        <DossierPanel />
         <details v-if="resumes.length">
           <summary>管理简历版本</summary>
           <ul><li v-for="resume in resumes" :key="resume.id">
@@ -224,8 +244,9 @@ function openRun(id: string) {
       </section>
       <section class="panel instant-analysis" aria-labelledby="analysis-heading">
         <h2 id="analysis-heading">分析岗位</h2>
+        <label class="checkbox"><input v-model="enrich" type="checkbox" :disabled="busy" />同时分析存档岗位优缺点（耗时较长）</label>
         <div class="analysis-modes" role="group" aria-label="分析方式">
-          <slot name="instant-editor" :save-job="saveDraft" :library-busy="busy" />
+          <slot name="instant-editor" :save-job="saveDraft" :library-busy="busy" :preferences="preferences" />
           <section class="instant-saved" aria-labelledby="saved-analysis-heading">
             <h3 id="saved-analysis-heading">分析已有岗位</h3>
             <div class="analysis-action-row">
@@ -258,8 +279,8 @@ function openRun(id: string) {
             </div>
           </section>
         </div>
-        <details v-if="jobs.length" class="saved-preferences">
-          <summary>已保存岗位的筛选条件（选填）</summary>
+        <details class="saved-preferences">
+          <summary>岗位筛选条件（选填）</summary>
           <div class="preference-fields">
             <label>意向城市 <input v-model="preferredCity" class="link-input" maxlength="100" /></label>
             <label>每周可到岗天数 <input v-model.number="availableDays" class="link-input" type="number" min="1" max="7" /></label>

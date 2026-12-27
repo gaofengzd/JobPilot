@@ -1,0 +1,193 @@
+{
+  "source": "synthetic rule expectations, not human labels",
+  "cases": [
+    {
+      "candidate": {
+        "skills": [
+          "Python",
+          "Redis",
+          "Java"
+        ],
+        "projects": [
+          {
+            "name": "实践",
+            "description": "使用 Python 和 Redis",
+            "technologies": [
+              "Python",
+              "Redis"
+            ]
+          }
+        ],
+        "experiences": [
+          {
+            "description": "使用 Python",
+            "technologies": [
+              "Python"
+            ]
+          }
+        ]
+      },
+      "requirements": [
+        [
+          "Java"
+        ],
+        [
+          "Rust"
+        ],
+        [
+          "Python"
+        ],
+        [
+          "Redis"
+        ]
+      ],
+      "relevance": [
+        1,
+        0,
+        3,
+        2
+      ]
+    },
+    {
+      "candidate": {
+        "skills": [
+          "Vue",
+          "TypeScript",
+          "React"
+        ],
+        "projects": [
+          {
+            "name": "实践",
+            "description": "使用 Vue 和 TypeScript",
+            "technologies": [
+              "Vue",
+              "TypeScript"
+            ]
+          }
+        ],
+        "experiences": [
+          {
+            "description": "使用 Vue",
+            "technologies": [
+              "Vue"
+            ]
+          }
+        ]
+      },
+      "requirements": [
+        [
+          "React"
+        ],
+        [
+          "Java"
+        ],
+        [
+          "Vue"
+        ],
+        [
+          "TypeScript"
+        ]
+      ],
+      "relevance": [
+        1,
+        0,
+        3,
+        2
+      ]
+    },
+    {
+      "candidate": {
+        "skills": [
+          "SQL",
+          "Python",
+          "Scala"
+        ],
+        "projects": [
+          {
+            "name": "实践",
+            "description": "使用 SQL 和 Python",
+            "technologies": [
+              "SQL",
+              "Python"
+            ]
+          }
+        ],
+        "experiences": [
+          {
+            "description": "使用 SQL",
+            "technologies": [
+              "SQL"
+            ]
+          }
+        ]
+      },
+      "requirements": [
+        [
+          "Scala"
+        ],
+        [
+          "Django"
+        ],
+        [
+          "SQL"
+        ],
+        [
+          "Python"
+        ]
+      ],
+      "relevance": [
+        1,
+        0,
+        3,
+        2
+      ]
+    },
+    {
+      "candidate": {
+        "skills": [
+          "Kubernetes",
+          "Docker",
+          "Linux"
+        ],
+        "projects": [
+          {
+            "name": "实践",
+            "description": "使用 Kubernetes 和 Docker",
+            "technologies": [
+              "Kubernetes",
+              "Docker"
+            ]
+          }
+        ],
+        "experiences": [
+          {
+            "description": "使用 Kubernetes",
+            "technologies": [
+              "Kubernetes"
+            ]
+          }
+        ]
+      },
+      "requirements": [
+        [
+          "Linux"
+        ],
+        [
+          "Spark"
+        ],
+        [
+          "Kubernetes"
+        ],
+        [
+          "Docker"
+        ]
+      ],
+      "relevance": [
+        1,
+        0,
+        3,
+        2
+      ]
+    }
+  ]
+}

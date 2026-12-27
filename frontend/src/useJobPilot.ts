@@ -1,6 +1,7 @@
 import { computed, ref, onUnmounted } from 'vue'
 import { apiBaseUrl, requestAnalysis } from './api'
 import { libraryRequest } from './library'
+import { markdown } from './markdown'
 import type { Preparation, SavedRun } from './library'
 import type { AnalysisSnapshot, JobRow } from './api'
 import type { FinalReport as Report, JobProfile, MatchResult, JobPoint, SkillGap } from './types'
@@ -12,6 +13,7 @@ const MAX_JOBS = 20
 const jobs = ref<JobRow[]>([{ text: '', source: '' }])
 const needAdvice = ref(true)
 const loading = ref(false)
+const progressText = ref('')
 const error = ref('')
 const report = ref<Report | null>(null)
 const activeIndex = ref<number | null>(null)
@@ -19,7 +21,7 @@ const deepDives = ref<Record<number, Report>>({})
 const detailLoading = ref<number | null>(null)
 const detailError = ref('')
 const savedRun = ref<SavedRun | null>(null)
-const conditions = computed(() => savedRun.value?.conditions || {})
+const conditions = computed(() => savedRun.value?.conditions || (report.value as (Report & { conditions?: SavedRun['conditions'] }) | null)?.conditions || {})
 const prepByJob = ref<Record<number, Preparation>>({})
 const prepLoading = ref<number | null>(null)
 const prepError = ref('')
@@ -95,14 +97,17 @@ async function loadDetail(index: number) {
   try {
     let result: Report
     if (savedRun.value) {
-      result = await libraryRequest<Report>(`/runs/${savedRun.value.id}/detail/${index}`, 'POST', undefined, signal)
+      result = await libraryRequest<Report>(`/runs/${savedRun.value.id}/detail/${index}?retry_empty=true`, 'POST', undefined, signal)
     } else {
       const snapshot = submitted.value
       if (!snapshot) return
-      result = await requestAnalysis({ ...snapshot, rows: [snapshot.rows[index]], advice: true }, signal)
+      const token = (report.value as (Report & { detail_token?: string }) | null)?.detail_token
+      if (token) result = await libraryRequest<Report>(`/runs/instant/${token}/detail/${index}`, 'POST', undefined, signal)
+      else result = await requestAnalysis({ ...snapshot, rows: [snapshot.rows[index]], advice: true }, signal)
     }
     if (run !== generation || signal.aborted) return
     deepDives.value = { ...deepDives.value, [index]: result }
+    if (!result.resume_suggestions.length) detailError.value = '暂无通过原文校验的改写，可稍后重试。'
   } catch (cause) {
     if (run === generation && !isAbort(cause)) detailError.value = cause instanceof Error ? cause.message : String(cause)
   } finally {
@@ -137,19 +142,20 @@ function loadExample() {
  jobs.value = [ { text: 'Title: Python Backend Intern\nRequired skills: Python, FastAPI\nPreferred skills: Docker\nResponsibilities: Build Python APIs.\nBenefits: Mentoring and flexible hours.', source: '' },
  { text: 'Title: Agent Intern\nRequired skills: Python, LangGraph\nPreferred skills: RAG\nResponsibilities: Build agent workflows.', source: '' } ]
 }
-async function analyze(resumeId: string | undefined) {
+async function analyze(resumeId: string | undefined, preferences?: Record<string, unknown>) {
  if (loading.value) return
  error.value = ''
  const rows = jobs.value.filter(row => row.text.trim()).map(row => ({ text: row.text.trim(), source: row.source.trim() }))
  if (!resumeId) { error.value = '请先保存当前简历。'; return }
- const snapshot: AnalysisSnapshot = { resumeId, rows, advice: needAdvice.value }
+ const snapshot: AnalysisSnapshot = { resumeId, rows, advice: needAdvice.value, preferences }
  if (!rows.length) { error.value = '请至少填写一个岗位 JD。'; return }
  if (rows.some(row => { if (!row.source) return false; try { return !['http:', 'https:'].includes(new URL(row.source).protocol) } catch { return true } })) { error.value = '来源链接需为有效的 http:// 或 https:// 地址。'; return }
  const run = ++generation
  controller?.abort(); abortSecondary(); controller = new AbortController()
  loading.value = true; elapsed.value = 0; stopTimer(); timer = setInterval(() => elapsed.value++, 1000)
  try {
-   const result = await requestAnalysis(snapshot, controller.signal)
+   progressText.value = ''
+   const result = await requestAnalysis(snapshot, controller.signal, text => { if (run === generation) progressText.value = text })
    if (run !== generation) return
    submitted.value = snapshot; report.value = result; deepDives.value = {}; activeIndex.value = null
    detailLoading.value = null; detailError.value = ''
@@ -173,11 +179,13 @@ async function prepare() {
 }
 function downloadReport(format: 'json' | 'md') {
  if (!report.value) return
- const bundle = { report: report.value, detail_reports: deepDives.value, conditions: conditions.value }
+ const snapshot = { ...report.value } as Report & { detail_token?: string }
+ delete snapshot.detail_token
+ const bundle = { report: snapshot, detail_reports: deepDives.value, conditions: conditions.value }
  const json = JSON.stringify(bundle, null, 2)
- const content = format === 'json' ? json : `# JobPilot 岗位分析报告\n\n请求编号：${report.value.request_id}\n\n状态：${statusLabel.value}\n\n${deliveryList.value.map(c => `- ${jobTitle(c)}：${scoreText(c)} 分`).join('\n')}\n\n匹配分是规则指标，不是录用概率。以下保留完整报告和证据。\n\n\`\`\`json\n${json}\n\`\`\`\n`
+ const content = format === 'json' ? json : markdown(snapshot, deepDives.value, conditions.value, statusLabel.value)
  const url = URL.createObjectURL(new Blob([content], { type: format === 'json' ? 'application/json;charset=utf-8' : 'text/markdown;charset=utf-8' }))
  const link = document.createElement('a'); link.href = url; link.download = `jobpilot-${report.value.request_id}.${format}`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-return { MAX_JOBS, apiBaseUrl, jobs, needAdvice, loading, error, report, activeIndex, statusLabel, cards, deliveryList, activeCard, activeDetail, elapsed, addJob, removeJob, jobTitle, jobCompany, scoreText, scoreNote, openDetail, closeDetail, analyze, loadExample, clearInput, downloadReport, showSavedReport, removeSavedReport, submitted, savedRun, conditions, retrySavedJob, retrying, retryError, prepare, prepByJob, prepLoading, prepError, loadDetail, detailLoading, detailError }
+return { progressText, MAX_JOBS, apiBaseUrl, jobs, needAdvice, loading, error, report, activeIndex, statusLabel, cards, deliveryList, activeCard, activeDetail, elapsed, addJob, removeJob, jobTitle, jobCompany, scoreText, scoreNote, openDetail, closeDetail, analyze, loadExample, clearInput, downloadReport, showSavedReport, removeSavedReport, submitted, savedRun, conditions, retrySavedJob, retrying, retryError, prepare, prepByJob, prepLoading, prepError, loadDetail, detailLoading, detailError }
 }

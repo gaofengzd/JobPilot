@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from time import perf_counter
@@ -92,31 +93,49 @@ class LLMClient:
             if self.settings.llm_structured_method == "function_calling":
                 # GLM accepts auto tool choice, but rejects OpenAI's object form
                 # that forces one named function.
-                raw = self.model.bind_tools([schema], tool_choice="auto").invoke(messages)
-                calls = getattr(raw, "tool_calls", None) or []
-                matching = [call for call in calls if call.get("name") == schema.__name__]
-                if len(matching) != 1:
-                    issue = (
-                        "invalid_tool_arguments"
-                        if not matching and getattr(raw, "invalid_tool_calls", None)
-                        else "schema_tool_call_count"
+                bound = self.model.bind_tools([schema], tool_choice="auto")
+                try:
+                    raw = bound.invoke(messages)
+                    result = self._parse_tool_result(schema, raw)
+                except (StructuredOutputError, ValidationError, ValueError, TypeError):
+                    # One bounded repair before degrading. A repair only retries the
+                    # model; provider/transport failures propagate as ModelCallError.
+                    log_event(
+                        self.logger,
+                        "llm.function_calling_repair",
+                        **event,
+                        status="running",
                     )
-                    raise StructuredOutputError(
-                        "Model response must contain exactly one schema tool call."
+                    raw = bound.invoke(
+                        [
+                            *messages,
+                            HumanMessage(
+                                content=(
+                                    "The previous tool call was invalid. Call the schema "
+                                    "tool once more using only facts present in the "
+                                    "supplied text."
+                                )
+                            ),
+                        ]
                     )
-                result = schema.model_validate(matching[0].get("args"))
+                    try:
+                        result = self._parse_tool_result(schema, raw)
+                    except (StructuredOutputError, ValidationError, ValueError, TypeError):
+                        log_event(
+                            self.logger,
+                            "llm.fallback_json_object",
+                            **event,
+                            status="running",
+                        )
+                        raw, result = self._structured_json_object(schema, messages)
             else:
-                response = self.model.with_structured_output(
-                    schema, method="json_schema", include_raw=True
-                ).invoke(messages)
-                if not isinstance(response, dict) or response.get("parsing_error"):
-                    raise StructuredOutputError("Model response failed schema validation.")
-                parsed = response.get("parsed")
-                if parsed is None:
-                    raise StructuredOutputError("Model response failed schema validation.")
-                result = schema.model_validate(parsed)
-                raw = response.get("raw")
+                raw, result = self._structured_json_object(schema, messages)
         except (StructuredOutputError, ValidationError, ValueError, TypeError) as exc:
+            if isinstance(exc, StructuredOutputError) and str(exc) in {
+                "invalid_tool_arguments",
+                "schema_tool_call_count",
+            }:
+                issue = str(exc)
             log_event(
                 self.logger,
                 "llm.invalid_output",
@@ -163,6 +182,45 @@ class LLMClient:
             ),
         )
         return result
+
+    @staticmethod
+    def _parse_tool_result(schema: type[ModelT], response: object) -> ModelT:
+        """Validate the single schema tool call in a provider response."""
+        calls = getattr(response, "tool_calls", None) or []
+        matching = [call for call in calls if call.get("name") == schema.__name__]
+        if len(matching) != 1:
+            if not matching and getattr(response, "invalid_tool_calls", None):
+                raise StructuredOutputError("invalid_tool_arguments")
+            raise StructuredOutputError("schema_tool_call_count")
+        return schema.model_validate(matching[0].get("args"))
+
+    def _structured_json_object(
+        self, schema: type[ModelT], messages: list
+    ) -> tuple[object, ModelT]:
+        """Degraded path: JSON-object mode with the schema spelled out in-prompt.
+
+        GLM does not implement OpenAI's ``json_schema`` response_format; it returns
+        markdown-fenced JSON that the JSON-schema parser rejects. JSON-object mode
+        (``response_format={"type": "json_object"}``) is the supported equivalent,
+        but the model must be told the exact field names in the prompt, otherwise it
+        invents its own.
+        """
+        schema_text = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+        raw = self.model.bind(response_format={"type": "json_object"}).invoke(
+            [
+                *messages,
+                SystemMessage(
+                    content=(
+                        "Respond with exactly one JSON object that conforms to this "
+                        "JSON Schema. Use only the exact field names and types below. "
+                        "Do not wrap the JSON in markdown code fences or add commentary.\n"
+                        "JSON Schema:\n" + schema_text
+                    )
+                ),
+            ]
+        )
+        parsed = _extract_json_object(getattr(raw, "content", "") or "")
+        return raw, schema.model_validate(parsed)
 
     def call_tool(
         self,
@@ -294,3 +352,19 @@ def _merge_usage(*responses: object) -> dict[str, int]:
                 totals[field] += int(usage[field])
                 found = True
     return totals if found else {}
+
+
+def _extract_json_object(text: str) -> object:
+    """Parse one JSON object from model text, tolerating markdown code fences."""
+    stripped = (text or "").strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", stripped, re.DOTALL)
+    if fenced:
+        stripped = fenced.group(1).strip()
+    try:
+        return json.loads(stripped)
+    except json.JSONDecodeError:
+        start = stripped.find("{")
+        end = stripped.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(stripped[start : end + 1])
+        raise

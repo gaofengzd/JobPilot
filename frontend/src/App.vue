@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, nextTick, watch } from "vue"
 import { useJobPilot } from "./useJobPilot"
 import ReportSummary from "./components/ReportSummary.vue"
+import ScoreBreakdown from './components/ScoreBreakdown.vue'
 import LibraryPanel from "./components/LibraryPanel.vue"
 import JobImporter from "./components/JobImporter.vue"
 import { conditionLabels } from "./library"
@@ -9,7 +10,13 @@ import type { JobDraft, SavedResume, SavedRun } from "./library"
 import PreparationPanel from './components/PreparationPanel.vue'
 import InterviewPanel from './components/InterviewPanel.vue'
 import SkillGapPanel from './components/SkillGapPanel.vue'
-const { MAX_JOBS, apiBaseUrl, jobs, needAdvice, loading, error, report, activeIndex, statusLabel, cards, deliveryList, activeCard, activeDetail, elapsed, addJob, removeJob, jobTitle, jobCompany, scoreText, scoreNote, openDetail, closeDetail, analyze, loadExample, clearInput, downloadReport, showSavedReport, removeSavedReport, submitted, savedRun, conditions, retrySavedJob, retrying, retryError, prepare, prepByJob, prepLoading, prepError, loadDetail, detailLoading, detailError } = useJobPilot()
+import PersonalMaterials from './components/PersonalMaterials.vue'
+import VariantEditor from './components/VariantEditor.vue'
+import ApplicationKit from './components/ApplicationKit.vue'
+import CompanyNotes from './components/CompanyNotes.vue'
+import InterviewPractice from './components/InterviewPractice.vue'
+import { useImportDraft } from './importDraft'
+const { progressText, MAX_JOBS, apiBaseUrl, jobs, needAdvice, loading, error, report, activeIndex, statusLabel, cards, deliveryList, activeCard, activeDetail, elapsed, addJob, removeJob, jobTitle, jobCompany, scoreText, scoreNote, openDetail, closeDetail, analyze, loadExample, clearInput, downloadReport, showSavedReport, removeSavedReport, submitted, savedRun, conditions, retrySavedJob, retrying, retryError, prepare, prepByJob, prepLoading, prepError, loadDetail, detailLoading, detailError } = useJobPilot()
 const view = ref<'analyze' | 'jobs' | 'history' | 'applications'>('jobs')
 const activeResume = ref<SavedResume | null>(null)
 const historyVersion = ref(0)
@@ -24,6 +31,23 @@ const filteredCards = computed(() => cards.value.filter(card => {
   return true
 }))
 const eligibleDelivery = computed(() => deliveryList.value.filter(card => filteredCards.value.some(item => item.index === card.index)))
+const listing = ref<HTMLElement>()
+const detail = ref<HTMLElement>()
+let trigger: HTMLElement | null = null
+watch(report, () => { conditionFilter.value = 'all' })
+async function inspect(index: number, event: Event) {
+  trigger = event.currentTarget as HTMLElement
+  openDetail(index)
+  await nextTick()
+  detail.value?.focus()
+  detail.value?.scrollIntoView({ block: 'start' })
+}
+async function backToJobs() {
+  closeDetail()
+  await nextTick()
+  if (trigger?.isConnected) trigger.focus()
+  else listing.value?.focus()
+}
 function openSaved(run: SavedRun) {
   conditionFilter.value = 'all'
   showSavedReport(run)
@@ -47,10 +71,36 @@ function acceptImportedJob(draft: JobDraft) {
   else return false
   return true
 }
+const { pending: pendingImport, accept: acceptImport, dismiss: dismissImport } = useImportDraft()
+const importNotice = ref('')
+function confirmImport() {
+  const draft = acceptImport()
+  if (!draft) return
+  if (!acceptImportedJob(draft)) {
+    importNotice.value = '岗位数量已达上限，删除一项后再带入。'
+    return
+  }
+  importNotice.value = ''
+  view.value = 'analyze'
+}
 </script>
 
 <template>
   <main class="shell">
+    <div v-if="pendingImport" class="import-draft-banner" role="alert">
+      <div>
+        <strong>收到岗位草稿</strong>
+        <span v-if="pendingImport.draft.title">：{{ pendingImport.draft.title }}</span>
+        <span v-if="pendingImport.draft.company"> · {{ pendingImport.draft.company }}</span>
+        <span v-if="pendingImport.draft.city"> · {{ pendingImport.draft.city }}</span>
+        <p class="muted">来自浏览器扩展。确认后填入下方编辑器，可核对后分析或保存。</p>
+      </div>
+      <div class="import-draft-actions">
+        <button class="primary" type="button" @click="confirmImport">带入编辑器</button>
+        <button class="ghost" type="button" @click="dismissImport">忽略</button>
+      </div>
+    </div>
+    <p v-if="importNotice" class="error" role="status">{{ importNotice }}</p>
     <header class="hero">
       <div>
         <p class="eyebrow">JOBPILOT / V1.1</p>
@@ -74,8 +124,8 @@ function acceptImportedJob(draft: JobDraft) {
       @analyze-view="view = 'analyze'"
       @removed="removeSavedReport"
     >
-      <template #instant-editor="{ saveJob, libraryBusy }">
-        <form class="instant-editor" aria-labelledby="instant-editor-title" novalidate @submit.prevent="analyze(activeResume?.id)">
+      <template #instant-editor="{ saveJob, libraryBusy, preferences }">
+        <form class="instant-editor" aria-labelledby="instant-editor-title" novalidate @submit.prevent="analyze(activeResume?.id, preferences)">
           <header class="instant-editor-header">
             <div>
               <h3 id="instant-editor-title">分析新岗位</h3>
@@ -114,7 +164,7 @@ function acceptImportedJob(draft: JobDraft) {
               <button class="primary" type="submit" :disabled="loading || !activeResume">{{ loading ? '分析中…' : '开始分析' }}</button>
             </div>
           </footer>
-          <p v-if="loading" class="instant-feedback muted" role="status">分析中，已等待 {{ elapsed }} 秒。多岗位和首次模型加载可能需要数分钟。</p>
+          <p v-if="loading" class="instant-feedback muted" role="status">{{ progressText || '分析中' }}，已等待 {{ elapsed }} 秒。多岗位和首次模型加载可能需要数分钟。</p>
           <p v-if="error" class="instant-feedback error" role="alert">{{ error }}</p>
         </form>
       </template>
@@ -123,7 +173,7 @@ function acceptImportedJob(draft: JobDraft) {
     <section class="workspace">
       <template v-if="(view === 'analyze' && submitted) || (view === 'history' && savedRun)">
       <ReportSummary v-if="report" :report="report" />
-      <section v-if="report" class="panel report-panel">
+      <section v-if="report" ref="listing" tabindex="-1" class="panel report-panel">
         <div class="section-heading">
           <span>03</span>
           <h2>岗位清单</h2>
@@ -162,6 +212,7 @@ function acceptImportedJob(draft: JobDraft) {
                 <small>匹配分</small>
               </div>
             </header>
+            <p v-if="card.match?.information_level" class="muted">信息{{ card.match.information_level }} · {{ Object.keys(card.match.score_components || {}).length }} 个可评分维度</p>
             <p v-if="scoreNote(card)" class="muted card-empty">{{ scoreNote(card) }}</p>
             <ul v-if="conditions[card.index]?.length" class="compact-list">
               <li v-for="check in conditions[card.index]" :key="check.key">
@@ -186,7 +237,7 @@ function acceptImportedJob(draft: JobDraft) {
                 </li>
               </ul>
               <p v-if="!card.pros.length && !card.cons.length" class="muted card-empty">
-                JD 中未提取到可评估的优缺点。
+                {{ savedRun && !report.pros_cons.length ? '快速分析未包含岗位优缺点' : '暂无可核验的岗位优缺点' }}
               </p>
               <p class="muted card-gaps">能力差距 {{ card.gaps.length }} 项</p>
               <div class="job-card-foot">
@@ -197,7 +248,7 @@ function acceptImportedJob(draft: JobDraft) {
                   target="_blank"
                   rel="noreferrer noopener"
                 >查看招聘原页</a>
-                <button class="ghost" type="button" @click="openDetail(card.index)">查看详情</button>
+                <button class="ghost" type="button" @click="inspect(card.index, $event)">查看详情</button>
               </div>
             </template>
           </article>
@@ -215,6 +266,9 @@ function acceptImportedJob(draft: JobDraft) {
             <div class="delivery-main">
               <b>{{ jobTitle(card) }}</b>
               <span class="muted">{{ jobCompany(card) }}</span>
+              <span v-if="conditions[card.index]?.some(c => c.status === 'conflict')" class="condition-flag">存在条件冲突</span>
+              <span v-else-if="conditions[card.index]?.some(c => c.status === 'unknown')" class="muted">条件待核实</span>
+              <span v-if="card.match?.information_level === '有限'" class="muted">评分信息有限</span>
             </div>
             <strong class="delivery-score">{{ scoreText(card) }}</strong>
             <a
@@ -225,19 +279,20 @@ function acceptImportedJob(draft: JobDraft) {
               rel="noreferrer noopener"
             >原页</a>
             <span v-else class="muted">无来源链接</span>
-            <button class="link-button" type="button" @click="openDetail(card.index)">详情</button>
+            <button class="link-button" type="button" @click="inspect(card.index, $event)">详情</button>
           </li>
         </ol>
         <p class="muted delivery-note">本工具只生成投递清单，不会自动投递，请自行决定并前往原页投递。</p>
       </section>
 
-      <section v-if="activeCard" class="panel report-panel detail-panel">
+      <section v-if="activeCard" ref="detail" tabindex="-1" class="panel report-panel detail-panel">
         <div class="section-heading">
           <span>05</span>
           <h2>岗位详情 · {{ jobTitle(activeCard) }}</h2>
-          <button class="link-button" type="button" @click="closeDetail">返回清单</button>
+          <button class="link-button" type="button" @click="backToJobs">返回清单</button>
         </div>
 
+        <ScoreBreakdown v-if="activeCard.match" :match="activeCard.match" />
         <div v-if="conditions[activeCard.index]?.length" class="result-block">
           <h3>岗位条件与依据</h3>
           <ul><li v-for="check in conditions[activeCard.index]" :key="check.key">
@@ -277,12 +332,14 @@ function acceptImportedJob(draft: JobDraft) {
 
         <details v-if="activeCard.match" class="result-block">
           <summary>评分依据与维度</summary>
+          <p v-if="activeCard.match.information_level">评分版本 {{ activeCard.match.score_version }} · 信息{{ activeCard.match.information_level }}，仅反映可用证据范围。</p>
+          <p v-for="(level, name) in activeCard.match.skill_levels" :key="name">{{ name }} · {{ level }}</p>
           <p>必需覆盖率：{{ activeCard.match.matched_required_skills.length + activeCard.match.missing_required_skills.length ? (activeCard.match.required_skill_coverage * 100).toFixed(0) + '%' : '不适用' }}</p>
           <p>加分覆盖率：{{ activeCard.match.matched_preferred_skills.length + activeCard.match.missing_preferred_skills.length ? (activeCard.match.preferred_skill_coverage * 100).toFixed(0) + '%' : '不适用' }}</p>
           <p>项目相关性：{{ activeCard.match.project_similarity_available ? (activeCard.match.project_similarity * 100).toFixed(1) + '%' : '不适用' }}</p>
           <ul><li v-for="item in activeCard.match.evidence" :key="item">{{ item }}</li></ul>
         </details>
-        <div class="split">
+        <div v-if="!savedRun || report?.pros_cons.length" class="split">
           <div class="result-block">
             <h3>优点</h3>
             <ul v-if="activeCard.pros.length" class="point-list detail-points pros">
@@ -316,6 +373,7 @@ function acceptImportedJob(draft: JobDraft) {
           :gaps="activeCard.gaps"
         />
 
+        <PersonalMaterials v-if="activeCard.gaps.length" :key="report?.request_id + '-' + activeCard.index" :gaps="activeCard.gaps" />
         <div v-if="activeDetail?.resume_suggestions?.length" class="result-block">
           <h3>简历建议</h3>
           <ul class="item-list suggestion-list">
@@ -330,7 +388,7 @@ function acceptImportedJob(draft: JobDraft) {
               </div>
               <p class="item-source"><strong>修改理由：</strong>{{ item.reason }}</p>
               <div v-if="item.questions_to_confirm?.length" class="suggestion-actions">
-                <small class="muted">补充核实 / 技能补强建议</small>
+                <small class="muted">待核实的经历细节</small>
                 <ul class="sub-list">
                   <li v-for="(question, questionIndex) in item.questions_to_confirm" :key="questionIndex">
                     {{ question }}
@@ -357,6 +415,10 @@ function acceptImportedJob(draft: JobDraft) {
       </section>
 
       <InterviewPanel v-if="savedRun && activeCard && view === 'history'" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" />
+      <CompanyNotes v-if="savedRun && activeCard && view === 'history'" :key="savedRun.jobs[activeCard.index].id" :job-id="savedRun.jobs[activeCard.index].id" />
+      <InterviewPractice v-if="savedRun && activeCard && view === 'history'" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" />
+      <VariantEditor v-if="savedRun && activeCard" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" />
+      <ApplicationKit v-if="savedRun && activeCard" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" :job-id="savedRun.jobs[activeCard.index].id" />
       </template>
 
       <section v-if="!report && view === 'analyze'" class="panel report-panel empty-state">
@@ -367,6 +429,8 @@ function acceptImportedJob(draft: JobDraft) {
 </template>
 
 <style scoped>
+.condition-flag { color: #914609; font-weight: 600; }
+.detail-panel { scroll-margin-top: 14px; }
 .instant-editor {
   min-width: 0;
   border: 1px solid #dfe9e5;
@@ -505,6 +569,22 @@ function acceptImportedJob(draft: JobDraft) {
 .suggestion-before { background: #f6f8fa; color: #4a5a6e; }
 .suggestion-after { background: #eef8f4; border-left: 3px solid #2e8b6e; color: #18212f; }
 .suggestion-actions { display: grid; gap: 4px; padding-top: 2px; }
+
+.import-draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #b7d9cf;
+  border-left: 4px solid #117a65;
+  border-radius: 8px;
+  background: #eef8f4;
+}
+.import-draft-banner .muted { margin: 4px 0 0; font-size: 12px; }
+.import-draft-actions { display: flex; gap: 8px; }
 
 @media (max-width: 540px) {
   .instant-editor-header { padding-bottom: 16px; margin-bottom: 16px; }

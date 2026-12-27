@@ -18,3 +18,13 @@ Day 9 基础口径固定为 33 条：3 个简历、10 个 JD、10 个匹配、5 
 硬条件回归数据见 `hard_condition_cases.json`。通过 `uv run pytest tests/test_workbench.py -k hard_condition_eval` 验证状态及 JD 原文定位，无模型调用。
 
 学历与技能证据补充回归见 `education_cases.json` 和 `matching_quality_cases.json`。通过 `uv run pytest tests/test_education.py tests/test_matching_engine.py` 验证。该回归覆盖学历与在读条件、两侧证据、项目和经历中的技能源，以及明确基础知识与实践要求的区分。数据使用合成样本，仍独立于 Day 9 基础口径。
+
+## 工作台评测
+
+`uv run --locked python -m eval.workbench_eval` 检查 10 条既有匹配案例和 1 条质量补充案例，按匹配集合比较 precision、recall 和覆盖率误差。另用 `ranking_cases.json` 的 4 组合成排序规则对比 1.1 与 1.3。同一组四个岗位依次为提及、无证据、经历、项目，标签为 1、0、3、2。NDCG@3 对同分取平均增益，Spearman 使用平均秩，常量分数组不计入相关系数。这里仅验证规则是否按设计工作，不能证明求职成功率或真实偏好提升。
+
+复用同一格式可增加独立人工排序集。由标注者先读脱敏简历与岗位再各自打 0 至 3 分，分歧复核后记录标注来源，冻结样本再对比。当前没有独立人工排序数据。
+
+`--live --output log/workbench-live.json` 使用独立临时 SQLite 和合成样本。单次首轮与复用耗时包含服务初始化差异，不能作为稳定提速倍数。可传 `--prices 输入单价 输出单价`（人民币/百万 token）。统计仅含有用量记录的成功调用，缺单价或缺用量时不估价。失败请求以命令退出码和各场景 ok 为准。
+
+`workbench_regressions.json` 是问题索引，自动化断言位于同名关联测试中。

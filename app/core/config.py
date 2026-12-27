@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     log_capture_content: bool = False
     max_jobs: int = Field(default=20, ge=1, le=MAX_JOBS_PER_REQUEST)
+    job_workers: int = Field(default=3, ge=1, le=4)
     max_repair_attempts: int = Field(default=2, ge=0, le=2)
     # A structured-output call that also has to copy long Chinese source text
     # verbatim regularly outlasts a one minute budget on a hosted reasoning

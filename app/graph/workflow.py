@@ -15,15 +15,17 @@ from app.agents.reflection import Reflection
 from app.agents.resume_optimizer import ResumeOptimizer
 from app.agents.resume_parser import ResumeParser
 from app.business.batch_analyzer import BatchAnalyzer
-from app.business.matching_engine import MatchingEngine
+from app.business.matching_engine import EvidenceMatchingEngine
 from app.core.config import Settings
 from app.core.logging import log_event, request_id_context
+from app.core.progress import progress
 from app.graph.edges import route_learning, route_reflection
 from app.graph.nodes import WorkflowDependencies, WorkflowNodes
 from app.graph.state import JobPilotState
 from app.rag.retriever import KnowledgeRetriever
 from app.services.embedding import BGEEmbeddingClient
 from app.services.llm import LLMClient
+from app.services.memo import CachedJob, CachedResume
 from app.tools.retrieval_tool import LLMKnowledgeTool, RetrieveKnowledgeTool
 
 logger = logging.getLogger("jobpilot")
@@ -42,6 +44,7 @@ def _logged_node(name: str, node):
         )
         token = request_id_context.set(request_id)
         try:
+            progress(name)
             result = node(state)
         except Exception as exc:
             log_event(
@@ -156,16 +159,17 @@ def build_dependencies(settings: Settings, *, llm, embedding) -> WorkflowDepende
         return LLMKnowledgeTool(llm, RetrieveKnowledgeTool(create_retriever()))
 
     return WorkflowDependencies(
-        resume_parser=ResumeParser(llm),
-        jd_analyzer=JDAnalyzer(llm),
+        resume_parser=CachedResume(ResumeParser(llm)),
+        jd_analyzer=CachedJob(JDAnalyzer(llm)),
         pros_cons_extractor=ProsConsExtractor(llm),
-        matching_engine=MatchingEngine(embedding),
+        matching_engine=EvidenceMatchingEngine(embedding),
         gap_analyzer=GapAnalyzer(),
         batch_analyzer=BatchAnalyzer(),
         learning_planner=LearningPlanner(),
         resume_optimizer=ResumeOptimizer(llm),
         knowledge_tool_factory=create_knowledge_tool,
         reflection=Reflection(),
+        job_workers=settings.job_workers,
         max_repair_attempts=settings.max_repair_attempts,
     )
 

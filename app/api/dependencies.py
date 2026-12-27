@@ -12,6 +12,7 @@ from app.business.batch_analyzer import BatchAnalyzer
 from app.core.config import Settings, load_settings
 from app.core.logging import log_event
 from app.graph.workflow import build_dependencies, build_workflow
+from app.rag.personal import LocalReranker
 from app.services.embedding import BGEEmbeddingClient
 from app.services.llm import LLMClient
 
@@ -28,6 +29,8 @@ class ApiServices:
     batch_analyzer: BatchAnalyzer
     workflow: object
     skill_explainer: SkillExplainer | None = None
+    reranker: LocalReranker | None = None
+    llm: LLMClient | None = None
 
 
 def build_default_services(settings: Settings | None = None) -> ApiServices:
@@ -61,6 +64,8 @@ def build_default_services(settings: Settings | None = None) -> ApiServices:
         batch_analyzer=dependencies.batch_analyzer,
         workflow=build_workflow(dependencies),
         skill_explainer=SkillExplainer(llm),
+        reranker=LocalReranker(settings),
+        llm=llm,
     )
     log_event(
         logger,

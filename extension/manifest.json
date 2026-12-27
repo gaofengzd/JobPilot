@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "JobPilot 岗位采集",
+  "version": "0.1.0",
+  "description": "在岗位详情页点击扩展，核对标题、公司、城市与 JD 后带入 JobPilot 工作台。",
+  "permissions": ["activeTab", "scripting", "storage", "tabs"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "带入 JobPilot"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  }
+}

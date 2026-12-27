@@ -1,4 +1,5 @@
 import { apiBaseUrl } from './api'
+import { streamResult, type OnProgress } from './progress'
 import type { EvidenceRef, FinalReport, SkillGap } from './types'
 
 export const interestLabels = { pending: '待考虑', interested: '有意向', deferred: '暂缓', archived: '已归档' }
@@ -23,13 +24,14 @@ export class LibraryError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-export async function libraryRequest<T>(path: string, method = 'GET', data?: unknown, signal?: AbortSignal): Promise<T> {
+export async function libraryRequest<T>(path: string, method = 'GET', data?: unknown, signal?: AbortSignal, progress?: OnProgress): Promise<T> {
   const form = data instanceof FormData
   const response = await fetch(`${apiBaseUrl}/library${path}`, {
     method, signal,
     body: data === undefined ? undefined : form ? data : JSON.stringify(data),
-    headers: data === undefined || form ? undefined : { 'Content-Type': 'application/json' },
+    headers: data === undefined || form ? undefined : { Accept: progress ? 'text/event-stream' : 'application/json', 'Content-Type': 'application/json' },
   })
+  if (response.ok && progress && response.headers.get('content-type')?.includes('text/event-stream')) return streamResult<T>(response, progress)
   if (response.status === 204) return undefined as T
   if (!response.ok) throw await libraryError(response)
   try {

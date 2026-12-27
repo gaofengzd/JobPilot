@@ -13,10 +13,15 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.dependencies import ApiServices, build_default_services
 from app.api.routes.agent import router as agent_router
+from app.api.routes.dossier import router as dossier_router
 from app.api.routes.health import router as health_router
+from app.api.routes.interviews import router as interviews_router
 from app.api.routes.jobs import router as jobs_router
+from app.api.routes.kits import router as kits_router
 from app.api.routes.library import router as library_router
 from app.api.routes.resume import router as resume_router
+from app.api.routes.tracking import router as tracking_router
+from app.api.routes.variants import router as variants_router
 from app.core.config import PROJECT_ROOT
 from app.core.exceptions import (
     BatchAnalysisError,
@@ -33,6 +38,7 @@ from app.core.exceptions import (
 )
 from app.core.logging import configure_logging, log_event, request_id_context
 from app.services.library import LibraryStore
+from app.services.memo import Memo
 
 logger = configure_logging()
 
@@ -58,6 +64,7 @@ def create_app(
         expose_headers=["X-Request-ID"],
     )
     application.state.services = services
+    application.state.instant_reports = Memo("instant", 12)
     application.state.services_factory = services_factory
     from os import getenv
 
@@ -75,6 +82,11 @@ def create_app(
     application.include_router(agent_router)
     application.include_router(health_router)
     application.include_router(library_router)
+    application.include_router(dossier_router)
+    application.include_router(variants_router)
+    application.include_router(kits_router)
+    application.include_router(tracking_router)
+    application.include_router(interviews_router)
 
     @application.middleware("http")
     async def request_logging(request: Request, call_next):

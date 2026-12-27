@@ -2,8 +2,8 @@
 
 from app.agents.resume_optimizer import (
     MAX_SUGGESTIONS,
-    _all_candidate_text,
     _extract_numbers,
+    _unverified_terms,
 )
 from app.business.matching_engine import match_key
 from app.graph.state import JobPilotState
@@ -61,7 +61,6 @@ class Reflection:
             (item.source_id, item.quote, item.locator)
             for item in (candidate.evidence if candidate else [])
         }
-        allowed_numbers = _extract_numbers(_all_candidate_text(candidate)) if candidate else set()
         gap_skills = {match_key(gap.skill) for gap in state["skill_gaps"]}
         if len(state["resume_suggestions"]) > MAX_SUGGESTIONS:
             issues.append(
@@ -79,7 +78,13 @@ class Reflection:
                 issues.append(
                     f"resume_suggestions:{index}:suggestion presents a missing skill as experience"
                 )
-            if candidate and not _extract_numbers(suggestion.suggested_text) <= allowed_numbers:
+            if not any(e.quote == suggestion.original_text for e in suggestion.candidate_evidence):
+                issues.append(f"resume_suggestions:{index}:unbound quote")
+            if _unverified_terms(suggestion.original_text, suggestion.suggested_text):
+                issues.append(f"resume_suggestions:{index}:unverified technical term")
+            if not _extract_numbers(suggestion.suggested_text) <= _extract_numbers(
+                suggestion.original_text
+            ):
                 issues.append(
                     f"resume_suggestions:{index}:suggestion introduces unverified numbers"
                 )

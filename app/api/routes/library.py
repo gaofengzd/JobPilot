@@ -2,8 +2,9 @@
 
 import logging
 from threading import Lock
+from time import monotonic
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
@@ -11,13 +12,15 @@ from starlette.concurrency import run_in_threadpool
 from app.agents.learning_planner import EMPTY_RETRIEVAL_WARNING
 from app.api.dependencies import ApiServices, get_services
 from app.api.routes.agent import execute_workflow
-from app.business.education import compare_education
-from app.business.workbench import compare_conditions, prepare_application, prepare_interview
+from app.api.stream import respond
+from app.business.workbench import prepare_application, prepare_interview
 from app.core.logging import log_event
-from app.graph.state import create_detail_state, create_initial_state
+from app.graph.state import create_detail_state
+from app.rag.personal import search_materials
 from app.schemas.gap import SkillExplanationInput, SkillExplanationResult
 from app.schemas.library import (
     ImportRequest,
+    InstantReport,
     InstantRunInput,
     JobCardLabel,
     JobDraft,
@@ -31,6 +34,7 @@ from app.schemas.library import (
     SavedRun,
     SavedRunInput,
 )
+from app.schemas.material import MaterialDraft, MaterialQuery, MaterialResult, MaterialSummary
 from app.schemas.report import FinalReport
 from app.schemas.workbench import (
     ApplicationRecord,
@@ -39,6 +43,7 @@ from app.schemas.workbench import (
     Preferences,
     Preparation,
 )
+from app.services.analysis import compare_jobs as analyze_postings
 from app.services.job_import import (
     MAX_IMAGE_BYTES,
     MAX_IMAGES,
@@ -78,6 +83,31 @@ def missing():
     return HTTPException(404, "记录不存在或已删除")
 
 
+@router.get("/materials", response_model=list[MaterialSummary])
+def list_materials(store: Store):
+    return [MaterialSummary(id=m["id"], name=m["name"]) for m in store.materials()]
+
+
+@router.post("/materials", response_model=MaterialSummary, status_code=201)
+def save_material(payload: MaterialDraft, store: Store):
+    row = store.add_material(payload)
+    return MaterialSummary(id=row["id"], name=row["name"])
+
+
+@router.delete("/materials/{identity}", status_code=204)
+def delete_material(identity: UUID, store: Store):
+    if not store.delete_material(identity):
+        raise missing()
+    return Response(status_code=204)
+
+
+@router.post("/materials/search", response_model=MaterialResult)
+def search_personal(payload: MaterialQuery, store: Store, services: Services):
+    return search_materials(
+        store.materials(), payload, services.matching_engine.embedding, services.reranker
+    )
+
+
 @router.get("/jobs", response_model=list[LibraryJob])
 def list_jobs(store: Store):
     return store.jobs()
@@ -88,6 +118,7 @@ def add_job(draft: JobDraft, store: Store, replace_existing: bool = False):
     try:
         result = store.add_job(draft, replace_existing)
     except ExistingJob as exc:
+        log_event(logger, "import.revision_conflict", node="library.import", status="conflict")
         raise HTTPException(
             409, {"message": "该岗位已有旧版，确认后可保存新版。", "job_id": str(exc)}
         ) from None
@@ -269,29 +300,53 @@ def explain_skills(
     return services.skill_explainer.explain(payload.items, request_id=request.state.request_id)
 
 
-@router.post("/runs/instant", response_model=FinalReport)
+@router.post("/runs/instant", response_model=InstantReport)
 def instant_run(payload: InstantRunInput, request: Request, store: Store, services: Services):
     if len(payload.jobs) > services.settings.max_jobs:
         raise HTTPException(422, "超过配置的单次岗位数量上限")
     resume = store.resume(payload.resume_id)
     if resume is None:
         raise missing()
-    result = compare_jobs(
-        payload.jobs,
-        resume[1],
-        Preferences(),
-        request,
-        services,
-        need_advice=payload.need_advice,
-        quick_compare=False,
+
+    def analyze():
+        result = compare_jobs(
+            payload.jobs,
+            resume[1],
+            payload.preferences,
+            request,
+            services,
+            need_advice=payload.need_advice,
+            quick_compare=False,
+        )
+        log_event(
+            logger,
+            "library.run.instant",
+            request_id=request.state.request_id,
+            status=result.report.status,
+        )
+        token = uuid4()
+        request.app.state.instant_reports.put(token, (monotonic(), payload.jobs, result.report))
+        return InstantReport(
+            **result.report.model_dump(), conditions=result.conditions, detail_token=token
+        )
+
+    return respond(request, analyze, 200)
+
+
+@router.post("/runs/instant/{token}/detail/{index}", response_model=FinalReport)
+def instant_detail(token: UUID, index: int, request: Request, services: Services):
+    snapshot = request.app.state.instant_reports.get(token)
+    if not snapshot or monotonic() - snapshot[0] > 900:
+        raise HTTPException(410, "本次分析快照已失效，请重新分析。")
+    _, jobs, report = snapshot
+    if not any(item.job_index == index for item in report.match_results):
+        raise missing()
+    state = create_detail_state(
+        [j.text for j in jobs], [j.source for j in jobs], report, index, request.state.request_id
     )
-    log_event(
-        logger,
-        "library.run.instant",
-        request_id=request.state.request_id,
-        status=result.report.status,
-    )
-    return result.report
+    state["learning_enabled"] = False
+    log_event(logger, "library.instant.reuse", node="library", status="running", job_index=index)
+    return execute_workflow(state, services)
 
 
 @router.get("/runs/{identity}", response_model=SavedRun)
@@ -319,65 +374,42 @@ def create_run(payload: SavedRunInput, request: Request, store: Store, services:
         raise missing()
     name, document = resume
     jobs = [job for job in selected if job is not None]
-    comparison = compare_jobs(
-        jobs, document, payload.preferences, request, services, need_advice=payload.need_advice
-    )
-    result = store.add_run(payload.resume_id, name, jobs, comparison.report, comparison.conditions)
-    log_event(logger, "library.run.saved", node="library", status=result.report.status)
-    return result
+
+    def analyze():
+        comparison = compare_jobs(
+            jobs,
+            document,
+            payload.preferences,
+            request,
+            services,
+            need_advice=payload.need_advice,
+            quick_compare=payload.quick_compare,
+        )
+        result = store.add_run(
+            payload.resume_id, name, jobs, comparison.report, comparison.conditions
+        )
+        log_event(logger, "library.run.saved", node="library", status=result.report.status)
+        return result
+
+    return respond(request, analyze, 201)
 
 
 def compare_jobs(
-    jobs: list[JobDraft] | list[LibraryJob],
+    jobs,
     document: ResumeDocument,
     preferences: Preferences,
     request: Request,
     services: ApiServices,
-    *,
-    need_advice: bool,
-    quick_compare: bool = True,
+    **options,
 ) -> PreviewRun:
-    # Card labels are display metadata. Matching and condition checks share the stored JD.
-    jd_texts = [job.text for job in jobs]
-    state = create_initial_state(
-        raw_jobs=jd_texts,
-        job_sources=[job.source for job in jobs],
-        resume_document=document,
-        request_id=request.state.request_id,
-        need_advice=need_advice,
+    return analyze_postings(
+        jobs,
+        document,
+        preferences,
+        request.state.request_id,
+        lambda state: execute_workflow(state, services),
+        **options,
     )
-    state["learning_enabled"] = False
-    state["quick_compare"] = quick_compare and not need_advice
-    report = execute_workflow(state, services)
-    requirements = {
-        profile.job_index: profile.education_requirement for profile in report.job_profiles
-    }
-    conditions = {
-        index: compare_conditions(jd_text, preferences, index)
-        for index, jd_text in enumerate(jd_texts)
-    }
-    for index, jd_text in enumerate(jd_texts):
-        education = compare_education(
-            requirements.get(index), jd_text, report.candidate_profile, document, index
-        )
-        if education is not None:
-            conditions[index].append(education)
-            log_event(
-                logger,
-                "library.education.checked",
-                node="library",
-                job_index=index,
-                status=education.status,
-            )
-    if any(conditions.values()):
-        log_event(
-            logger,
-            "library.conditions.checked",
-            request_id=request.state.request_id,
-            node="library",
-            status="success",
-        )
-    return PreviewRun(report=report, conditions=conditions)
 
 
 @router.post("/runs/{identity}/retry/{index}", response_model=SavedRun, status_code=201)
@@ -431,11 +463,18 @@ def checked_run(store: LibraryStore, identity: UUID, index: int):
 
 
 @router.post("/runs/{identity}/detail/{index}", response_model=FinalReport)
-def generate_detail(identity: UUID, index: int, request: Request, store: Store, services: Services):
+def generate_detail(
+    identity: UUID,
+    index: int,
+    request: Request,
+    store: Store,
+    services: Services,
+    retry_empty: bool = False,
+):
     with _detail_lock(identity, index):
         run = checked_run(store, identity, index)
         cached = run.detail_reports.get(index)
-        if cached and not cached.errors:
+        if cached and not cached.errors and (cached.resume_suggestions or not retry_empty):
             if cached.learning_plan is None and not cached.retrieved_context:
                 return cached
             learning_warnings = (
@@ -463,7 +502,7 @@ def generate_detail(identity: UUID, index: int, request: Request, store: Store, 
         state["learning_enabled"] = False
         log_event(logger, "library.detail.reuse", node="library", status="running", job_index=index)
         result = execute_workflow(state, services)
-        store.save_detail(identity, index, result)
+        store.save_detail(identity, index, result, base=run.report)
         return result
 
 

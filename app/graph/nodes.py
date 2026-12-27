@@ -2,6 +2,8 @@
 
 import logging
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import dataclass, field
 from threading import RLock
 from typing import Protocol
@@ -13,6 +15,7 @@ from app.agents.resume_optimizer import ResumeOptimizer
 from app.business.batch_analyzer import BatchAnalyzer
 from app.core.exceptions import JobPilotError, MatchCalculationError
 from app.core.logging import log_event
+from app.core.progress import progress
 from app.graph.state import JobPilotState
 from app.schemas.candidate import CandidateProfile
 from app.schemas.gap import SkillGap
@@ -80,6 +83,7 @@ class WorkflowDependencies:
     knowledge_tool_factory: Callable[[], KnowledgeToolLike] | None = None
     reflection: Reflection | None = None
     max_repair_attempts: int = 2
+    job_workers: int = 1
     _initialization_lock: object = field(default_factory=RLock, repr=False)
 
     def get_retriever(self) -> GapRetrieverLike:
@@ -151,66 +155,65 @@ class WorkflowNodes:
             )
         return {"candidate_profile": profile}
 
-    def analyze_jobs(self, state: JobPilotState) -> dict[str, object]:
-        profiles: list[JobProfile] = []
-        errors: dict[int, str] = {}
-        sources = state["job_sources"]
-        for index, text in enumerate(state["raw_jobs"]):
+    def _extract(self, state, analyzer, stage, skipped):
+        indices = [i for i in range(len(state["raw_jobs"])) if i not in skipped]
+
+        def run(index):
             try:
-                profile = self.dependencies.jd_analyzer.analyze(
-                    text,
+                item = analyzer.analyze(
+                    state["raw_jobs"][index],
                     job_index=index,
                     source_id=f"job:{index}",
                     request_id=state["request_id"],
                 )
+                progress(stage, index=index, status="success")
+                return index, item, None
             except JobPilotError as exc:
-                errors[index] = str(exc)
                 log_event(
                     logger,
-                    "workflow.jd.failed",
+                    "workflow.jd.failed"
+                    if stage == "analyze_jobs"
+                    else "workflow.pros_cons.failed",
                     level=logging.WARNING,
                     request_id=state["request_id"],
-                    node="analyze_jobs",
+                    node=stage,
                     status="failed",
                     job_index=index,
                     error_type=type(exc).__name__,
                 )
-                continue
-            # The posting link is user provenance: it is attached here instead of
-            # being asked of the extractor, so it can never be hallucinated. The
-            # guard keeps a hand-built state from turning a short list into an
-            # IndexError that aborts the whole batch.
-            source = sources[index] if index < len(sources) else None
-            profiles.append(profile.model_copy(update={"source_url": source}))
-        return {"job_profiles": profiles, "job_errors": errors}
+                progress(stage, index=index, status="failed")
+                return index, None, str(exc)
+
+        workers = min(len(indices), self.dependencies.job_workers)
+        if workers <= 1:
+            outcomes = [run(i) for i in indices]
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                tasks = [pool.submit(copy_context().run, run, i) for i in indices]
+                outcomes = [task.result() for task in tasks]
+        return (
+            [item for _, item, _ in outcomes if item is not None],
+            {i: error for i, _, error in outcomes if error is not None},
+        )
+
+    def analyze_jobs(self, state: JobPilotState) -> dict[str, object]:
+        profiles, errors = self._extract(
+            state, self.dependencies.jd_analyzer, "analyze_jobs", set()
+        )
+        sources = state["job_sources"]
+        jobs = [
+            p.model_copy(
+                update={"source_url": sources[p.job_index] if p.job_index < len(sources) else None}
+            )
+            for p in profiles
+        ]
+        return {"job_profiles": jobs, "job_errors": errors}
 
     def analyze_pros_cons(self, state: JobPilotState) -> dict[str, object]:
-        """Collect JD-only pros and cons; a failure degrades instead of aborting.
-
-        Pros and cons are an enhancement for the decision list, so this node
-        never fails the run: a posting whose extraction fails simply has no
-        points, and the reason is kept aside for the report warnings.
-        """
         extractor = self.dependencies.pros_cons_extractor
         if extractor is None:
             return {}
-        results: list[JobProsCons] = []
-        errors: dict[int, str] = {}
-        for index, text in enumerate(state["raw_jobs"]):
-            # A posting that could not be parsed has no profile to enrich.
-            if index in state["job_errors"]:
-                continue
-            try:
-                results.append(
-                    extractor.analyze(
-                        text,
-                        job_index=index,
-                        source_id=f"job:{index}",
-                        request_id=state["request_id"],
-                    )
-                )
-            except JobPilotError as exc:
-                errors[index] = str(exc)
+        results, errors = self._extract(state, extractor, "analyze_pros_cons", state["job_errors"])
         return {"pros_cons": results, "pros_cons_errors": errors}
 
     def calculate_matches(self, state: JobPilotState) -> dict[str, object]:
@@ -222,6 +225,7 @@ class WorkflowNodes:
                 continue
             try:
                 matches.append(self.dependencies.matching_engine.match(candidate, job))
+                progress("calculate_matches", index=job.job_index, score=matches[-1].score)
             except MatchCalculationError as exc:
                 errors[job.job_index] = str(exc)
                 log_event(
@@ -252,16 +256,28 @@ class WorkflowNodes:
         # Every parsed job gets its own gap list so the list/detail UI can show
         # "what this posting needs" without re-running the workflow. Gap analysis
         # is deterministic Python, so covering all jobs costs no model calls.
-        job_gaps: dict[int, list[SkillGap]] = {
-            index: self.dependencies.gap_analyzer.analyze(job, matches[index])
-            for index, job in jobs.items()
-            if index in matches
-        }
-        updates: dict[str, object] = {"job_gaps": job_gaps}
+        job_gaps = {}
+        errors = list(state["errors"])
+        for index, job in jobs.items():
+            if index not in matches:
+                continue
+            try:
+                job_gaps[index] = self.dependencies.gap_analyzer.analyze(job, matches[index])
+            except JobPilotError as exc:
+                errors.append(f"岗位 {index + 1} 的技能差距证据不足，已保留评分。")
+                log_event(
+                    logger,
+                    "workflow.gap.failed",
+                    job_index=index,
+                    status="failed",
+                    error_type=type(exc).__name__,
+                    level=logging.WARNING,
+                )
+        updates: dict[str, object] = {"job_gaps": job_gaps, "errors": errors}
         if selected not in jobs or selected not in matches:
             updates["skill_gaps"] = []
             updates["errors"] = [
-                *state["errors"],
+                *errors,
                 f"Selected job index {selected} could not be analyzed.",
             ]
             return updates
@@ -346,17 +362,7 @@ class WorkflowNodes:
         if target == "match_results":
             updates.update(self.calculate_matches(state))
         if target in {"match_results", "skill_gaps"} and selected in jobs:
-            matches = {
-                item.job_index: item
-                for item in updates.get("match_results", state["match_results"])
-            }
-            job_gaps = {
-                index: self.dependencies.gap_analyzer.analyze(job, matches[index])
-                for index, job in jobs.items()
-                if index in matches
-            }
-            updates["job_gaps"] = job_gaps
-            updates["skill_gaps"] = job_gaps.get(selected, [])
+            updates.update(self.analyze_gap({**state, **updates}))
         effective_gaps = updates.get("skill_gaps", state["skill_gaps"])
         has_match = any(
             match.job_index == selected
@@ -408,24 +414,36 @@ class WorkflowNodes:
                 f"{state['retry_count']} repairs: " + "; ".join(state["validation_issues"]),
             ]
         }
-        if target == "match_results":
-            updates.update(
-                match_results=[],
-                skill_gaps=[],
-                job_gaps={},
-                pros_cons=[],
-                retrieved_context=[],
-                learning_plan=None,
-                resume_suggestions=[],
-            )
-        elif target == "skill_gaps":
-            updates.update(
-                skill_gaps=[],
-                job_gaps={},
-                retrieved_context=[],
-                learning_plan=None,
-                resume_suggestions=[],
-            )
+        if target in {"match_results", "skill_gaps"}:
+            selected = state["selected_job_index"]
+            failed = {
+                int(parts[2])
+                for issue in state["validation_issues"]
+                if (parts := issue.split(":"))[:2] == ["match_results", "job"]
+                and len(parts) > 2
+                and parts[2].isdigit()
+            }
+            if target == "match_results":
+                if not failed and selected is not None:
+                    failed.add(selected)
+                updates["match_results"] = [
+                    m for m in state["match_results"] if m.job_index not in failed
+                ]
+                updates["match_errors"] = {
+                    **state["match_errors"],
+                    **{i: "匹配结果未通过一致性校验" for i in failed},
+                }
+            if target == "skill_gaps" or any(
+                i.startswith("skill_gaps:") for i in state["validation_issues"]
+            ):
+                failed.add(selected)
+            updates["job_gaps"] = {
+                i: gaps for i, gaps in state["job_gaps"].items() if i not in failed
+            }
+            if selected in failed:
+                updates.update(
+                    skill_gaps=[], retrieved_context=[], learning_plan=None, resume_suggestions=[]
+                )
         elif target == "learning_plan":
             updates["learning_plan"] = None
         elif target == "resume_suggestions":

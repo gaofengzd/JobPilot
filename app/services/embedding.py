@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 from app.core.exceptions import MatchCalculationError
 from app.core.logging import log_event
+from app.services.memo import Memo, digest
 
 DEFAULT_EMBEDDING_MODEL_PATH = Path("E:/00project/02agent/models/bge-large-zh-v1.5")
 
@@ -36,10 +37,26 @@ class BGEEmbeddingClient:
         self._loader = loader or _load_sentence_transformer
         self._model: Any | None = None
         self._lock = RLock()
+        self._vectors = Memo("embedding", 1024)
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
+        keys = [digest(t) for t in texts]
+        unique = dict(zip(keys, texts, strict=True))
+        with self._lock:
+            vectors = {key: self._vectors.get(key) for key in unique}
+            missing = [key for key in unique if vectors[key] is None]
+            if missing:
+                encoded = self._encode([unique[key] for key in missing])
+                if len(encoded) != len(missing):
+                    raise MatchCalculationError("Embedding vector count mismatch.")
+                for key, vector in zip(missing, encoded, strict=True):
+                    vectors[key] = vector
+                    self._vectors.put(key, vector)
+            return [list(vectors[key]) for key in keys]
+
+    def _encode(self, texts):
         model = self._get_model()
         try:
             encoded = model.encode(

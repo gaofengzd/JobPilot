@@ -686,3 +686,117 @@
   - Python 拦截冒充缺失技能、编造简历中未出现的新数字以及无意义同义复读/拼接标签；`Reflection` 同步校验数量上限与数字来源。
   - `build_dependencies` 向 `ResumeOptimizer` 注入 `llm`；`llm=None` 时保留改进后的确定性离线路径供单测使用；LLM 异常安全降级为空列表。
 - 影响与迁移：覆盖 ADR-021 中 `ResumeOptimizer` 不调用 LLM 的旧约束；公共 `ResumeSuggestion` Schema、API 与 SQLite 缓存结构不变，无需迁移。
+
+## ADR-076 · v1.1.1 入口一致性与故障隔离
+
+即时响应继承 FinalReport 并增加 conditions，旧字段保留。建议数字仅取对应证据，快速分析标记未执行的优缺点。详情的 retry_empty 参数默认关闭，避免并发重复调用。
+
+## ADR-077 · v1.2 分析服务和复用
+
+模型、提示和 Schema 随服务启动固定，重启清空 LRU（简历 12、岗位 128、向量 1024）。SQLite 详情按 delta_v1 标识与不可变基础报告合并，原表不改。回退旧客户端前需先展开增量或清除可再生成的详情缓存。
+
+## ADR-078 · v1.3 证据分层评分
+
+默认服务使用 EvidenceMatchingEngine，新字段可选。权重 35/10/30/15/10 按可用维度归一，实践和经历分别统计项目或经历、经历中的技能覆盖。信息等级按可用权重划分，不能解释为录取概率。无人工排序标签，权重为初值。MatchingEngine 1.1 保留作基准。
+
+## ADR-079 · v1.4 分析路由与流式进度
+
+Accept 为 text/event-stream 时通过 POST 返回进度与终态事件，其他请求继续 JSON。JOB_WORKERS 默认每批 3（1 至 4）。即时快照保存在应用内存，最多 12 份，15 分钟后拒绝访问，淘汰或重启时释放。跨进程不共享，断开页面不能保证停止后台模型调用。
+
+## ADR-080 · v1.5 个人材料核对
+
+新增 personal_materials 表，自动建表，无历史数据迁移。每次查询从本地最新快照切片，先按技能词边界过滤再用 FAISS 召回 8 条、BGE 重排取至多 3 条。重排失败保留向量序，检索不到即为空。确认仅本次页面有效，库内文本不送给 GLM。
+
+## ADR-081 · v1.6 业务评测与真实验收
+
+基础评测输出保持冻结，新评测单列。合成排序按同分平均增益和平均秩计算，真实验收使用合成输入及全新临时库，不读取用户资料。首轮含冷启动，不能推断常规性能。真实 TestClient 不覆盖浏览器、代理和长连接部署。
+
+## ADR-082 · v2.0 工作台体验与交付
+
+界面只展示后端的计算结果。按明确冲突与待确认提示复核，保持分数和硬条件分开。报告 JSON 用于结构化回溯，Markdown 用于阅读，不输出临时令牌与个人材料。真实浏览器验收使用独立端口和临时库，避免改变当前简历。保留既有 v1.1 发布凭据，工作台验收单独记录。
+
+补充决策（真实验收回查）　以单条引用约束建议中的英文技术名词，禁止从常用搭配、JD 或另一条经历补入工具名。该规则偏保守，可能拒绝合理的英文同义改写，也不能验证所有中文语义，导出前仍需本人核实。
+
+## 规划记录 · R08–R13 的第三方来源与实施边界
+
+- [JobPilot 功能迁移与迭代实施计划](JobPilot-功能迁移与迭代实施计划.md) 区分小范围代码迁移、独立服务接入和参考后自主实现。选取候选迁移点的依据是依赖是否可分离、许可是否清楚、能否写出中文对照用例。实际移植前需按固定提交核验并保留相应声明。
+- 本次仅建立交接方案，无新增运行时架构决策。现有协议、评分、数据库和个人材料约束保持有效。计划中的新契约在对应轮次实施前再记录影响、迁移和回退。外部投递与后台自动化仍在主线范围之外。
+
+## ADR-083 · R08 个人档案、项目事实与常用回答（2026-12-21）
+
+- 新增 `user_profile`、`facts`、`fact_revisions`、`answer_entries` 四张表，经 `schema_migrations` 表 + `INCREMENTAL_MIGRATIONS` 列表幂等增量迁移（WAL 下追加 DDL），不重写旧库、不触碰既有表与用户数据。
+- 档案与事实均用 `revision` 乐观锁：`PUT /profile` 与 `PATCH /facts/{id}` 校验 `expected_revision`，冲突返回 409；清空字段后刷新不回填旧值。
+- 事实状态机 `pending → confirmed → revoked`；修改生成新修订并回退 `pending`，`active_revision` 指向当前，旧修订保留追溯。确认前校验来源（简历版本/个人材料）仍存在，删除后确认返回 422，防止对已失效来源下结论。手工事实 `source_type=manual` 不得伪造简历/材料引用。
+- 事实候选 `fact_candidates(run)` 从已保存报告的 `candidate_profile` 纯 Python 推导，不调用模型；证据要求引文可在简历原文逐字定位且所属来源名称出现在引文中，摘要为空的候选跳过。
+- 联系方式与敏感回答（身份证/健康/婚姻等）只存问题不存原值，一律不进模型 payload、复制、导出与日志；日志只记 `dossier.updated` / `fact.confirmed` / `answer.saved` 等事件，不含回答正文。
+- 回答问题归一仅做空白/casefold + 显式同义词表，避免隐式模糊碰撞；作用域按 `job > company > general` 分层匹配，跨公司不串用同名问题；过期、冲突、敏感或空值返回 `needs_confirmation`/`missing`。
+- 影响与迁移：全部为新增契约与新增表，`/agent/run` 评分、`FinalReport`、个人材料检索与既有 SQLite 表不受影响；旧客户端不注入偏好，历史 `conditions` 原样保留。事实候选的「报告详情入口」与材料命中旁「保存为事实」按钮尚未接前端，后续轮次接入。
+
+## ADR-084 · R09 岗位定制简历：事实保护、确定性初稿与本地导出（2026-12-21）
+
+- 事实保护局部迁移自 Resume-Matcher `resume_preservation.py`（Apache-2.0，固定提交 `ebd3a1c2…`），仅移植 `_novel_numbers`/`_is_date_like_number`/`_NUMBER_RE` 的数字与受保护字段判断；上游依赖其自身 entry 数据模型的 `finalize_ai_resume`/`validate_confirmed_resume` 仅作阅读入口，不整段迁入。中文数量词、中文日期、责任升级与否定反转为本仓库独立实现。账本见 `docs/third-party.md`，许可副本见 `third_party/Resume-Matcher/LICENSE`。
+- 保护判定按 `pass / block / needs_confirmation` 三级：新增数字或跨项目术语为 `block`（必须拒绝），责任升级与否定反转为 `needs_confirmation`（用户核实后方可定稿）。`2.0%` 与 `20%` 经 `Decimal.normalize` 比较、`C++/C#/.NET` 保留 `+`/`#` 分隔，均不做去标点合并。
+- 定制简历为独立文档 `sections → entries → bullets`，条目身份字段（学校/公司/日期/项目名）冻结在 `protected`，只开放 bullet 级编辑；审核操作集限定 `accept / reject / edit / reorder / hide / restore`，每次保存与编辑前重跑保护判定。初稿由 `candidate_profile` 纯 Python 生成，复用 `resume_suggestions` 中能唯一定位到 bullet 的建议，无法定位即跳过，不编造。
+- `resume_variants`/`variant_revisions` 经增量迁移（version 2）幂等落地；`revision` 乐观锁冲突返回 409；定稿要求无待审核且冲突变更已拒绝，双击幂等；`fork` 从已定稿版本新建草稿并记录父版本；已定稿不可原地修改。
+- 导出仅对定稿开放，Markdown/JSON/HTML 本地生成，DOCX 经 `python-docx`（新增依赖，`requirements.txt` 已重新导出）生成真实 .docx，禁止 HTML 改后缀冒充 Word。S3 可选渲染服务与 `assisted` 辅助改写未实施，默认本地 Word。
+- 影响与迁移：新增契约与新增表，`/agent/run` 评分、`MatchResult`、原简历与既有 SQLite 表不受影响；原始简历永不被静默替换。`selected_project_ids` 未落地，改由 `hide/restore` 等价实现。
+
+## ADR-085 · R10 浏览器采集当前岗位：最小权限扩展与不可信草稿交接（2026-12-21）
+
+- 扩展采用 Chrome/Edge Manifest V3，最小权限 `activeTab`/`scripting`/`storage`/`tabs`，`host_permissions` 仅回环 `http://127.0.0.1/*`、`http://localhost/*`；`deliver.ts` 在代码内再次校验投递目标必须为回环地址，默认 `http://127.0.0.1:8000/`。不申请所有网页常驻访问、账号、Cookie 或历史。
+- 字段提取（M3）局部迁移自 JobForgeX `content.js`（MIT，固定提交 `3731638…`），仅移植 `text`/`pickMeta`/`guessTitle`/`guessCompany`/`guessDescription`/`guessLocation`/`prettify`/`cleanCompany`/`scrape`；拆掉 DOM 写操作、自动展开、悬浮窗与网络请求。正文读取改为本地 `visibleText` 跳过 script/style/hidden（脚本文本不进正文）；新增选区优先与多岗位不拼接；结构化数据只 `JSON.parse`（限制深度与长度）；去掉整页 body 兜底；补中文城市与工作模式清洗；来源 URL 清理去跟踪/会话参数。账本见 `docs/third-party.md`，许可副本见 `third_party/JobForgeX/LICENSE`。
+- 交接信封 `{version:1, type:"jobpilot.job-draft", session, expires_at, draft}`，正文 1–50000、标题/公司/城市 ≤240、来源 ≤2048 仅 http(s)。草稿按 tabId 存 `chrome.storage.session`（60 秒过期），加载完成后校验顶层窗口、origin 与路径，`world:'MAIN'` 向页面 `postMessage` 一次，`tabs.onRemoved`/跳转/过期均清理。
+- 网页接收把载荷一律作不可信草稿：校验 `origin`/`event.source`/类型/版本/一次性 session/有效期；只转义展示元数据，正文不渲染、不自动保存、不调模型；已有未确认草稿先询问再覆盖。脱敏事件 `import.draft_received`/`import.invalid_draft`/`import.revision_conflict` 不含正文与 URL 查询串。
+- 复用既有入库与分析：接收草稿经与 `JobImporter` 相同的 `acceptImportedJob` 填入编辑器；保存走 `POST /jobs`（同链接 409 → 确认后 `replace_existing=true`），即时分析走 `POST /runs/instant`。不新增可匿名写库的扩展接口、不放宽 FastAPI CORS。
+- 影响与迁移：扩展为独立交付物（`extension/`，esbuild 出 `dist/`，不进主站）；主站仅新增 `frontend/src/importDraft.ts` 与 `App.vue` 接收横幅，其余流程不变。回退只需停用扩展；「粘贴文本/链接搜索/截图识别/已存岗位多选」不依赖扩展。真实浏览器端到端交接为手动验收路径，纯函数单测不冒充真实浏览器验证。
+
+## ADR-086 · R11 优先级、ATS 自检与投递材料：确定性分组、M2 诊断与材料包（2026-12-21）
+
+- 岗位处理顺序为纯确定性分组，不引入任何模型或评分改动：`applied/interview/closed` 转跟进区、解析/匹配失败转「补充信息」、明确硬条件冲突转「存在冲突」、缺关键条件转「待确认」、其余「可准备」。组内按「有意向 → 有效截止日临近 → 原匹配分降序 → 原索引」稳定排序，已过截止单独标记、未知日期放后；冲突分组不覆盖原匹配分。
+- ATS 诊断（M2）局部迁移自 Resume-Matcher `ats.py`/`text_match.py`（Apache-2.0，固定提交 `ebd3a1c…`），仅移植 `compute_date_consistency`/`compute_section_completeness` 与 `keyword_in_text`；标题匹配与技能覆盖改为本地 JD 原文、中文边界与别名规则（复用 `match_key`/`skill_pattern`）。不引入上游 `compute_ats_score` 权重，ATS 诊断不回写 `MatchResult`。中文日期 `2025.09 / 2025年9月 / 2025-09 / 至今` 本地扩展；空分母不输出百分比。账本见 `docs/third-party.md`。
+- 材料包 `application_kits`/`kit_items` 经增量迁移 version 3 幂等落地，每条目独立 `ready / needs_confirmation / failed`，`revision` 乐观锁。渠道 `greeting/email/cover_letter/qa` 先走本地确定性模板（纯 Python）；`assisted` 仅在用户主动开启且服务容器有 LLM 时调用，只发送已确认可发送事实，逐条跑 R09 `guard_text`、字数与引用校验，失败退回本地模板。薪资/到岗时间/工作许可等承诺只使用用户专门确认的回答，未确认占位内容不可导出。
+- 导出用 Python 标准库打包 ZIP，仅含定稿条目与版本清单，文件名清洗防路径穿越；`GET /variants/{id}/ats-review` 在定稿或草稿修订上绑定当时 JD，联系方式仅提供存在性标志。
+- 影响与迁移：新增契约与新增表，`/agent/run` 评分、`MatchResult`、原简历与既有 SQLite 表不受影响。日志 `priority.computed`/`ats.reviewed`/`kit.generated`/`kit.item_failed`/`kit.exported` 不含正文。优先分组的交互入口尚未接前端，后端接口与纯函数已覆盖；`assisted` 真实 GLM 润色未调用，以本地路径验证。
+
+## ADR-087 · R12 投递时间线、反馈识别、提醒与求职统计：追溯式状态机与无副作用反馈（2026-12-21）
+
+- 保留 `applications` 作为单岗位当前状态投影（原四阶段与 `PUT /applications/{id}` 不变），新增增量迁移 version 4：`application_attempts(id, job_id, ordinal, variant_id, variant_revision, kit_id, applied_at, channel, outcome, closed_at, revision)` 唯一键 `(job_id, ordinal)`、`application_events(id, attempt_id, kind, occurred_at, recorded_at, source, effective_stage, note, idempotency_key, supersedes_id)`、`reminders(id, attempt_id, due_at, timezone, status, revision)`，按岗位/时间/待办建索引；时刻存 UTC、展示用用户时区，旧 `deadline` 保留日期语义。
+- 旧记录兼容：创建首个 attempt 时把旧 `applications` 行转成唯一 `legacy_snapshot` 事件（保留阶段/备注/截止/更新时间），不把 `updated_at` 当投递日；重复迁移不增行。旧 `PUT /applications/{id}` 与新事件接口共用一次事务投影回旧表，仅编辑备注不产生「已投」事件。
+- 状态机：`POST /applications/{job_id}/attempts` 建准备记录（`variant_id/variant_revision/kit_id` 可空，关联时校验与岗位一致且定稿）；`POST /attempts/{id}/events` 接收 `kind/occurred_at/expected_revision/idempotency_key/supersedes_id`，允许 `prepared/submitted/replied/written_test/interview/offer/rejected/withdrawn/closed/corrected`。幂等键先于版本校验：相同键与载荷返回原结果、键相同内容不同返回 409、版本不符返回 409；误操作用 `corrected`+`supersedes_id` 保留轨迹，不静默抹除历史。
+- 投影回旧看板：`prepared→ready`、`submitted/replied/written_test→applied`、`interview→interview`、`offer/rejected/withdrawn/closed→closed`；细分结果单列于 attempt `outcome`。阶段不因备注/晚到回执/更正倒退。
+- 反馈识别（`app/business/feedback.py`，R 实现）：`POST /feedback/preview` 接受粘贴文本或单张截图（复用本机 OCR），本地正则提取公司/职位/日期/事件候选，返回 `candidates[]/matched_job_ids[]/ambiguous_fields[]`，无写库、不调模型；事件优先级「拒绝 → 录用 → 笔试 → 面试 → 回执」避免「未通过本次面试」被误判为面试。电话/邮箱/会议凭据先屏蔽，相对日期无绝对日期时标 `ambiguous` 待用户补全。
+- 提醒与统计：`GET /reminders?from&to`、`POST /attempts/{id}/reminders`、`PATCH /reminders/{id}`（`revision` 乐观锁）、`GET /reminders/{id}/calendar.ics`（稳定 UID、换行折叠）；首版仅打开页面时计算，不后台推送。`GET /application-stats?from&to&group_by` 只计有 `submitted` 且日期在左闭右开区间内的 attempt，`legacy_snapshot` 且无提交日期单列为 `unknown_date`；自动收件回执与本人催问不计反馈；`pending` 为已投未决（无 closing 事件）轮次；分母为零返回 null；每组少于 5 次标 `small_sample`，只作描述、不声称某版本导致录用。
+- 影响与迁移：纯增量，`applications` 表结构与旧接口、`MatchResult`、评分与既有库均不受影响；前端看板内新增时间线、跟进提醒与求职统计三个只读/录入入口，旧看板四阶段照常可用。回退时恢复旧看板读取投影，时间线数据保留可恢复。日志 `tracking.event_recorded`/`feedback.previewed`/`reminder.updated`/`stats.computed` 只记计数与状态，不含正文。
+
+## ADR-088 · R13 公司资料、面试准备、模拟练习与复盘：证据锚定与不污染投递（2026-12-21）
+
+- 上下文解析（R 实现，参考 S1/S4）：`POST /interview-sessions` 二选一校验 `attempt_id` 或 `run_id + job_index`。`attempt_id` 经 `application_attempts.variant_id` 冻结到当时定稿版本的 `run_id + job_index`（无绑定版本时返回明确错误，不默认当前简历）；`run_id + job_index` 用于无实投版本时用历史报告准备，`source_label` 明确标注来源。旧 `GET /runs/{id}/interview/{index}` 离线面试卡保持不变。
+- 公司资料卡：新增增量迁移 version 5 `company_notes(id, job_id, title, source_url, excerpt, observed_on, category, revision)`，经 `GET/POST /jobs/{id}/company-notes` 与 `PATCH/DELETE /company-notes/{id}` 维护；链接仅作来源、无自动抓取，分区 `company_fact/job_text/personal_judgment/unverified`，冲突来源并列展示，不编造融资/薪资/团队规模。
+- 有依据的题目：`app/business/interview_plan.py` 复用 `prepare_interview` 的确定性题目，覆盖项目深挖、技术思路、协作行为、待验证项与反问五类；每题带 `question_id/category/prompt/jd_refs/fact_refs/outline/missing_fields`，证据只取自原报告的 grounded 引用，绝不虚构技能或指标。缺失技能只用于「如何解释经验边界」。
+- STAR+R 提纲：情境/任务/本人行动/结果/反思五栏，每栏引用对应原句；缺数字/分工/结果时 `needs_input` 与 `missing_fields` 标「请本人补充」，不做猜测。撤销的事实不进入新提纲，公司资料不能证明本人经历。
+- 逐题练习与复盘：增量迁移 version 5 `interview_sessions(id, attempt_id, run_id, job_index, job_id, variant_id, plan_json, status, revision, debrief_json)`、`interview_turns(id, session_id, question_id, answer, feedback_json)`。`POST /interview-sessions/{id}/answers` 校验题目属于本会话；默认本地核对结构，`assisted` 仅在明确授权且服务容器有 LLM 时调用，失败退回本地且保留回答；反馈区分有据/表达建议/待核实事实，不预测通过率。`POST /interview-sessions/{id}/debrief` 可把一句回答存为 R08 待确认事实或常用回答；`GET /interview-sessions/{id}` 恢复、`export.md` 下载、`DELETE` 删除。模拟练习只写面试表，不写 `application_events`，因此不进入投递统计。
+- 影响与迁移：纯增量，旧面试卡、`MatchResult`、评分与既有库不受影响；前端在岗位详情历史视图下新增「公司资料」与「面试练习」入口。日志 `interview.planned`/`interview.feedback_failed`/`interview.debrief_saved` 不含回答正文。`assisted` 真实 GLM 反馈未调用（无真实模型授权），以本地核对路径验证。
+
+## ADR-089 · 扩展新增 BOSS 直聘（zhipin.com）岗位详情页适配（2026-12-27）
+
+- 背景：扩展最初只适配海外招聘站，`guessTitle/guessCompany/guessLocation/guessDescription` 的站点选择器无 `zhipin.com`；用户在 BOSS 直聘搜索页使用扩展时正文为空、标题取到页面级「[北京招聘]」、城市取到左侧导航筛选文字。
+- 方案：在 `extension/src/extract.ts` 新增 `zhipin.com` 分支，覆盖两类页面：独立详情页 `/job_detail/<id>.html`（`.job-banner .name h1` 标题、`.job-sec-text` 正文、`.sider-company .company-info .name` 公司）与搜索页 `/web/geek/jobs` 右侧详情面板 `.job-detail-box`（`.job-name` 标题、`.job-sec-text`/`.desc` 正文、`.boss-info-attr .name` 公司）。选择器参考公开的 BOSS 直聘 DOM 手册（`docs/05-boss-dom-handbook.md` 等），为自有实现，无新第三方代码。
+- 边界：不自动点击列表项、不自动展开、不绕过登录墙、不做自动投递；搜索列表页（未点开岗位）仍无正文可提取，属预期。选区优先逻辑保持不变——用户在详情页手动选中正文后，正文以选区为准，不依赖选择器。
+- 影响与迁移：仅改 `extension/src/extract.ts` 与新增两个离线 fixture/测试，主站后端、Schema、SQLite 均无变化。离线 jsdom fixture 验证「详情页」与「搜索页右侧面板」两条路径；真实 BOSS 页面因登录墙未做端到端实测，选择器可能随平台前端更新而失效，文档已标注兜底方式。
+
+## ADR-090 · 结构化输出 function_calling 失败自动降级 json_schema（2026-12-27）
+
+- 现象：真实岗位分析（GLM-4.7）返回 `解析失败：Model response must contain exactly one schema tool call.`，日志 `structured_issue=invalid_tool_arguments`，且业务层一次 repair 重试仍失败，岗位被丢弃。
+- 根因：GLM 的 function calling（`bind_tools([schema], tool_choice="auto")`）对复杂 schema（如 `JobProfileDraft`）间歇性返回 0 个或无法解析的 tool call，`invalid_tool_calls` 非空；这是既有已知问题 `glm-intermittent-structured-output` 的再次复现，且因两次均失败未触发降级路径。
+- 方案：`LLMClient.structured` 在 function_calling 路径失败（`StructuredOutputError`/`ValidationError`/`ValueError`/`TypeError`）时，自动降级到既有 json_schema 路径（`with_structured_output(method="json_schema", include_raw=True)`，即 JSON mode）重试一次，不放松任何校验；降级仍失败则按原逻辑安全失败。默认方法仍为 function_calling，行为不变。
+- 影响与迁移：仅改 `app/services/llm.py` 与 `tests/test_infrastructure.py`（新增 `FallbackFakeModel` 与 `test_function_calling_falls_back_to_json_schema`）。Schema、评分、grounding、SQLite 均无变化。日志新增 `llm.fallback_json_schema`（含 `from_issue`），不含正文。真实 GLM 端到端为手动验收路径，单测用注入 fake 验证降级链路。
+
+## ADR-091 · GLM 不支持 OpenAI json_schema 响应格式，降级改 json_object + 修复重试（2026-12-27）
+
+- 现象：改用 `glm-5-turbo` 后岗位分析报「Model response failed schema validation.」，日志 `structured_issue=schema_validation`，且 ADR-090 引入的 json_schema 降级路径也未成功。真实模型离线抓包：function_calling 主路径对复杂 JD 间歇性返回无效 tool call；json_schema 降级路径发出 `response_format={"type":"json_schema",…}`，GLM 忽略该类型并返回带 markdown 围栏的 JSON（```` ```json …```` `），LangChain JSON-schema 解析器直接 `json_invalid` 失败——降级路径本身对 GLM 即为坏路径。
+- 根因：GLM 的 OpenAI 兼容层只实现 JSON 模式 `response_format={"type":"json_object"}`，不实现 OpenAI 的 `json_schema` 结构化响应类型；且 json_object 模式不携带字段约束，模型会自造字段名（实测把 `title` 写成 `job_title`）。
+- 方案：`LLMClient.structured` 的 function_calling 失败后，先做一次有界修复重试（通用修复话术，不泄露错误正文），仍失败则降级到 json_object：`response_format={"type":"json_object"}` + 将 `schema.model_json_schema()` 注入提示词（保证精确字段名）+ `_extract_json_object`（剥围栏、取首 `{…}` 兜底）解析 + `model_validate` 不放松校验。provider/transport 异常仍走 `ModelCallError`，不被修复重试吞掉。
+- 影响与迁移：仅改 `app/services/llm.py`（新增 `_parse_tool_result`/`_structured_json_object`/`_extract_json_object`，替换 `_structured_json_schema`）与 `tests/test_infrastructure.py`（`FakeModel` 增 `bind`，新增修复重试与围栏 JSON 兜底两条用例）。Schema、评分、grounding、SQLite 均无变化。日志 `llm.function_calling_repair`/`llm.fallback_json_object` 替代原 `llm.fallback_json_schema`，不含正文。真实 GLM-5-Turbo 端到端已人工验证（structured 与 json_object 兜底均返回合法 schema）。
+
+
+

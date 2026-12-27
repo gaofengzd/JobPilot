@@ -44,8 +44,8 @@ class FakeModel:
         self.schema, self.options = tools[0], kwargs
         return self
 
-    def with_structured_output(self, schema, **kwargs):
-        self.schema, self.options = schema, kwargs
+    def bind(self, **kwargs):
+        self.options = kwargs
         return self
 
     def invoke(self, messages):
@@ -203,6 +203,109 @@ def test_provider_failure_is_redacted_and_not_retried_by_wrapper():
         )
     assert "private" not in str(error.value)
     assert fake.calls == 1
+
+
+class FallbackFakeModel:
+    """function_calling 路径返回无效 tool call，json_object 路径返回带围栏 JSON。"""
+
+    def __init__(self, payload):
+        self.payload = payload
+        self.mode = None
+        self.calls = 0
+
+    def bind_tools(self, tools, **kwargs):
+        self.mode = "function_calling"
+        self.options = kwargs
+        return self
+
+    def bind(self, **kwargs):
+        self.mode = "json_object"
+        self.options = kwargs
+        return self
+
+    def invoke(self, messages):
+        self.calls += 1
+        if self.mode == "function_calling":
+            return AIMessage(
+                content="",
+                invalid_tool_calls=[
+                    {
+                        "name": "Answer",
+                        "args": "{not json",
+                        "error": "parse error",
+                        "id": "call_1",
+                        "type": "invalid_tool_call",
+                    }
+                ],
+            )
+        return AIMessage(
+            content="```json\n" + json.dumps(self.payload, ensure_ascii=False) + "\n```"
+        )
+
+
+def test_function_calling_repairs_then_falls_back_to_json_object():
+    fake = FallbackFakeModel(payload={"message": "recovered"})
+    result = LLMClient(settings(), model=fake).structured(
+        Answer,
+        instruction="Extract",
+        text="private-resume",
+        request_id="test",
+    )
+    assert result.message == "recovered"
+    # function_calling 失败 → 修复重试失败 → json_object 兜底成功。
+    assert fake.calls == 3
+
+
+class RepairFakeModel:
+    """function_calling 首次无效，修复重试后返回合法 tool call。"""
+
+    def __init__(self):
+        self.attempts = 0
+        self.options = None
+
+    def bind_tools(self, tools, **kwargs):
+        self.options = kwargs
+        return self
+
+    def invoke(self, messages):
+        self.attempts += 1
+        if self.attempts == 1:
+            return AIMessage(
+                content="",
+                invalid_tool_calls=[
+                    {
+                        "name": "Answer",
+                        "args": "{not json",
+                        "error": "parse error",
+                        "id": "call_1",
+                        "type": "invalid_tool_call",
+                    }
+                ],
+            )
+        return AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "Answer",
+                    "args": {"message": "recovered"},
+                    "id": "call_2",
+                    "type": "tool_call",
+                }
+            ],
+        )
+
+
+def test_function_calling_repair_succeeds_without_fallback():
+    fake = RepairFakeModel()
+    result = LLMClient(settings(), model=fake).structured(
+        Answer,
+        instruction="Extract",
+        text="private-resume",
+        request_id="test",
+    )
+    assert result.message == "recovered"
+    # 一次失败 + 一次修复成功，不触发 json_object 兜底。
+    assert fake.attempts == 2
 
 
 def test_real_adapter_with_mock_http_transport():

@@ -70,6 +70,9 @@ CREATE TABLE IF NOT EXISTS applications (
     job_id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
     stage TEXT NOT NULL, deadline TEXT, note TEXT NOT NULL, updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS personal_materials (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, content TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS run_details (
     run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
     job_index INTEGER NOT NULL, report TEXT NOT NULL, PRIMARY KEY (run_id, job_index)
@@ -77,7 +80,130 @@ CREATE TABLE IF NOT EXISTS run_details (
 CREATE INDEX IF NOT EXISTS idx_jobs_source ON jobs(source);
 CREATE INDEX IF NOT EXISTS idx_job_revisions_job_id ON job_revisions(job_id);
 CREATE INDEX IF NOT EXISTS idx_runs_created_at ON runs(created_at DESC);
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL
+);
 """
+
+# Incremental migrations are idempotent DDL registered here and applied in order
+# inside a transaction after the base SCHEMA.  Each version is recorded in
+# ``schema_migrations`` so a repeat startup never rewrites user data.
+INCREMENTAL_MIGRATIONS: list[tuple[int, list[str]]] = [
+    (
+        1,
+        [
+            "CREATE TABLE IF NOT EXISTS user_profile ("
+            " id INTEGER PRIMARY KEY CHECK (id = 1),"
+            " revision INTEGER NOT NULL DEFAULT 0,"
+            " preferences_json TEXT NOT NULL,"
+            " contact_json TEXT NOT NULL,"
+            " target_roles_json TEXT NOT NULL,"
+            " updated_at TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS facts ("
+            " id TEXT PRIMARY KEY, kind TEXT NOT NULL, group_id TEXT NOT NULL,"
+            " active_revision INTEGER NOT NULL, archived_at TEXT)",
+            "CREATE TABLE IF NOT EXISTS fact_revisions ("
+            " fact_id TEXT NOT NULL REFERENCES facts(id) ON DELETE CASCADE,"
+            " revision INTEGER NOT NULL, content TEXT NOT NULL, source_type TEXT NOT NULL,"
+            " resume_id TEXT, material_id TEXT, evidence_json TEXT,"
+            " state TEXT NOT NULL, confirmed_at TEXT,"
+            " PRIMARY KEY (fact_id, revision))",
+            "CREATE INDEX IF NOT EXISTS idx_fact_revisions_fact_id ON fact_revisions(fact_id)",
+            "CREATE TABLE IF NOT EXISTS answer_entries ("
+            " id TEXT PRIMARY KEY, question_key TEXT NOT NULL, question TEXT NOT NULL,"
+            " answer TEXT NOT NULL, scope TEXT NOT NULL, scope_ref TEXT,"
+            " sensitivity TEXT NOT NULL, state TEXT NOT NULL, revision INTEGER NOT NULL,"
+            " valid_until TEXT, updated_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_answer_entries_key ON answer_entries(question_key)",
+        ],
+    ),
+    (
+        2,
+        [
+            "CREATE TABLE IF NOT EXISTS resume_variants ("
+            " id TEXT PRIMARY KEY, parent_id TEXT, run_id TEXT NOT NULL,"
+            " job_index INTEGER NOT NULL, job_id TEXT NOT NULL, resume_id TEXT NOT NULL,"
+            " jd_digest TEXT NOT NULL, source_digest TEXT NOT NULL,"
+            " state TEXT NOT NULL, revision INTEGER NOT NULL,"
+            " created_at TEXT NOT NULL, finalized_at TEXT)",
+            "CREATE TABLE IF NOT EXISTS variant_revisions ("
+            " variant_id TEXT NOT NULL REFERENCES resume_variants(id) ON DELETE CASCADE,"
+            " revision INTEGER NOT NULL, document_json TEXT NOT NULL,"
+            " changes_json TEXT NOT NULL, fact_refs_json TEXT NOT NULL,"
+            " template_id TEXT NOT NULL, digest TEXT NOT NULL, created_at TEXT NOT NULL,"
+            " PRIMARY KEY (variant_id, revision))",
+            "CREATE INDEX IF NOT EXISTS idx_resume_variants_job_id ON resume_variants(job_id)",
+        ],
+    ),
+    (
+        3,
+        [
+            "CREATE TABLE IF NOT EXISTS application_kits ("
+            " id TEXT PRIMARY KEY, run_id TEXT NOT NULL, job_index INTEGER NOT NULL,"
+            " job_id TEXT NOT NULL, variant_id TEXT, variant_revision INTEGER,"
+            " revision INTEGER NOT NULL, state TEXT NOT NULL, created_at TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS kit_items ("
+            " id TEXT PRIMARY KEY, kit_id TEXT NOT NULL REFERENCES application_kits(id)"
+            " ON DELETE CASCADE, kind TEXT NOT NULL, body TEXT NOT NULL,"
+            " fact_refs_json TEXT NOT NULL, status TEXT NOT NULL,"
+            " needs_confirmation_json TEXT NOT NULL, revision INTEGER NOT NULL,"
+            " sort INTEGER NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_application_kits_run"
+            " ON application_kits(run_id, job_index)",
+            "CREATE INDEX IF NOT EXISTS idx_kit_items_kit ON kit_items(kit_id)",
+        ],
+    ),
+    (
+        4,
+        [
+            "CREATE TABLE IF NOT EXISTS application_attempts ("
+            " id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,"
+            " ordinal INTEGER NOT NULL, variant_id TEXT, variant_revision INTEGER,"
+            " kit_id TEXT, applied_at TEXT, channel TEXT, outcome TEXT, closed_at TEXT,"
+            " revision INTEGER NOT NULL,"
+            " UNIQUE (job_id, ordinal))",
+            "CREATE TABLE IF NOT EXISTS application_events ("
+            " id TEXT PRIMARY KEY,"
+            " attempt_id TEXT NOT NULL REFERENCES application_attempts(id) ON DELETE CASCADE,"
+            " kind TEXT NOT NULL, occurred_at TEXT NOT NULL, recorded_at TEXT NOT NULL,"
+            " source TEXT NOT NULL, effective_stage TEXT NOT NULL,"
+            " note TEXT NOT NULL DEFAULT '', idempotency_key TEXT, supersedes_id TEXT)",
+            "CREATE TABLE IF NOT EXISTS reminders ("
+            " id TEXT PRIMARY KEY,"
+            " attempt_id TEXT NOT NULL REFERENCES application_attempts(id) ON DELETE CASCADE,"
+            " due_at TEXT NOT NULL, timezone TEXT NOT NULL,"
+            " status TEXT NOT NULL, revision INTEGER NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_application_attempts_job"
+            " ON application_attempts(job_id, ordinal)",
+            "CREATE INDEX IF NOT EXISTS idx_application_events_attempt"
+            " ON application_events(attempt_id, occurred_at)",
+            "CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at, status)",
+        ],
+    ),
+    (
+        5,
+        [
+            "CREATE TABLE IF NOT EXISTS company_notes ("
+            " id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,"
+            " title TEXT NOT NULL, source_url TEXT, excerpt TEXT NOT NULL,"
+            " observed_on TEXT NOT NULL, category TEXT NOT NULL,"
+            " revision INTEGER NOT NULL, created_at TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS interview_sessions ("
+            " id TEXT PRIMARY KEY, attempt_id TEXT, run_id TEXT NOT NULL,"
+            " job_index INTEGER NOT NULL, job_id TEXT NOT NULL, variant_id TEXT,"
+            " plan_json TEXT NOT NULL, status TEXT NOT NULL, revision INTEGER NOT NULL,"
+            " debrief_json TEXT, created_at TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS interview_turns ("
+            " id TEXT PRIMARY KEY,"
+            " session_id TEXT NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,"
+            " question_id TEXT NOT NULL, answer TEXT NOT NULL,"
+            " feedback_json TEXT NOT NULL, created_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_company_notes_job ON company_notes(job_id)",
+            "CREATE INDEX IF NOT EXISTS idx_interview_sessions_job ON interview_sessions(job_id)",
+            "CREATE INDEX IF NOT EXISTS idx_interview_turns_session ON interview_turns(session_id)",
+        ],
+    ),
+]
 
 
 class LibraryStore:
@@ -97,6 +223,7 @@ class LibraryStore:
             db.execute("PRAGMA journal_mode = WAL")
             db.executescript(SCHEMA)
             _migrate_card_descriptions(db)
+            _apply_incremental_migrations(db)
             self._schema_version = db.execute("PRAGMA schema_version").fetchone()[0]
             log_event(logger, "library.store.initialized", node="library", status="success")
 
@@ -110,6 +237,30 @@ class LibraryStore:
             self._ensure_initialized(db)
             with db:
                 yield db
+
+    def materials(self):
+        with self.connection() as db:
+            return [
+                dict(row)
+                for row in db.execute(
+                    "SELECT id,name,content FROM personal_materials ORDER BY rowid DESC"
+                )
+            ]
+
+    def add_material(self, draft):
+        row = {"id": str(uuid4()), **draft.model_dump()}
+        with self.connection() as db:
+            db.execute("INSERT INTO personal_materials VALUES (:id, :name, :content)", row)
+        log_event(logger, "materials.saved", node="library", status="success")
+        return row
+
+    def delete_material(self, identity):
+        with self.connection() as db:
+            deleted = db.execute(
+                "DELETE FROM personal_materials WHERE id=?", (str(identity),)
+            ).rowcount
+        log_event(logger, "materials.deleted", node="library", item_count=deleted)
+        return deleted
 
     def jobs(self):
         with self.connection() as db:
@@ -351,11 +502,22 @@ class LibraryStore:
             )
         return run
 
-    def save_detail(self, identity: UUID, index: int, report: FinalReport):
+    def save_detail(
+        self, identity: UUID, index: int, report: FinalReport, *, base: FinalReport | None = None
+    ):
+        if base is None:
+            data = report.model_dump_json()
+        else:
+            delta = {
+                key: value
+                for key, value in report.model_dump(mode="json").items()
+                if getattr(report, key) != getattr(base, key)
+            }
+            data = json.dumps({"delta_v1": delta}, ensure_ascii=False)
         with self.connection() as db:
             db.execute(
                 "INSERT OR REPLACE INTO run_details VALUES (?, ?, ?)",
-                (str(identity), index, report.model_dump_json()),
+                (str(identity), index, data),
             )
 
     def runs(self):
@@ -379,6 +541,13 @@ class LibraryStore:
             return None
         jobs = json.loads(row["jobs"])
         report = FinalReport.model_validate_json(row["report"])
+
+        def restore(data):
+            stored = json.loads(data)
+            if "delta_v1" in stored:
+                stored = {**report.model_dump(mode="json"), **stored["delta_v1"]}
+            return FinalReport.model_validate_json(json.dumps(stored))
+
         return SavedRun(
             id=row["id"],
             resume_id=row["resume_id"],
@@ -389,9 +558,7 @@ class LibraryStore:
             jobs=jobs,
             report=report,
             conditions=json.loads(checks["checks"]) if checks else {},
-            detail_reports={
-                d["job_index"]: FinalReport.model_validate_json(d["report"]) for d in detail_rows
-            },
+            detail_reports={d["job_index"]: restore(d["report"]) for d in detail_rows},
         )
 
     def applications(self):
@@ -431,6 +598,29 @@ def _has_legacy_description_limit(db: sqlite3.Connection) -> bool:
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='job_card_labels'"
     ).fetchone()
     return "BETWEEN 1 AND 20" in row["sql"]
+
+
+def _apply_incremental_migrations(db: sqlite3.Connection) -> None:
+    applied = {
+        row["version"] for row in db.execute("SELECT version FROM schema_migrations").fetchall()
+    }
+    for version, statements in INCREMENTAL_MIGRATIONS:
+        if version in applied:
+            continue
+        with db:
+            for statement in statements:
+                db.execute(statement)
+            db.execute(
+                "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)",
+                (version, timestamp()),
+            )
+        log_event(
+            logger,
+            "library.migration.applied",
+            node="library",
+            status="success",
+            item_count=version,
+        )
 
 
 def _migrate_card_descriptions(db: sqlite3.Connection):

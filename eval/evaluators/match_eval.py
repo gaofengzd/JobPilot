@@ -5,8 +5,8 @@ from app.schemas.candidate import CandidateProfile, Experience, Project
 from app.schemas.job import JobProfile
 
 
-def evaluate_matching(cases: list[dict]) -> dict:
-    engine = MatchingEngine()
+def evaluate_matching(cases: list[dict], *, engine=None) -> dict:
+    engine = engine or MatchingEngine()
     expected_matched: set[tuple[str, str, str]] = set()
     actual_matched: set[tuple[str, str, str]] = set()
     coverage_errors: list[float] = []

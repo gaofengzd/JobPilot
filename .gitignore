@@ -19,7 +19,7 @@ log/
 data/uploads/
 data/vector_index/
 data/private/
-frontend/node_modules/
+node_modules/
 frontend/dist/
 eval/reports/*
 !eval/reports/.gitkeep

@@ -1106,3 +1106,271 @@ ADR-047（术语匹配器兼保留分隔符形式）。
 - `ruff check`、`ruff format --check`（102 个文件）与 `scripts.check_release`：全部通过。
 - 前端 `vue-tsc --noEmit && vite build` 通过；Playwright 模拟 API 回归 **11 passed**。
 - 未验证项：本次未运行真实 GLM-4.7 的简历建议生成与 Docker 容器验收；重启后端后点击「生成简历建议」即可体验真实模型效果。
+
+## 七轮优化 1/7 · v1.1.1 入口一致性与故障隔离
+
+- 修正实习经历字段、跨经历数字、单岗差距报错及修复耗尽清空整批数据的问题。即时分析返回条件、共用个人偏好，存档详情可显式重试空建议。案例见 eval/datasets/workbench_regressions.json。
+- 48 项定向离线测试、Vue 构建通过。随后移除重复的 InstantReport 声明，后续全量回归覆盖。未调用真实模型。下一轮统一分析服务。
+
+## 七轮优化 2/7 · v1.2 分析服务和复用
+
+- 工作台共用 services/analysis.py。模型实例内按内容缓存简历、岗位和向量，命中后按当前索引重绑证据。新详情仅保存变化字段，旧详情兼容读回。
+- 83 项定向离线回归通过，含岗位重排、接口、历史、缓存及建议。未测跨进程复用，下一轮评估评分。
+
+## 七轮优化 3/7 · v1.3 证据分层评分
+
+- 新分析按必需、加分、逐职责项目均值、技能实践、相关经历分项评分，附可用信息范围和佐证。历史分数保留。
+- 43 项定向测试、类型生成、Vue 构建通过。原确定性评估 35 例无失败或质量差异（log/round3.json），不代表新版真实排序准确率。新增 4 组合成排序样例。下一轮处理并发和进度。
+
+## 七轮优化 4/7 · v1.4 分析路由与流式进度
+
+- 岗位和优缺点抽取按批次有界并发，结果保留原序。快速对比可选优缺点，进度显示节点与单岗分数。即时详情可复用本次快照。
+- 定向离线 43 项、前端构建通过，含双任务屏障、SSE 与详情复用。未测多实例、断网或线上并发。下一轮接入个人材料。
+
+## 七轮优化 5/7 · v1.5 个人材料核对
+
+- 当前简历下支持主动粘贴或选择 TXT/Markdown，岗位详情可按差距取回带来源的原文。能删除、重新查询和手动核对，不回填事实。
+- 46 项定向离线测试和前端构建通过，检索使用替身向量与重排，验证 Java/JavaScript、删除和降级。下一轮验收真实模型。
+
+## 七轮优化 6/7 · v1.6 业务评测与真实验收
+
+- eval.workbench_eval 支持独立临时库、首轮和重复请求、排序、延迟、模型用量及可选报价。22 项定向测试通过。11 条人工期望技能集合一致。4 组合成排序中 1.1 与 1.3 的 NDCG@3 为 0.8319 与 1.0，Spearman 为 0.7746 与 1.0。未取得独立人工排序标签。
+- 沙箱连接 GLM 首次出现 OpenAIConnectionError 和 502，本地检索成功。获准联网后重新运行，真实 API 服务栈经 TestClient 验收 5/5。首轮双岗 40931 ms，4 次完成调用，输入/输出 5036/691 token，日志含 JD 校验修复。复用 71 ms 且无模型调用，分数均为 89.58、17.38。即时分析 1728 ms，技能解释 1215 ms，本地 BGE 与重排检索 13931 ms。详见 log/workbench-live.json（本机）。未填单价，不估算费用。下一轮优化界面与交付。
+
+## 七轮优化 7/7 · v2.0 工作台体验与交付
+
+- 结果页显示信息范围、五项维度、条件冲突和详情定位。返回清单时恢复焦点，Markdown 可直接阅读，导出排除临时令牌与核对材料。已更新 README、架构、求职项目描述和演示脚本。
+- 补充 scripts.verify_browser。网页改用 SSE 后，原 PDF 验收脚本仍按普通 JSON 读取，现通过下载结果核对 PDF 页码。复测使用隔离 SQLite、临时端口、示例 PDF 与合成文本。浏览器中的当前简历选择使用测试夹具，分析走真实 GLM 与 BGE。
+- 后端离线 385 项通过（1 条 Starlette 弃用提醒）。Vue 构建、类型生成、Ruff 检查和格式、静态发布检查通过。Playwright 模拟接口 12/12，真实网页 2/2，真实服务用例 5/5 见第六轮。测试结束时 Vite 5178 未自动退出，仅关闭该测试进程后测试命令正常退出，临时 API 已自动关闭。
+- 复核真实截图发现，模型由 FastAPI 推断原文未提及的 Pydantic 和 RESTful。优化器与 Reflection 现按引用原句核对拉丁字母术语，排除明确标为待补充的字段。新案例见 implicit-stack 和 tests/test_iterations.py。修正后离线 386 项通过，Ruff 检查及格式通过。真实网页再次通过 2/2，核对了导出建议和临时令牌，服务已关闭。
+- 未做独立人工排序标注、重新构建 Docker 或多实例压测。后续优先由不同标注者复核真实脱敏岗位排序，再决定是否调整权重。迭代编号用于追溯，安装包版本保留 1.1.0。详见 [工作台验收记录](release/workbench-acceptance.md)。
+
+## 后续功能迁移计划交接（仅文档）
+
+- 已整理[JobPilot 功能迁移与迭代实施计划](JobPilot-功能迁移与迭代实施计划.md)，涵盖个人档案、定制简历、浏览器采集、投递材料、进度统计和面试复盘。R08–R13 均为待实施，未迁入第三方代码，未变更依赖或运行逻辑。
+- 文档核验已对照 6 个上游提交及其文件目录，检查本地引用、章节导航和 UTF-8 读取。本次不涉及运行时修改，未运行 pytest、浏览器、真实模型或第三方渲染服务验收。
+- 下一步按计划第 3 节核对完整工作区、准备隔离库和记录基线，随后从 08.1 的默认偏好开始。跨机器交接时需带齐七轮优化中尚未提交的源码。
+
+## R08 个人档案、项目事实与常用回答（2026-12-21）
+
+### 已完成
+
+- **08.1 持久化偏好**（`app/schemas/dossier.py`、`app/services/dossier.py`、`app/services/library.py`）：新增单行 `user_profile(id, revision, preferences_json, contact_json, target_roles_json, updated_at)`，`LibraryStore` 经 `schema_migrations` 表 + `INCREMENTAL_MIGRATIONS` 增量迁移（幂等，WAL 下不破坏旧库）。`GET /library/profile` 首次返回空对象默认值与 `revision=0`；`PUT /library/profile` 要求 `expected_revision` 匹配（乐观锁，冲突返回 409），清空字段后刷新不回填旧值。
+- **08.3 / 08.5 项目事实库**（`app/services/dossier.py`、`app/api/routes/dossier.py`）：`facts` + `fact_revisions`（联合主键 `(fact_id, revision)`），`kind` 支持项目/经历/教育/技能/成果；`group_id` 区分同名项目。状态机 `pending → confirmed → revoked`；修改生成新修订并回退 `pending`，旧修订保留可追溯。`POST /facts` 校验 `source_type` 与 `resume_id/material_id` 一致性，手工事实不得伪造简历/材料引用。`confirm` 前校验来源（简历版本/个人材料）仍存在，删除后确认返回 422。`DELETE /facts/{id}` 为软归档。
+- **08.4 事实候选推导**（`app/services/dossier.py::fact_candidates`）：`GET /library/runs/{id}/fact-candidates` 从 `SavedRun.report.candidate_profile` 纯 Python 推导项目/经历/教育/技能候选，不再调用一次 GLM；`_assert_resume_evidence` 要求引文可在简历原文逐字定位且 `group_id` 名称出现在引文中。摘要为空的经历/教育候选自动跳过。
+- **08.6 常用回答库**（`app/services/dossier.py`、`app/api/routes/dossier.py`）：`answer_entries` 表；`normalize_question` 仅做空白/大小写归一 + 显式同义词表，不引入隐式模糊碰撞；回答作用域按 `job > company > general` 分层匹配，跨公司隔离；敏感类别（身份证/健康/婚姻等）只存问题不存原值；过期、冲突、敏感、空值返回 `needs_confirmation` 或 `missing`。
+- **08.7 页面与事件**（`frontend/src/dossier.ts`、`frontend/src/components/DossierPanel.vue`、`frontend/src/components/LibraryPanel.vue`）：在「当前简历」下挂载「个人档案」折叠面板，分「默认条件 / 已确认经历 / 常用回答」三区；事实默认待核实、确认后才可用于生成，「本次允许」仅页面有效不持久化；日志事件 `dossier.updated`、`fact.confirmed`、`answer.saved`。
+- **08.2 接入单岗与多岗**（`frontend/src/components/LibraryPanel.vue`）：父组件在首次刷新时读一次 `GET /library/profile` 默认偏好，初始化「岗位筛选条件」的本次偏好；本次条件只影响本次请求，「保存为默认」才持久化，二者互不覆盖。
+
+### 实际验证
+
+- 定向新增测试 `tests/test_dossier.py`（8 项，档案往返/清空/409、事实生命周期与 revision、revision 冲突与归档、跨项目证据拒绝、来源删除后 confirm 失败、事实候选确定性推导、迁移幂等）与 `tests/test_answer_memory.py`（8 项，问题归一、作用域优先级、跨公司隔离、敏感不存原值、过期/冲突需确认、update/delete 往返）。
+- 后端全量离线 `pytest`：**402 passed**（1 条 Starlette 上游弃用警告；基线 386 + 本轮 16，分析依赖为测试替身，未调用真实模型）。`ruff check`、`ruff format --check`（106 个文件）通过。
+- 前端 `vue-tsc --noEmit && vite build` 通过。
+- 未验证项：事实候选的「报告详情入口」与材料命中旁的「核对并保存为事实」按钮尚未接到前端页面（后端接口与校验已就绪），留待 R09 定制简历与 R11 材料包中随真实使用场景接入；未调用真实 GLM/BGE，未重建 Docker。
+
+### 与计划的差异
+
+- 计划中建议的测试文件名为 `tests/test_materials.py` 等，本轮落地采用 `tests/test_dossier.py`、`tests/test_answer_memory.py` 分块命名；接口、表名与阈值与计划一致（计划第 3 节注明文件名均为建议设计）。
+
+## R09 按岗位定制简历、审核、版本与导出（2026-12-21）
+
+### 已完成
+
+- **09.3 M1 事实保护**（`app/business/resume_guard.py`，移植自 Resume-Matcher `resume_preservation.py`，Apache-2.0）：移植 `_novel_numbers`、`_is_date_like_number` 与 `_NUMBER_RE` 的数字/受保护字段判断，`guard_text` 输出 `pass / block / needs_confirmation`。本地扩展中文数量词（`_cn_to_int`/`_cn_numeric_claims`）、中文日期标记（`年月日`/`至今`）、责任升级（`参与→主导`）与否定反转检测。`2.0%` 与 `20%` 经 `Decimal.normalize` 后仍不合并，`C++/C#/.NET` 复用 `_unverified_terms` 保留分隔符。许可账本见 `docs/third-party.md`、`third_party/Resume-Matcher/LICENSE`、`THIRD_PARTY_NOTICES.md`。
+- **09.1/09.2 确定性初稿与复用改写**（`app/services/resume_variants.py::build_document`/`build_changes`）：从 `run_id + job_index` 的 `candidate_profile` 纯 Python 生成 `sections → entries → bullets` 文档，条目身份字段（学校/公司/日期/项目名）冻结在 `protected`；项目按命中必需/加分技能数降序、同分保持原序。复用 `resume_suggestions` 中能唯一定位到 bullet 的条目生成 `VariantChange`，无法定位的跳过不编造。
+- **09.4/09.5 审核、定稿与追溯**（`app/services/resume_variants.py`、`app/api/routes/variants.py`）：受限操作集 `accept / reject / edit / reorder / hide / restore`，每次保存与编辑前重跑 `guard_text`，新增数字/术语即 422；`expected_revision` 乐观锁，冲突 409；拒绝恢复原句，未决项不得默认接受。定稿要求无 `pending` 变更且冲突变更已拒绝，双击定稿幂等；`fork` 从已定稿版本新建草稿并记录 `parent_id`。`resume_variants`/`variant_revisions` 经增量迁移（version 2）幂等落地，不破坏旧库。
+- **09.6 本地导出**（`app/services/resume_variants.py`、`app/services/resume_docx.py`）：`GET /variants/{id}/export?fmt=md|json|html|docx` 仅对定稿开放。Markdown/JSON/HTML 本地生成；DOCX 经 `uv add python-docx`（1.2.0）生成真实 .docx（非 HTML 改后缀），`requirements.txt` 已重新导出。
+- **09.7 页面**（`frontend/src/variants.ts`、`components/VariantEditor.vue`、`components/VariantPreview.vue`、`App.vue`）：在岗位详情底部挂载「岗位版简历」，生成草稿、逐条接受/拒绝/编辑、隐藏/恢复条目、定稿、重新定制与四种下载。
+- **09.9 事件**：`variant.created`、`variant.approved`（`variant.change_rejected`/`variant.exported` 本轮未单独埋点，导出经统一请求日志覆盖）。
+
+### 实际验证
+
+- 定向新增测试：`tests/test_resume_guard.py`（9 项：上游兼容英文数字、`2.0%`/`20%` 不合并、中文数量词与百分比、中文日期不当作指标、`C++/C#` 保留分隔符、责任升级、否定反转）、`tests/test_variants.py`（7 项：确定性初稿、接受/拒绝后定稿、拒绝还原、编辑新增数字被拒、隐藏/排序、并发 409、fork）、`tests/test_resume_exports.py`（5 项：md/json/html/docx 内容与包结构、未定稿不可导出）。
+- 后端全量离线 `pytest`：**423 passed**（1 条 Starlette 上游弃用警告；基线 402 + 本轮 21，分析依赖为测试替身，未调用真实模型）。`ruff check`、`ruff format --check`（114 个文件）通过。
+- 前端 `vue-tsc --noEmit && vite build` 通过。
+- 未验证项：09.7/09.8 的可选 S3 渲染服务与 09.8 渲染契约未实施（默认本地 Word，不悄悄上传云端）；`generation_mode=assisted` 仅接受参数、尚未接入 LLM 辅助改写；未调用真实 GLM/BGE，未重建 Docker。
+
+### 与计划的差异
+
+- 创建入参的 `selected_project_ids` 未单独落地，改由审核操作的 `hide / restore` 等价实现「隐藏次要项目」；其余接口、表名、状态机与计划一致。测试文件名采用 `test_resume_guard.py`/`test_variants.py`/`test_resume_exports.py` 分块命名。
+
+## R10 浏览器采集当前岗位（2026-12-21）
+
+### 已完成
+
+- **10.1 离线页面夹具**（`extension/tests/fixtures/`）：`zh-job-detail.html`（中文招聘详情，含导航/联系方式应排除）、`jobposting-jsonld.html`（单个 JobPosting）、`generic-page.html`（通用页面）、`multi-posting.html`（多岗位列表）、`login-wall.html`（登录墙）、`missing-fields.html`（缺字段）六份，每份由测试断言预期正文、标题与禁止带入内容。
+- **10.2 抽取纯函数**（`extension/src/extract.ts`，M3 移植自 JobForgeX `content.js`，MIT，固定提交 `3731638…`）：移植 `text`/`pickMeta`/`guessTitle`/`guessCompany`/`guessDescription`/`guessLocation`/`prettify`/`cleanCompany`/`scrape`；本地按最小权限重构——去掉 DOM 写操作、自动展开、悬浮窗与网络请求；新增「用户选区优先」与「多岗位不拼接」；正文读取改用本地 `visibleText`（跳过 script/style/hidden，脚本文本不进正文）；结构化数据只 `JSON.parse` 并限制递归深度与字符串长度；去除整页 body 兜底；补中文城市识别与工作模式清洗；来源 URL 清理（去用户名/密码/片段/跟踪/会话参数）。
+- **10.3 数据契约**（`extension/src/deliver.ts`）：交接信封 `{version:1, type:"jobpilot.job-draft", session, expires_at, draft:{text,source,title,company,city}}`，正文 1–50000、标题/公司/城市 ≤240、来源 ≤2048 且仅 http(s)，清除跟踪与会话参数。
+- **10.4 最小权限**（`extension/manifest.json`）：仅 `activeTab`/`scripting`/`storage`/`tabs`，`host_permissions` 限定回环 `http://127.0.0.1/*`、`http://localhost/*`；`deliver.ts` 代码内再次校验投递目标必须为回环地址，默认 `http://127.0.0.1:8000/`。
+- **10.5 显式交接**（`extension/src/{popup,worker,deliver}.ts`）：弹窗先预览；点「带入 JobPilot」由 service worker 新建工作台标签，草稿按 tabId 存 `chrome.storage.session`（60 秒过期），加载完成后校验顶层窗口、origin 与路径后以 `world:'MAIN'` 向页面 `postMessage` 一次，`tabs.onRemoved`/跳转/过期均清理。
+- **10.6 网页接收与确认**（`frontend/src/importDraft.ts`、`App.vue`）：`message` 监听校验 `origin===window.origin`、`event.source===window`、类型、版本、一次性 session 标记与有效期；载荷一律作不可信草稿，仅转义展示标题/公司/城市（正文不渲染），不自动保存、不调模型；已有未确认草稿时先询问再覆盖；提供「带入编辑器 / 忽略」。脱敏事件 `import.draft_received`/`import.invalid_draft` 只记长度与来源有无，不含正文与 URL 查询串。
+- **10.7 复用现有入库与分析**：接收草稿走与 `JobImporter` 相同的 `acceptImportedJob` 填入编辑器；保存走既有 `POST /jobs`（同链接 409 → 用户确认后 `replace_existing=true`，已存在逻辑）；即时分析走 `POST /runs/instant`。未新增可匿名写库的扩展接口、未放宽 FastAPI CORS。
+- **10.8 可重复安装**（`extension/README.md`）：开发构建（esbuild 出 `dist/`）、加载已解压扩展、工作台地址配置、更新、卸载、权限说明与「复制纯文本」兜底；构建产物不含上游请求、密钥、远程脚本或调试原文。后端 `POST /jobs` 冲突处新增 `import.revision_conflict` 脱敏事件。
+
+### 实际验证
+
+- 定向测试 `extension/tests/extract.spec.ts`（vitest + jsdom，16 项）：URL 参数清理（token/session/utm 去除、非 http/带凭据/超长拒绝）、`parseJobPostings`（数组与 @graph 嵌套、非法 JSON 与超长脚本跳过）、中文城市识别与空结果（远程/Full-time 返回空）、脚本文本不进正文、选区优先、多岗位不拼接、超长 JD 截断到 50000、中文详情（标题/公司/城市/正文，不含联系方式与导航）、唯一 JobPosting、通用页面、登录墙与缺字段页。`npm run typecheck`、`npm run build`（出 `extension/dist/`）通过。
+- 新增 eval `extension-multi-posting`、`extension-token-url` 写入 `eval/datasets/workbench_regressions.json`，JSON 校验通过。
+- 后端全量离线 `pytest`：**423 passed**（无新增后端用例，回归未破坏；`import.revision_conflict` 日志由既有 409 用例覆盖）。`ruff check`、`ruff format --check`（114 个文件）通过。
+- 前端 `vue-tsc --noEmit && vite build` 通过。
+- 未验证项：真实浏览器扩展加载与「扩展 → 工作台」端到端交接未在本机自动化（需 Chrome/Edge 手动加载 `dist/` 验证）；本轮未调用真实模型、未重建 Docker。已按计划如实记录，不把 16 项纯函数单测描述为真实浏览器验证。
+
+### 与计划的差异
+
+- 计划未指定扩展构建工具，本轮采用 esbuild + 独立 `extension/package.json`（devDeps：typescript、esbuild、vitest、jsdom、@types/chrome、@types/node、@types/jsdom），测试用 vitest + jsdom，构建产物 `extension/dist/` 不进主站。真实浏览器端到端测试（计划 7.2 第 2 条）改为文档化的手动验收路径，未在 CI 中加载 MV3 扩展。
+- 计划建议 `extension/src/{extract,popup,worker,deliver}.ts`，本轮额外增加 `extract-injected.ts`（注入页面暴露 `__jobpilotScrape` 供弹窗二次调用），其余文件名与计划一致。
+
+## R11 优先级、ATS 自检与投递材料（2026-12-21）
+
+### 已完成
+
+- **11.1 岗位处理顺序**（`app/business/priority.py` + `GET /library/runs/{id}/priorities`）：按确定性事实分组——`applied/interview/closed` 转 `followup`、解析/匹配失败转 `needs_info`、明确硬条件冲突转 `conflict`、缺关键条件转 `confirm`、其余 `ready`。组内按「有意向 → 有效截止日临近 → 原匹配分降序 → 原索引」稳定排序，已过截止单独标记、未知日期放后；冲突分组不覆盖原匹配分（分数仅作标签）。
+- **11.2 ATS 适配层**（`app/business/ats_review.py`，M2 移植自 Resume-Matcher `ats.py`/`text_match.py`，Apache-2.0，固定提交 `ebd3a1c…`）：移植 `compute_date_consistency`、`compute_section_completeness` 与 `keyword_in_text`（CJK 子串 + 拉丁术语边界）；标题匹配与技能覆盖按计划改用本地 JD 原文、中文边界与别名规则（复用 `match_key`/`skill_pattern`），不引入上游 `compute_ats_score` 的权重，不回写 `MatchResult`。纯函数把 `ResumeDocument` 转成检查输入，联系方式仅提供存在性标志（未知时标「未提供」）。
+- **11.3 诊断项**（`GET /library/variants/{id}/ats-review`）：依次检查章节与联系方式、目标职位名、必需/加分技能覆盖、日期格式一致性、时间顺序、正文读回（Markdown 导出并读回）。中文日期识别 `2025.09 / 2025年9月 / 2025-09 / 至今`；无法解析标 `unknown`，空分母不输出百分比。
+- **11.4 可验证对照**：同规则版本下返回「原始简历 / 选定版本」各检查状态与细节，只展示缺失名称与出现位置，不生成学习计划或第二份技能解释。
+- **11.5–11.6 材料包契约与渠道模板**（`app/schemas/application_kit.py`、`app/business/application_writer.py`、`app/services/application_kits.py`）：`application_kits`/`kit_items` 经增量迁移 version 3 落地。渠道 `greeting/email/cover_letter/qa`，招呼语含具体岗位与相关经历、邮件含主题/称呼/附件提醒/落款、求职信分「动机/事实依据/期待沟通」、问答逐题给出依据与待补充项。长度目标为产品选项，不声称平台限制。
+- **11.7 辅助写作**（`app/agents/application_writer.py`）：用户主动开启 `mode=assisted` 且服务容器有 LLM 才调用；只发送已确认可发送事实，逐条跑 R09 `guard_text` 保护、字数与引用校验，失败退回本地模板。薪资/到岗时间/工作许可只使用确认回答，未确认占位不可导出。
+- **11.8 编辑与交付**（`app/api/routes/kits.py`）：`GET/PATCH /kits`、`POST /kits/{id}/approve`、`GET /kits/{id}/export`；逐项复制/编辑（编辑后重新审核）、Python 标准库打包 ZIP（仅含定稿条目与版本清单，文件名清洗防路径穿越）。日志 `priority.computed`/`ats.reviewed`/`kit.generated`/`kit.exported` 不含正文。
+
+### 实际验证
+
+- 新增测试 `tests/test_priority.py`（5）、`tests/test_ats_review.py`（7）、`tests/test_application_kits.py`（6）= **18 passed**：冲突/未知分组、近截止与过期、空分母、中文日期、Java/JavaScript 边界、不同岗位版本互用、招呼语缺失经历标待确认、草稿不可导出、问答逐题确认。
+- 后端全量离线 `pytest`：**441 passed**（R10 基线 423 + R11 新增 18）。`ruff check`、`ruff format --check`（124 个文件）通过。
+- 前端 `vue-tsc --noEmit && vite build` 通过；新增 `frontend/src/kits.ts`、`components/AtsReview.vue`、`components/ApplicationKit.vue`，挂载到岗位详情底部与定稿版本内。
+- 新增 eval `ats-keyword-boundary`、`kit-invented-offer`、`priority-conflict-high-score` 写入 `eval/datasets/workbench_regressions.json`。
+- 未验证项：`mode=assisted` 的真实 GLM 润色未调用（无真实模型授权），本轮以本地模板路径验证；`GET /runs/{id}/priorities` 的交互入口（优先分组展示）尚未接前端，后端接口与纯函数已覆盖。
+
+### 与计划的差异
+
+- 计划建议测试文件名 `test_priority.py`/`test_ats_review.py`/`test_application_kits.py`，本轮一致；接口、表名、状态机与计划一致。确定性模板落地于 `app/business/application_writer.py`（计划仅列 `app/agents/application_writer.py`），辅助润色置于 `app/agents/application_writer.py`，符合「纯规则在 business、模型在 agents」的约定。
+
+## R12 投递时间线、反馈识别、提醒与求职统计（2026-12-21）
+
+### 已完成
+
+- **12.1 迁移**（`app/services/library.py` 增量迁移 version 4）：新增 `application_attempts`（唯一键 `(job_id, ordinal)`）、`application_events`、`reminders` 三表，按岗位/时间/待办状态建索引；幂等 DDL，`schema_migrations` 记录版本。时刻存 UTC，展示用用户时区，旧 `applications.deadline` 保留日期语义。
+- **12.2 兼容旧记录**（`app/services/tracking.py::_migrate_legacy`）：创建首个 attempt 时把旧 `applications` 行转成唯一 `legacy_snapshot` 事件，保留当时阶段/备注/截止/更新时间；不把 `updated_at` 当投递日（`applied_at` 留空待用户补全），重复迁移不增行。
+- **12.3 状态机**（`TrackingStore.create_attempt`/`add_event`）：`POST /applications/{job_id}/attempts` 建准备记录（`variant_id/variant_revision/kit_id` 可空，关联时校验归属与定稿）；`POST /attempts/{id}/events` 接收 `kind/occurred_at/expected_revision/idempotency_key/supersedes_id`，允许全部 10 种事件。幂等键先于版本校验（同键同载荷返回原结果、同键不同内容 409、版本不符 409），误操作用 `corrected`+`supersedes_id` 保留轨迹。
+- **12.4 投影回旧看板**（`_project`）：`submitted/replied/written_test→applied`、`interview→interview`、`offer/rejected/withdrawn/closed→closed`，细分结果写入 attempt `outcome`；旧 `PUT /applications/{id}` 与新事件共用一次事务，仅编辑备注不产生「已投」事件。`GET /applications/{job_id}/timeline` 按轮次、时刻与稳定 ID 返回。
+- **12.5–12.6 反馈识别**（`app/business/feedback.py` + `POST /feedback/preview`）：接受粘贴文本或单张截图（复用本机 OCR），本地正则提取公司/职位/日期/事件候选，返回 `candidates[]/matched_job_ids[]/ambiguous_fields[]`，无写库副作用、不调模型。电话/邮箱/会议凭据先屏蔽；事件关键词按「拒绝 → 录用 → 笔试 → 面试 → 回执」定优先级，避免「未通过本次面试」被误判为面试；相对日期无绝对日期标 `ambiguous`。同公司同标题岗位全部进入 `matched_job_ids` 供选择。
+- **12.7 提醒**（`TrackingStore` + 路由）：`GET /reminders?from&to`（只返回 open）、`POST /attempts/{id}/reminders`、`PATCH /reminders/{id}`（`revision` 乐观锁）、`GET /reminders/{id}/calendar.ics`（稳定 UID、换行折叠）。首版仅打开页面时计算，不后台推送。
+- **12.8 统计**（`app/business/application_stats.py` + `GET /application-stats?from&to&group_by`）：只计有 `submitted` 且日期在左闭右开区间内的 attempt，`legacy_snapshot` 且无提交日期单列 `unknown_date`；自动收件回执与本人催问不计反馈；`pending` 为已投未决轮次；`decided_offer` 分母 = 录用 + 拒绝，分母为零返回 null；按渠道/版本/岗位分组，少于 5 次标 `small_sample`，只描述不归因。
+- **前端**：新增 `frontend/src/tracking.ts`、`components/ApplicationTimeline.vue`、`components/FollowUpList.vue`、`components/ApplicationStats.vue`；在 `ApplicationBoard.vue` 顶部挂统计与提醒，岗位卡片内展开时间线（记录新轮次/事件/提醒、识别回执消息并填入候选事件）。
+
+### 实际验证
+
+- 新增测试 `tests/test_tracking.py`（10）、`tests/test_feedback.py`（6）、`tests/test_application_stats.py`（4）= **20 passed**：旧库升级为 `legacy_snapshot` 且不把 `updated_at` 当投递日、迁移只跑一次、事件投影回旧看板、幂等重试返回原事件、同键不同内容 409、错误版本 409、`corrected` 保留轨迹、提醒生命周期、跨时区解析、相对日期 ambiguous、凭据屏蔽、重复 OCR 无副作用、同公司同岗位全匹配、验收固定断言（投递 4 / 未知 1 / 反馈 2/4 / 面试 1/4 / 录用 1/4 / 已决录用 1/2）、空分母返回 null、小样本分组隐藏比率。
+- 后端全量离线 `pytest`：**461 passed**（R11 基线 441 + R12 新增 20）。`ruff check`、`ruff format --check` 通过。
+- 前端 `vue-tsc --noEmit && vite build` 通过。
+- 新增 eval `feedback-relative-date`、`duplicate-submission`、`stats-legacy-unknown` 写入 `eval/datasets/workbench_regressions.json`。
+
+### 与计划的差异
+
+- 计划建议测试文件名 `test_tracking.py`/`test_feedback.py`/`test_application_stats.py`，本轮一致；接口、表名、状态机与统计口径与计划一致。
+- 反馈「人工确认关联」复用 12.3 的事件写入（用户选中候选事件后经 `POST /attempts/{id}/events` 落库），未单独新增 confirm 端点；`FeedbackConfirm` 契约保留为后续可选前端直连路径，本轮前端用「填入候选 → 核对时间 → 保存事件」完成同等闭环。
+- 提醒窗口 `from`/`to` 与统计 `from`/`to` 均以 `alias="from"` 暴露，与计划文档的查询串一致。
+- R12 为 R 实现（参考 S4/S7），无新增第三方代码，`docs/third-party.md` 无变更。
+
+## R13 公司资料、面试准备、模拟练习与复盘（2026-12-21）
+
+### 已完成
+
+- **13.1 确定上下文**（`app/services/interview_sessions.py::_resolve_context`）：`POST /interview-sessions` 二选一校验 `attempt_id` 或 `run_id + job_index`。`attempt_id` 经 `application_attempts.variant_id` 冻结到当时定稿版本的 `run_id + job_index`（未绑定版本返回明确错误，不默认当前简历）；`run_id + job_index` 用于无实投版本时以历史报告准备，`source_label` 明确标注来源。旧 `GET /runs/{id}/interview/{index}` 离线面试卡保持不变。
+- **13.2 公司资料卡**（增量迁移 version 5 `company_notes`）：`GET/POST /jobs/{id}/company-notes`、`PATCH/DELETE /company-notes/{id}` 维护；`title/source_url/excerpt/observed_on/category/revision`，链接仅作来源、无自动抓取，分区 `company_fact/job_text/personal_judgment/unverified`，冲突来源并列展示，不编造融资/薪资/团队规模。
+- **13.3–13.4 有依据的题目与 STAR+R**（`app/business/interview_plan.py`）：复用 `prepare_interview` 的确定性题目，覆盖项目深挖、技术思路、协作行为、待验证项与反问五类；每题带 `question_id/category/prompt/jd_refs/fact_refs/outline/missing_fields`，证据只取自原报告 grounded 引用。STAR+R 五栏（情境/任务/本人行动/结果/反思）每栏引用对应原句，缺数字/分工/结果时 `needs_input` 与 `missing_fields` 标「请本人补充」。
+- **13.5 逐题练习**（`app/agents/interview_coach.py` + `app/services/interview_sessions.py`）：增量迁移 version 5 `interview_sessions`/`interview_turns`；`POST /interview-sessions/{id}/answers` 校验题目属于本会话；默认本地核对结构（有据/表达建议/待核实事实、最多一次追问、不预测通过率），`assisted` 仅在明确授权且服务容器有 LLM 时调用、失败退回本地且保留回答。
+- **13.6 复盘**（`app/api/routes/interviews.py`）：`POST /interview-sessions/{id}/debrief` 可把一句回答存为 R08 待确认事实或常用回答；`GET /interview-sessions/{id}` 恢复、`export.md` 下载、`DELETE` 删除。模拟练习只写面试表、不写 `application_events`，不进入投递统计。
+- **前端**：新增 `frontend/src/interview.ts`、`components/CompanyNotes.vue`、`components/InterviewPractice.vue`，挂载到岗位详情历史视图（面试卡下方）。
+
+### 实际验证
+
+- 新增测试 `tests/test_interview_sessions.py`（5）、`tests/test_interview_grounding.py`（8）= **13 passed**：无实投版本拒绝、attempt 冻结版本、公司资料增删改查、回答/复盘/导出/删除、计划不虚构 Docker/20% 提速、缺结果标记「请本人补充」、串题提交拒绝、模拟练习不污染投递时间线、同公司资料不混淆、冲突来源并列、本地反馈无模型调用且标记未核实数字。
+- 后端全量离线 `pytest`：**474 passed**（R12 基线 461 + R13 新增 13）。`ruff check`、`ruff format --check`（139 个文件）通过。
+- 前端 `vue-tsc --noEmit && vite build` 通过。
+- 新增 eval `interview-wrong-variant`、`interview-unsupported-result`、`practice-not-an-interview` 写入 `eval/datasets/workbench_regressions.json`。
+
+### 与计划的差异
+
+- 计划建议测试文件名 `test_interview_sessions.py`/`test_interview_grounding.py`，本轮一致；接口、表名、上下文解析与统计隔离与计划一致。
+- `company_notes` 表在计划所列字段基础上增加 `category` 字段，用于承载 13.2 的「公司公开事实 / 岗位原文 / 本人判断 / 待核实」四分区要求。
+- 反馈「人工确认关联」与「存为 R08 事实/常用回答」复用 `DossierStore.add_fact/add_answer`，`assisted` 真实 GLM 反馈未调用（无真实模型授权），以本地核对路径验证。
+
+### R08–R13 全部完成
+
+六轮迭代（R08 个人档案、R09 定制简历、R10 浏览器采集、R11 优先级/ATS/投递材料、R12 投递时间线/反馈/提醒/统计、R13 公司资料/面试准备/练习/复盘）已全部交付。后端全量离线回归 **474 passed**，Ruff 与格式检查通过，前端类型检查与构建通过；`docs/decisions.md` 新增 ADR-082～088，`docs/progress.md`、`docs/third-party.md`、`eval/datasets/workbench_regressions.json` 已同步。保留既有功能与用户数据（增量迁移 version 1–5 幂等落地），未扩大开发范围，未将 mock 结果描述为真实模型验证。
+
+## R10 扩展补充：BOSS 直聘（zhipin.com）详情页适配（2026-12-27）
+
+### 背景
+
+用户反馈扩展在 BOSS 直聘只能识别到左侧岗位导航栏、抓不到岗位信息。定位到两个根因：① 用户停留在搜索页 `/web/geek/jobs?city=…&query=…`（非岗位详情页），该页无岗位正文；② `extension/src/extract.ts` 的站点选择器从未适配 `zhipin.com`（只覆盖海外站）。
+
+### 已完成
+
+- `guessTitle/guessCompany/guessLocation/guessDescription` 新增 `zhipin.com` 分支：独立详情页 `.job-banner .name h1`/`.job-sec-text`/`.sider-company .company-info .name`，以及搜索页右侧详情面板 `.job-detail-box` 的 `.job-name`/`.job-sec-text`/`.boss-info-attr .name`。
+- 新增离线 fixture `extension/tests/fixtures/boss-job-detail.html`、`boss-search-panel.html`，`extract.spec.ts` 增加两条用例（详情页与搜索页面板路径）。
+
+### 实际验证
+
+- 扩展 `vitest`：**18 passed**（原 16 + 新增 2）；`tsc --noEmit` 与 `node build.mjs`（产出 `dist/`）通过。
+- 验证为离线 jsdom fixture，**未**在真实 BOSS 页面做端到端实测（登录墙）。
+
+### 与计划的差异
+
+- 本轮为计划外修复（用户反馈），仅改扩展提取逻辑，主站后端、Schema、SQLite 无变化。选择器参考公开 DOM 手册、为自有实现，无新第三方代码。见 ADR-089。
+
+## R10 扩展修复：点击「带入 JobPilot」不弹横幅（2026-12-27）
+
+### 现象与根因
+
+用户点「带入 JobPilot」后新标签页正常打开 `http://127.0.0.1:8000/`，但前端未出现「收到岗位草稿」横幅。定位 `extension/src/worker.ts::getOrigin`：返回 `safeWorkbench(...)` 的完整地址（带尾斜杠 `http://127.0.0.1:8000/`），而 `deliver` 用 `new URL(tab.url).origin`（不含尾斜杠 `http://127.0.0.1:8000`）比对，两者永不相等，`deliver` 提前 `return`、`postMessage` 从未执行。
+
+### 修复
+
+`getOrigin` 改为返回 `new URL(safeWorkbench(...)).origin`，使 pending 的 origin 与 tab.url 的 origin 一致。
+
+### 实际验证
+
+扩展 `tsc --noEmit`、`vitest`（18 passed）、`node build.mjs` 通过；真实端到端（点带入→横幅弹出）需用户重载扩展后手动确认。
+
+## 岗位分析失败修复：结构化输出 function_calling 降级 json_schema（2026-12-27）
+
+### 现象与根因
+
+真实岗位分析返回「解析失败：Model response must contain exactly one schema tool call.」。日志 `structured_schema=JobProfileDraft`、`structured_issue=invalid_tool_arguments`，业务层一次 repair 重试仍失败。根因：GLM-4.7 的 function calling 对复杂 schema 间歇性返回 0 个或无法解析的 tool call（`invalid_tool_calls` 非空），是既有 `glm-intermittent-structured-output` 问题的复现，且两次均失败未触发任何降级。
+
+### 修复
+
+`LLMClient.structured` 在 function_calling 路径失败时自动降级到既有 json_schema（JSON mode）路径重试一次，不放松校验；默认仍走 function_calling。详见 ADR-090。
+
+### 实际验证
+
+- 新增 `tests/test_infrastructure.py::test_function_calling_falls_back_to_json_schema`（注入 `FallbackFakeModel` 模拟 function_calling 返回 invalid_tool_calls 后 json_schema 兜底成功）。
+- 后端全量离线 `pytest`：**475 passed**（基线 474 + 新增 1）；`ruff check` 与 `ruff format --check` 通过。
+- 真实 GLM 端到端为手动验收路径，未以 mock 结果冒充真实模型验证。
+
+## 岗位分析失败修复（二）：GLM-5-Turbo json_schema 兜底失效，改 json_object + 修复重试（2026-12-27）
+
+### 现象与根因
+
+用户改用 `glm-5-turbo` 后再次分析失败，报「解析失败：Model response failed schema validation.」。日志 `structured_schema=JobProfileDraft`、`structured_issue=schema_validation`，且出现 `llm.fallback_json_schema` 后仍失败。用真实模型离线抓包定位到两层根因：
+
+1. ADR-090 的降级目标是 `with_structured_output(method="json_schema")`，它发送 OpenAI 的 `response_format={"type":"json_schema",…}`；GLM 不支持该类型，忽略后返回**带 markdown 代码围栏的 JSON**（` ```json … ````），LangChain 的 JSON-schema 解析器原样交给 pydantic，`json_invalid` 直接失败——即降级路径本身对 GLM 就是坏的。
+2. function_calling 主路径对复杂 JD 间歇性返回无效 tool call，原逻辑失败后没有修复重试，只有一步失效降级。
+
+### 修复
+
+- `LLMClient.structured`：function_calling 失败后**先做一次有界修复重试**（沿用 `call_tool` 的通用修复话术，不泄露错误正文），仍失败才降级。
+- 降级路径由 `json_schema` 改为 `json_object`：`response_format={"type":"json_object"}` + 把 `schema.model_json_schema()` 注入提示词（否则模型会自造字段名，实测曾返回 `job_title` 而非 `title`），再用 `_extract_json_object` 容忍围栏/前后噪声解析，最后 `model_validate` 不放松校验。
+- 新增模块级 `_extract_json_object`（剥围栏 → 直接解析 → 取首个 `{…}` 兜底）。
+
+### 实际验证
+
+- 新增 `test_function_calling_repairs_then_falls_back_to_json_object`（围栏 JSON 兜底成功，3 次调用）与 `test_function_calling_repair_succeeds_without_fallback`（修复成功，2 次调用）。
+- 后端全量离线 `pytest`：**476 passed**（基线 475 + 新增 2 − 重写 1）；`ruff check` / `ruff format --check` 通过。
+- 真实 GLM-5-Turbo 端到端：`structured()` 成功返回 `JobProfileDraft`（title/required_skills/evidence 字段名正确）；`_structured_json_object` 兜底路径同样返回合法 schema。此为真实模型验证，未以 mock 结果冒充。
+
+
+
+

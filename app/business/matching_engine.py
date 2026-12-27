@@ -368,3 +368,104 @@ def _weighted_score(dimensions: list[tuple[float, float]]) -> float | None:
     total_weight = sum(weight for weight, _ in dimensions)
     score = 100 * sum(weight * value for weight, value in dimensions) / total_weight
     return round(score, 2)
+
+
+class EvidenceMatchingEngine(MatchingEngine):
+    """Versioned scoring for new runs. Qualifications stay outside the score."""
+
+    weights = {"必需技能": 35, "加分技能": 10, "职责相关性": 30, "技能实践": 15, "相关经历": 10}
+
+    def _project_similarity(self, projects, responsibilities):
+        if not projects or not responsibilities:
+            return 0.0, False, []
+        texts = [_project_text(p) for p in projects] + responsibilities
+        vectors = self.embedding.embed_documents(texts)
+        _validate_vectors(vectors, expected_count=len(texts))
+        best = []
+        evidence = []
+        for duty, vector in zip(responsibilities, vectors[len(projects) :], strict=True):
+            value, index = max(
+                (_cosine(vector, project), i) for i, project in enumerate(vectors[: len(projects)])
+            )
+            best.append(min(1.0, max(0.0, value)))
+            evidence.append(
+                f"职责「{duty}」最相关项目「{projects[index].name}」"
+                f" {best[-1]:.3f} ({self.embedding.model_id})"
+            )
+        return round(sum(best) / len(best), 6), True, evidence
+
+    def match(self, candidate: CandidateProfile, job: JobProfile) -> MatchResult:
+        base = super().match(candidate, job)
+        required = base.matched_required_skills + base.missing_required_skills
+        preferred = base.matched_preferred_skills + base.missing_preferred_skills
+        skills = required + preferred
+        projects = candidate_skill_evidence(CandidateProfile(projects=candidate.projects), skills)
+        experience = candidate_skill_evidence(
+            CandidateProfile(experiences=candidate.experiences), skills
+        )
+        matched = set(base.matched_required_skills + base.matched_preferred_skills)
+        levels = {}
+        for name in skills:
+            key = match_key(name)
+            levels[name] = (
+                "经历佐证"
+                if key in experience
+                else "项目佐证"
+                if key in projects
+                else "技能或课程提及"
+                if name in matched
+                else "未见证据"
+            )
+        components = {}
+        if required:
+            components["必需技能"] = base.required_skill_coverage
+        if preferred:
+            components["加分技能"] = base.preferred_skill_coverage
+        if base.project_similarity_available:
+            components["职责相关性"] = base.project_similarity
+        if skills and (candidate.projects or candidate.experiences):
+            components["技能实践"] = sum(
+                level in {"经历佐证", "项目佐证"} for level in levels.values()
+            ) / len(skills)
+        if skills and candidate.experiences:
+            components["相关经历"] = sum(level == "经历佐证" for level in levels.values()) / len(
+                skills
+            )
+        dimensions = [(self.weights[name], value) for name, value in components.items()]
+        score = _weighted_score(dimensions)
+        available = sum(w for w, _ in dimensions)
+        level = (
+            "较完整"
+            if available >= 75
+            else "部分"
+            if available >= 45
+            else "有限"
+            if available
+            else "不足"
+        )
+        evidence = [s for s in base.evidence if not s.startswith("score ")]
+        evidence.append(f"评分 1.3 · 可用权重 {available}/100，缺失维度不计分。硬条件单独核对。")
+        if available:
+            evidence.extend(
+                f"{name} {value:.1%} × 实际权重 {self.weights[name] / available:.1%}"
+                for name, value in components.items()
+            )
+        log_event(
+            logger,
+            "match.scored",
+            node="calculate_matches",
+            job_index=job.job_index,
+            status="success" if available else "unavailable",
+            item_count=len(components),
+        )
+        return MatchResult.model_validate(
+            {
+                **base.model_dump(),
+                "score_version": "1.3",
+                "score": score,
+                "evidence": evidence,
+                "score_components": components,
+                "skill_levels": levels,
+                "information_level": level,
+            }
+        )
