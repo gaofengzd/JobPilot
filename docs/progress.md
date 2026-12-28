@@ -1618,6 +1618,7 @@ ADR-047（术语匹配器兼保留分隔符形式）。
 ### 远端与本地闸门
 
 - 提交 `b6a8af177536ac03f49456439d0ad713a968a40d` 已推送 `main`。实际 [GitHub Actions run 52287222786](https://github.com/gaofengzd/JobPilot/actions/runs/52287222786) 的 `offline`（job 161701625552）与 `extension`（job 161701625197）均为 completed / success，未以历史 run 或本地结果代替。
+- 后续验证工具提交 `f96d8bae2f3f317ada1b8af69e1334ff559ab352` 的 [GitHub Actions run 52300603198](https://github.com/gaofengzd/JobPilot/actions/runs/52300603198) 也已完成：offline（job 161746258485）与 extension（job 161746257832）均 success，包含冻结盲评集检查。证据为 `log/remote-ci-f96d8ba.json`；汇总 JSON 为 `docs/release/external-acceptance-2026-12-28.json`。
 - 推送前实测 Ruff 检查与格式、Python **528 passed**（1 条 Starlette 上游弃用提醒）、Vue 构建、浏览器 **18 passed**、扩展 typecheck/build 与 **26 passed**。类型/库契约生成、19/19 问题索引、发布检查、连续空库/v5 库和 `git diff --check` 均通过；组合命令的 5 分钟超时只中断了后续扩展步骤，扩展随后独立完整通过。
 
 ### 容器实测

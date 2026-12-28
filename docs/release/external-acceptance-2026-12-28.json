@@ -11,6 +11,18 @@
       "extension": "success"
     }
   },
+  "external_validation_remote_ci": {
+    "status": "passed",
+    "commit": "f96d8bae2f3f317ada1b8af69e1334ff559ab352",
+    "run_id": 52300603198,
+    "url": "https://github.com/gaofengzd/JobPilot/actions/runs/52300603198",
+    "jobs": {
+      "offline": "success",
+      "extension": "success"
+    },
+    "frozen_dataset_check": "passed",
+    "evidence": "log/remote-ci-f96d8ba.json"
+  },
   "latest_local_regression": {
     "python": {"passed": 535, "warnings": 1},
     "blind_eval_tests": {"passed": 7},

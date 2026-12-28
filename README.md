@@ -203,7 +203,7 @@ docker run --rm --env-file .env -e EMBEDDING_MODEL_PATH=/models/bge-large-zh-v1.
 
 汇总证据：[external-acceptance-2026-12-28.json](docs/release/external-acceptance-2026-12-28.json)。
 
-- 提交 `b6a8af1` 对应的 [GitHub Actions](https://github.com/gaofengzd/JobPilot/actions/runs/52287222786) 已实际通过，`offline` 与 `extension` 均为 success。
+- 提交 `b6a8af1` 对应的 [GitHub Actions](https://github.com/gaofengzd/JobPilot/actions/runs/52287222786) 已实际通过，`offline` 与 `extension` 均为 success。验证工具提交 `f96d8ba` 的 [run 52300603198](https://github.com/gaofengzd/JobPilot/actions/runs/52300603198) 也已通过同一组 job，包含冻结盲评集检查。
 - `jobpilot:1.1-external` 实测 healthy、非 root、真实本地 BGE 重排、SQLite 写入后重启一致、历史读取与最小 Markdown 导出通过。无权重时检索返回受控错误，历史与导出继续可用。完整结果见 `docs/progress.md`。
 - 可用以下命令复跑合成容器验收。它使用模型替身预置历史，不读取用户库、不调用真实 GLM；本地 BGE 权重路径按实际位置传入。
 
