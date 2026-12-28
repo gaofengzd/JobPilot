@@ -1,3 +1,4 @@
+import argparse
 import os
 import socket
 import subprocess
@@ -15,6 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-url", default="", help="Public HTTPS BOSS job detail URL")
+    parser.add_argument("--browser-channel", choices=["msedge"], default="msedge")
+    args = parser.parse_args()
     if not (ROOT / "frontend/dist/index.html").is_file():
         raise SystemExit("Build frontend first: npm --prefix frontend run build")
     if not (ROOT / "extension/dist/manifest.json").is_file():
@@ -36,16 +41,23 @@ def main() -> int:
                     raise RuntimeError("Temporary API failed to start")
                 sleep(0.05)
             result = subprocess.run(
-                ["node", "tests/handoff.e2e.mjs"],
+                [
+                    "node",
+                    "tests/live-handoff.e2e.mjs" if args.source_url else "tests/handoff.e2e.mjs",
+                ],
                 cwd=ROOT / "extension",
                 env={
                     **os.environ,
                     "JOBPILOT_TEST_URL": f"http://127.0.0.1:{port}",
                     "JOBPILOT_EXTENSION_DIR": str(ROOT / "extension" / "dist"),
-                    "JOBPILOT_PROFILE_TEMP": str(Path(tmp) / "chromium-profile"),
+                    "JOBPILOT_PROFILE_TEMP": str(
+                        Path(tmp) / ("edge-profile" if args.source_url else "chromium-profile")
+                    ),
+                    "JOBPILOT_SOURCE_URL": args.source_url,
+                    "JOBPILOT_BROWSER_CHANNEL": args.browser_channel,
                 },
                 check=False,
-                timeout=120,
+                timeout=180 if args.source_url else 120,
             )
             return result.returncode
         finally:

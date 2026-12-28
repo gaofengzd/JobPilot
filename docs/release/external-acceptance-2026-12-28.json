@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-28",
+  "version": "1.1.0",
+  "r14_r25_remote_ci": {
+    "status": "passed",
+    "commit": "b6a8af177536ac03f49456439d0ad713a968a40d",
+    "run_id": 52287222786,
+    "url": "https://github.com/gaofengzd/JobPilot/actions/runs/52287222786",
+    "jobs": {
+      "offline": "success",
+      "extension": "success"
+    }
+  },
+  "latest_local_regression": {
+    "python": {"passed": 535, "warnings": 1},
+    "blind_eval_tests": {"passed": 7},
+    "browser_fixtures": {"passed": 18},
+    "extension_unit_tests": {"passed": 26},
+    "ruff": "passed",
+    "format": "passed",
+    "release_check": "passed",
+    "problem_index": "19 covered, 0 pending",
+    "frozen_dataset_check": "passed"
+  },
+  "docker": {
+    "status": "passed",
+    "image": "jobpilot:1.1-external",
+    "image_id": "sha256:b16d05cf642878733493598e8a7154ac35a925d4f4e57650910fa5078b69f45f",
+    "user": "jobpilot",
+    "health": "healthy",
+    "web_http_status": 200,
+    "search_hits": 1,
+    "reranked": true,
+    "restart_verified": true,
+    "history_and_export_verified": true,
+    "degraded_history_and_export_verified": true,
+    "degraded_retrieval_error": "MatchCalculationError",
+    "seed_mode": "injected_services",
+    "external_model_calls": 0,
+    "evidence": "log/docker-acceptance.json"
+  },
+  "real_llm_synthetic_input": {
+    "status": "passed",
+    "model": "glm-5-turbo",
+    "synthetic_input": true,
+    "checks": {
+      "first_pair": {"ok": true, "scores": {"0": 89.58, "1": 17.38}, "ms": 155885},
+      "repeat_pair": {"ok": true, "completed_calls": 0, "ms": 295},
+      "instant": {"ok": true, "pros_cons": 1, "ms": 1796},
+      "definition": {"ok": true, "ms": 1279},
+      "local_search": {"ok": true, "reranked": true, "completed_calls": 0, "ms": 70244}
+    },
+    "physical_calls": 6,
+    "input_tokens": 6289,
+    "output_tokens": 791,
+    "estimated_cost_cny": null,
+    "grounding_warning": "One JD required a controlled repair for unmarked skill classification; unverifiable fields were filtered",
+    "human_quality_claim": false,
+    "evidence": "log/workbench-live-external.json"
+  },
+  "boss_edge": {
+    "status": "platform_limited",
+    "browser": "msedge",
+    "browser_version": "159.0.4402.78",
+    "temporary_profile": true,
+    "source_url": "https://www.zhipin.com/job_detail/83fd81bc330e07750nZ73NW4EVtS.html",
+    "http_status": 200,
+    "navigation_url": "https://www.zhipin.com/web/passport/zp/security.html",
+    "raw_html_length": 41402,
+    "final_page": "about:blank",
+    "extraction_verified": false,
+    "acknowledgement_verified": false,
+    "user_acceptance_verified": false,
+    "handoff_completed": false,
+    "login_or_submission_attempted": false,
+    "evidence": "log/edge-boss-platform-limit.json",
+    "offline_mv3_regression": {
+      "status": "passed",
+      "write_requests": 0,
+      "evidence": "log/extension-offline-after-live.log"
+    }
+  },
+  "independent_human_blind_evaluation": {
+    "status": "pending_two_independent_people",
+    "dataset_version": "blind-ranking-2026.1",
+    "dataset_sha256": "8cfe17a1584f05ae3a7140353dcf0a42ff0b16ba856aefa22745a0318fce01d1",
+    "professions": ["后端开发", "前端开发", "数据分析"],
+    "groups_per_profession": 10,
+    "groups": 30,
+    "jobs": 90,
+    "resume_families": 15,
+    "dev_groups": 18,
+    "holdout_groups": 12,
+    "source_family_isolation": true,
+    "annotator_a_labels": "blank",
+    "annotator_b_labels": "blank",
+    "independent_declarations": "blank",
+    "disagreement_review_completed": false,
+    "metrics": null,
+    "pending_evidence": "log/blind-eval-pending.log",
+    "packet": "eval/annotations/blind_v1/manifest.json"
+  }
+}

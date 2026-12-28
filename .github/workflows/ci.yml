@@ -20,6 +20,7 @@ jobs:
       - run: uv run --locked python -m scripts.generate_web_types && git diff --exit-code frontend/src/types.ts
       - run: uv run --locked python -m scripts.generate_library_contracts && git diff --exit-code frontend/e2e/fixtures
       - run: uv run --locked python -m scripts.check_problem_index
+      - run: uv run --locked python -m eval.blind_eval --check
       - run: uv run --locked python -m scripts.verify_workbench_offline
       - run: npm ci && npm run build && npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: frontend

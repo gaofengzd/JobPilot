@@ -1,0 +1,3207 @@
+{
+  "version": "blind-ranking-2026.1",
+  "source": "Synthetic, source-isolated fixtures for two independent human annotators",
+  "contains_human_labels": false,
+  "families": [
+    {
+      "resume_family_id": "backend-source-1",
+      "resume_id": "R001",
+      "profession": "后端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-001",
+        "case-002"
+      ]
+    },
+    {
+      "resume_family_id": "backend-source-2",
+      "resume_id": "R002",
+      "profession": "后端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-003",
+        "case-004"
+      ]
+    },
+    {
+      "resume_family_id": "backend-source-3",
+      "resume_id": "R003",
+      "profession": "后端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-005",
+        "case-006"
+      ]
+    },
+    {
+      "resume_family_id": "backend-source-4",
+      "resume_id": "R004",
+      "profession": "后端开发",
+      "split": "holdout",
+      "case_ids": [
+        "case-007",
+        "case-008"
+      ]
+    },
+    {
+      "resume_family_id": "backend-source-5",
+      "resume_id": "R005",
+      "profession": "后端开发",
+      "split": "holdout",
+      "case_ids": [
+        "case-009",
+        "case-010"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-1",
+      "resume_id": "R006",
+      "profession": "前端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-011",
+        "case-012"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-2",
+      "resume_id": "R007",
+      "profession": "前端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-013",
+        "case-014"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-3",
+      "resume_id": "R008",
+      "profession": "前端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-015",
+        "case-016"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-4",
+      "resume_id": "R009",
+      "profession": "前端开发",
+      "split": "holdout",
+      "case_ids": [
+        "case-017",
+        "case-018"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-5",
+      "resume_id": "R010",
+      "profession": "前端开发",
+      "split": "holdout",
+      "case_ids": [
+        "case-019",
+        "case-020"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-1",
+      "resume_id": "R011",
+      "profession": "数据分析",
+      "split": "dev",
+      "case_ids": [
+        "case-021",
+        "case-022"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-2",
+      "resume_id": "R012",
+      "profession": "数据分析",
+      "split": "dev",
+      "case_ids": [
+        "case-023",
+        "case-024"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-3",
+      "resume_id": "R013",
+      "profession": "数据分析",
+      "split": "dev",
+      "case_ids": [
+        "case-025",
+        "case-026"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-4",
+      "resume_id": "R014",
+      "profession": "数据分析",
+      "split": "holdout",
+      "case_ids": [
+        "case-027",
+        "case-028"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-5",
+      "resume_id": "R015",
+      "profession": "数据分析",
+      "split": "holdout",
+      "case_ids": [
+        "case-029",
+        "case-030"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "case-001",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-1",
+      "resume_id": "R001",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、FastAPI、Redis\n项目经历\n订单查询服务：使用 Python 和 FastAPI 开发订单查询接口，并用 Redis 缓存热点订单。\n求职条件：上海；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "FastAPI",
+          "Redis"
+        ],
+        "projects": [
+          {
+            "name": "订单查询服务",
+            "description": "使用 Python 和 FastAPI 开发订单查询接口，并用 Redis 缓存热点订单。",
+            "technologies": [
+              "Python",
+              "FastAPI",
+              "Redis"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-01"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Python 和 FastAPI 开发订单查询接口，并用 Redis 缓存热点订单。\n任职要求：Python、FastAPI。加分技能：Redis。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "FastAPI"
+            ],
+            "preferred_skills": [
+              "Redis"
+            ],
+            "responsibilities": [
+              "使用 Python 和 FastAPI 开发订单查询接口，并用 Redis 缓存热点订单。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J001-1",
+          "scenario": "standard"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理相关项目并协作完成数据与功能交付。\n任职要求：Python、Kafka。加分技能：FastAPI。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "Kafka"
+            ],
+            "preferred_skills": [
+              "FastAPI"
+            ],
+            "responsibilities": [
+              "参与微服务治理相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J001-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：Redis。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "Redis"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J001-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-002",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-1",
+      "resume_id": "R001",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、FastAPI、Redis\n项目经历\n订单查询服务：使用 Python 和 FastAPI 开发订单查询接口，并用 Redis 缓存热点订单。\n求职条件：上海；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "FastAPI",
+          "Redis"
+        ],
+        "projects": [
+          {
+            "name": "订单查询服务",
+            "description": "使用 Python 和 FastAPI 开发订单查询接口，并用 Redis 缓存热点订单。",
+            "technologies": [
+              "Python",
+              "FastAPI",
+              "Redis"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-01"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Python 和 FastAPI 开发订单查询接口，并用 Redis 缓存热点订单。\n任职要求：Python、FastAPI。加分技能：Redis。\n工作地点：北京\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "FastAPI"
+            ],
+            "preferred_skills": [
+              "Redis"
+            ],
+            "responsibilities": [
+              "使用 Python 和 FastAPI 开发订单查询接口，并用 Redis 缓存热点订单。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J002-1",
+          "scenario": "city_conflict"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理相关项目并协作完成数据与功能交付。\n任职要求：Python、Kafka。加分技能：FastAPI。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "Kafka"
+            ],
+            "preferred_skills": [
+              "FastAPI"
+            ],
+            "responsibilities": [
+              "参与微服务治理相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J002-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：Redis。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "Redis"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J002-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-003",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-2",
+      "resume_id": "R002",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Java、Spring、MySQL\n项目经历\n库存管理系统：使用 Java 和 Spring 开发库存接口，用 MySQL 保存库存记录。\n求职条件：杭州；每周可到岗 5 天；可连续实习 4 个月；最早 2027-02-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Java",
+          "Spring",
+          "MySQL"
+        ],
+        "projects": [
+          {
+            "name": "库存管理系统",
+            "description": "使用 Java 和 Spring 开发库存接口，用 MySQL 保存库存记录。",
+            "technologies": [
+              "Java",
+              "Spring",
+              "MySQL"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "杭州",
+        "days_per_week": 5,
+        "months": 4,
+        "available_from": "2027-02-15"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Java 和 Spring 开发库存接口，用 MySQL 保存库存记录。\n任职要求：Java、Spring。加分技能：MySQL。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Java",
+              "Spring"
+            ],
+            "preferred_skills": [
+              "MySQL"
+            ],
+            "responsibilities": [
+              "使用 Java 和 Spring 开发库存接口，用 MySQL 保存库存记录。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J003-1",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与相关项目，具体技术方向、出勤与到岗安排面议。\n任职要求：沟通能力良好。",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [],
+            "preferred_skills": [],
+            "responsibilities": [],
+            "education_requirement": null
+          },
+          "job_id": "J003-2",
+          "scenario": "info_insufficient"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：MySQL。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "MySQL"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J003-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-004",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-2",
+      "resume_id": "R002",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Java、Spring、MySQL\n项目经历\n库存管理系统：使用 Java 和 Spring 开发库存接口，用 MySQL 保存库存记录。\n求职条件：杭州；每周可到岗 5 天；可连续实习 4 个月；最早 2027-02-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Java",
+          "Spring",
+          "MySQL"
+        ],
+        "projects": [
+          {
+            "name": "库存管理系统",
+            "description": "使用 Java 和 Spring 开发库存接口，用 MySQL 保存库存记录。",
+            "technologies": [
+              "Java",
+              "Spring",
+              "MySQL"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "杭州",
+        "days_per_week": 5,
+        "months": 4,
+        "available_from": "2027-02-15"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Java 和 Spring 开发库存接口，用 MySQL 保存库存记录。\n任职要求：Java、Spring。加分技能：MySQL。\n工作地点：杭州\n每周至少6天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Java",
+              "Spring"
+            ],
+            "preferred_skills": [
+              "MySQL"
+            ],
+            "responsibilities": [
+              "使用 Java 和 Spring 开发库存接口，用 MySQL 保存库存记录。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J004-1",
+          "scenario": "days_conflict"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理相关项目并协作完成数据与功能交付。\n任职要求：Java、Kafka。加分技能：Spring。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Java",
+              "Kafka"
+            ],
+            "preferred_skills": [
+              "Spring"
+            ],
+            "responsibilities": [
+              "参与微服务治理相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J004-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：MySQL。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "MySQL"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J004-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-005",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-3",
+      "resume_id": "R003",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、Django、PostgreSQL\n项目经历\n内容管理平台：使用 Python 和 Django 实现内容管理，用 PostgreSQL 维护文章数据。\n求职条件：北京；每周可到岗 3 天；可连续实习 6 个月；最早 2027-01-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "Django",
+          "PostgreSQL"
+        ],
+        "projects": [
+          {
+            "name": "内容管理平台",
+            "description": "使用 Python 和 Django 实现内容管理，用 PostgreSQL 维护文章数据。",
+            "technologies": [
+              "Python",
+              "Django",
+              "PostgreSQL"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "北京",
+        "days_per_week": 3,
+        "months": 6,
+        "available_from": "2027-01-15"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Python 和 Django 实现内容管理，用 PostgreSQL 维护文章数据。\n任职要求：Python、Django。加分技能：PostgreSQL。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：硕士及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "Django"
+            ],
+            "preferred_skills": [
+              "PostgreSQL"
+            ],
+            "responsibilities": [
+              "使用 Python 和 Django 实现内容管理，用 PostgreSQL 维护文章数据。"
+            ],
+            "education_requirement": "硕士及以上"
+          },
+          "job_id": "J005-1",
+          "scenario": "education_conflict"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理相关项目并协作完成数据与功能交付。\n任职要求：Python、Kafka。加分技能：Django。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "Kafka"
+            ],
+            "preferred_skills": [
+              "Django"
+            ],
+            "responsibilities": [
+              "参与微服务治理相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J005-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：PostgreSQL。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "PostgreSQL"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J005-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-006",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-3",
+      "resume_id": "R003",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、Django、PostgreSQL\n项目经历\n内容管理平台：使用 Python 和 Django 实现内容管理，用 PostgreSQL 维护文章数据。\n求职条件：北京；每周可到岗 3 天；可连续实习 6 个月；最早 2027-01-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "Django",
+          "PostgreSQL"
+        ],
+        "projects": [
+          {
+            "name": "内容管理平台",
+            "description": "使用 Python 和 Django 实现内容管理，用 PostgreSQL 维护文章数据。",
+            "technologies": [
+              "Python",
+              "Django",
+              "PostgreSQL"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "北京",
+        "days_per_week": 3,
+        "months": 6,
+        "available_from": "2027-01-15"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Python 和 Django 实现内容管理，用 PostgreSQL 维护文章数据。\n任职要求：Python、Django。加分技能：PostgreSQL。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "Django"
+            ],
+            "preferred_skills": [
+              "PostgreSQL"
+            ],
+            "responsibilities": [
+              "使用 Python 和 Django 实现内容管理，用 PostgreSQL 维护文章数据。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J006-1",
+          "scenario": "standard"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理相关项目并协作完成数据与功能交付。\n任职要求：Python、Kafka。加分技能：Django。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "Kafka"
+            ],
+            "preferred_skills": [
+              "Django"
+            ],
+            "responsibilities": [
+              "参与微服务治理相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J006-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：PostgreSQL。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "PostgreSQL"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J006-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-007",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-4",
+      "resume_id": "R004",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Go、Gin、Docker\n项目经历\n服务部署工具：使用 Go 和 Gin 编写服务接口，并用 Docker 部署开发环境。\n求职条件：深圳；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Go",
+          "Gin",
+          "Docker"
+        ],
+        "projects": [
+          {
+            "name": "服务部署工具",
+            "description": "使用 Go 和 Gin 编写服务接口，并用 Docker 部署开发环境。",
+            "technologies": [
+              "Go",
+              "Gin",
+              "Docker"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "深圳",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-15"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Go 和 Gin 编写服务接口，并用 Docker 部署开发环境。\n任职要求：Go、Gin。加分技能：Docker。\n工作地点：深圳\n每周至少4天\n实习至少6个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Go",
+              "Gin"
+            ],
+            "preferred_skills": [
+              "Docker"
+            ],
+            "responsibilities": [
+              "使用 Go 和 Gin 编写服务接口，并用 Docker 部署开发环境。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J007-1",
+          "scenario": "months_conflict"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理相关项目并协作完成数据与功能交付。\n任职要求：Go、Kafka。加分技能：Gin。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Go",
+              "Kafka"
+            ],
+            "preferred_skills": [
+              "Gin"
+            ],
+            "responsibilities": [
+              "参与微服务治理相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J007-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：Docker。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "Docker"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J007-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-008",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-4",
+      "resume_id": "R004",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Go、Gin、Docker\n项目经历\n服务部署工具：使用 Go 和 Gin 编写服务接口，并用 Docker 部署开发环境。\n求职条件：深圳；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Go",
+          "Gin",
+          "Docker"
+        ],
+        "projects": [
+          {
+            "name": "服务部署工具",
+            "description": "使用 Go 和 Gin 编写服务接口，并用 Docker 部署开发环境。",
+            "technologies": [
+              "Go",
+              "Gin",
+              "Docker"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "深圳",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-15"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Go 和 Gin 编写服务接口，并用 Docker 部署开发环境。\n任职要求：Go、Gin。加分技能：Docker。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-03-14\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Go",
+              "Gin"
+            ],
+            "preferred_skills": [
+              "Docker"
+            ],
+            "responsibilities": [
+              "使用 Go 和 Gin 编写服务接口，并用 Docker 部署开发环境。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J008-1",
+          "scenario": "start_conflict"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理相关项目并协作完成数据与功能交付。\n任职要求：Go、Kafka。加分技能：Gin。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Go",
+              "Kafka"
+            ],
+            "preferred_skills": [
+              "Gin"
+            ],
+            "responsibilities": [
+              "参与微服务治理相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J008-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：Docker。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "Docker"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J008-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-009",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-5",
+      "resume_id": "R005",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、FastAPI、Docker\n项目经历\n任务调度服务：使用 Python 和 FastAPI 开发任务调度接口，用 Docker 运行服务。\n求职条件：上海；每周可到岗 4 天；可连续实习 6 个月；最早 2027-02-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "FastAPI",
+          "Docker"
+        ],
+        "projects": [
+          {
+            "name": "任务调度服务",
+            "description": "使用 Python 和 FastAPI 开发任务调度接口，用 Docker 运行服务。",
+            "technologies": [
+              "Python",
+              "FastAPI",
+              "Docker"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 6,
+        "available_from": "2027-02-01"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Python 和 FastAPI 开发任务调度接口，用 Docker 运行服务。\n任职要求：Python、FastAPI。加分技能：Docker。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "FastAPI"
+            ],
+            "preferred_skills": [
+              "Docker"
+            ],
+            "responsibilities": [
+              "使用 Python 和 FastAPI 开发任务调度接口，用 Docker 运行服务。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J009-1",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与相关项目，具体技术方向、出勤与到岗安排面议。\n任职要求：沟通能力良好。",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [],
+            "preferred_skills": [],
+            "responsibilities": [],
+            "education_requirement": null
+          },
+          "job_id": "J009-2",
+          "scenario": "info_insufficient"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：Docker。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "Docker"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J009-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-010",
+      "profession": "后端开发",
+      "resume_family_id": "backend-source-5",
+      "resume_id": "R005",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、FastAPI、Docker\n项目经历\n任务调度服务：使用 Python 和 FastAPI 开发任务调度接口，用 Docker 运行服务。\n求职条件：上海；每周可到岗 4 天；可连续实习 6 个月；最早 2027-02-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "FastAPI",
+          "Docker"
+        ],
+        "projects": [
+          {
+            "name": "任务调度服务",
+            "description": "使用 Python 和 FastAPI 开发任务调度接口，用 Docker 运行服务。",
+            "technologies": [
+              "Python",
+              "FastAPI",
+              "Docker"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 6,
+        "available_from": "2027-02-01"
+      },
+      "jobs": [
+        {
+          "text": "后端开发实习生\n岗位职责：使用 Python 和 FastAPI 开发任务调度接口，用 Docker 运行服务。\n任职要求：Python、FastAPI。加分技能：Docker。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "FastAPI"
+            ],
+            "preferred_skills": [
+              "Docker"
+            ],
+            "responsibilities": [
+              "使用 Python 和 FastAPI 开发任务调度接口，用 Docker 运行服务。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J010-1",
+          "scenario": "standard"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理相关项目并协作完成数据与功能交付。\n任职要求：Python、Kafka。加分技能：FastAPI。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Python",
+              "Kafka"
+            ],
+            "preferred_skills": [
+              "FastAPI"
+            ],
+            "responsibilities": [
+              "参与微服务治理相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J010-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "后端开发实习生\n岗位职责：参与微服务治理方向的开发与维护。\n任职要求：Kafka、Kubernetes。加分技能：Docker。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "后端开发实习生",
+            "required_skills": [
+              "Kafka",
+              "Kubernetes"
+            ],
+            "preferred_skills": [
+              "Docker"
+            ],
+            "responsibilities": [
+              "参与微服务治理方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J010-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-011",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-1",
+      "resume_id": "R006",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Vue、TypeScript、Vite\n项目经历\n电商管理后台：使用 Vue 和 TypeScript 编写商品管理页面，并用 Vite 构建项目。\n求职条件：上海；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Vue",
+          "TypeScript",
+          "Vite"
+        ],
+        "projects": [
+          {
+            "name": "电商管理后台",
+            "description": "使用 Vue 和 TypeScript 编写商品管理页面，并用 Vite 构建项目。",
+            "technologies": [
+              "Vue",
+              "TypeScript",
+              "Vite"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-01"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 Vue 和 TypeScript 编写商品管理页面，并用 Vite 构建项目。\n任职要求：Vue、TypeScript。加分技能：Vite。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "TypeScript"
+            ],
+            "preferred_skills": [
+              "Vite"
+            ],
+            "responsibilities": [
+              "使用 Vue 和 TypeScript 编写商品管理页面，并用 Vite 构建项目。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J011-1",
+          "scenario": "standard"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序相关项目并协作完成数据与功能交付。\n任职要求：Vue、Angular。加分技能：TypeScript。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "Angular"
+            ],
+            "preferred_skills": [
+              "TypeScript"
+            ],
+            "responsibilities": [
+              "参与小程序相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J011-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：Vite。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "Vite"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J011-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-012",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-1",
+      "resume_id": "R006",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Vue、TypeScript、Vite\n项目经历\n电商管理后台：使用 Vue 和 TypeScript 编写商品管理页面，并用 Vite 构建项目。\n求职条件：上海；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Vue",
+          "TypeScript",
+          "Vite"
+        ],
+        "projects": [
+          {
+            "name": "电商管理后台",
+            "description": "使用 Vue 和 TypeScript 编写商品管理页面，并用 Vite 构建项目。",
+            "technologies": [
+              "Vue",
+              "TypeScript",
+              "Vite"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-01"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 Vue 和 TypeScript 编写商品管理页面，并用 Vite 构建项目。\n任职要求：Vue、TypeScript。加分技能：Vite。\n工作地点：北京\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "TypeScript"
+            ],
+            "preferred_skills": [
+              "Vite"
+            ],
+            "responsibilities": [
+              "使用 Vue 和 TypeScript 编写商品管理页面，并用 Vite 构建项目。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J012-1",
+          "scenario": "city_conflict"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序相关项目并协作完成数据与功能交付。\n任职要求：Vue、Angular。加分技能：TypeScript。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "Angular"
+            ],
+            "preferred_skills": [
+              "TypeScript"
+            ],
+            "responsibilities": [
+              "参与小程序相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J012-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：Vite。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "Vite"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J012-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-013",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-2",
+      "resume_id": "R007",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：React、TypeScript、CSS\n项目经历\n数据看板：使用 React 和 TypeScript 开发数据看板，用 CSS 完成响应式布局。\n求职条件：杭州；每周可到岗 5 天；可连续实习 4 个月；最早 2027-02-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "React",
+          "TypeScript",
+          "CSS"
+        ],
+        "projects": [
+          {
+            "name": "数据看板",
+            "description": "使用 React 和 TypeScript 开发数据看板，用 CSS 完成响应式布局。",
+            "technologies": [
+              "React",
+              "TypeScript",
+              "CSS"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "杭州",
+        "days_per_week": 5,
+        "months": 4,
+        "available_from": "2027-02-15"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 React 和 TypeScript 开发数据看板，用 CSS 完成响应式布局。\n任职要求：React、TypeScript。加分技能：CSS。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "React",
+              "TypeScript"
+            ],
+            "preferred_skills": [
+              "CSS"
+            ],
+            "responsibilities": [
+              "使用 React 和 TypeScript 开发数据看板，用 CSS 完成响应式布局。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J013-1",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与相关项目，具体技术方向、出勤与到岗安排面议。\n任职要求：沟通能力良好。",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [],
+            "preferred_skills": [],
+            "responsibilities": [],
+            "education_requirement": null
+          },
+          "job_id": "J013-2",
+          "scenario": "info_insufficient"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：CSS。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "CSS"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J013-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-014",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-2",
+      "resume_id": "R007",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：React、TypeScript、CSS\n项目经历\n数据看板：使用 React 和 TypeScript 开发数据看板，用 CSS 完成响应式布局。\n求职条件：杭州；每周可到岗 5 天；可连续实习 4 个月；最早 2027-02-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "React",
+          "TypeScript",
+          "CSS"
+        ],
+        "projects": [
+          {
+            "name": "数据看板",
+            "description": "使用 React 和 TypeScript 开发数据看板，用 CSS 完成响应式布局。",
+            "technologies": [
+              "React",
+              "TypeScript",
+              "CSS"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "杭州",
+        "days_per_week": 5,
+        "months": 4,
+        "available_from": "2027-02-15"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 React 和 TypeScript 开发数据看板，用 CSS 完成响应式布局。\n任职要求：React、TypeScript。加分技能：CSS。\n工作地点：杭州\n每周至少6天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "React",
+              "TypeScript"
+            ],
+            "preferred_skills": [
+              "CSS"
+            ],
+            "responsibilities": [
+              "使用 React 和 TypeScript 开发数据看板，用 CSS 完成响应式布局。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J014-1",
+          "scenario": "days_conflict"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序相关项目并协作完成数据与功能交付。\n任职要求：React、Angular。加分技能：TypeScript。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "React",
+              "Angular"
+            ],
+            "preferred_skills": [
+              "TypeScript"
+            ],
+            "responsibilities": [
+              "参与小程序相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J014-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：CSS。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "CSS"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J014-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-015",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-3",
+      "resume_id": "R008",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Vue、JavaScript、Element Plus\n项目经历\n表单配置系统：使用 Vue 和 JavaScript 实现表单配置，用 Element Plus 组织页面组件。\n求职条件：北京；每周可到岗 3 天；可连续实习 6 个月；最早 2027-01-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Vue",
+          "JavaScript",
+          "Element Plus"
+        ],
+        "projects": [
+          {
+            "name": "表单配置系统",
+            "description": "使用 Vue 和 JavaScript 实现表单配置，用 Element Plus 组织页面组件。",
+            "technologies": [
+              "Vue",
+              "JavaScript",
+              "Element Plus"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "北京",
+        "days_per_week": 3,
+        "months": 6,
+        "available_from": "2027-01-15"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 Vue 和 JavaScript 实现表单配置，用 Element Plus 组织页面组件。\n任职要求：Vue、JavaScript。加分技能：Element Plus。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：硕士及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "JavaScript"
+            ],
+            "preferred_skills": [
+              "Element Plus"
+            ],
+            "responsibilities": [
+              "使用 Vue 和 JavaScript 实现表单配置，用 Element Plus 组织页面组件。"
+            ],
+            "education_requirement": "硕士及以上"
+          },
+          "job_id": "J015-1",
+          "scenario": "education_conflict"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序相关项目并协作完成数据与功能交付。\n任职要求：Vue、Angular。加分技能：JavaScript。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "Angular"
+            ],
+            "preferred_skills": [
+              "JavaScript"
+            ],
+            "responsibilities": [
+              "参与小程序相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J015-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：Element Plus。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "Element Plus"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J015-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-016",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-3",
+      "resume_id": "R008",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Vue、JavaScript、Element Plus\n项目经历\n表单配置系统：使用 Vue 和 JavaScript 实现表单配置，用 Element Plus 组织页面组件。\n求职条件：北京；每周可到岗 3 天；可连续实习 6 个月；最早 2027-01-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Vue",
+          "JavaScript",
+          "Element Plus"
+        ],
+        "projects": [
+          {
+            "name": "表单配置系统",
+            "description": "使用 Vue 和 JavaScript 实现表单配置，用 Element Plus 组织页面组件。",
+            "technologies": [
+              "Vue",
+              "JavaScript",
+              "Element Plus"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "北京",
+        "days_per_week": 3,
+        "months": 6,
+        "available_from": "2027-01-15"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 Vue 和 JavaScript 实现表单配置，用 Element Plus 组织页面组件。\n任职要求：Vue、JavaScript。加分技能：Element Plus。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "JavaScript"
+            ],
+            "preferred_skills": [
+              "Element Plus"
+            ],
+            "responsibilities": [
+              "使用 Vue 和 JavaScript 实现表单配置，用 Element Plus 组织页面组件。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J016-1",
+          "scenario": "standard"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序相关项目并协作完成数据与功能交付。\n任职要求：Vue、Angular。加分技能：JavaScript。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "Angular"
+            ],
+            "preferred_skills": [
+              "JavaScript"
+            ],
+            "responsibilities": [
+              "参与小程序相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J016-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：Element Plus。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "Element Plus"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J016-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-017",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-4",
+      "resume_id": "R009",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：React、Next.js、Node.js\n项目经历\n内容展示站点：使用 React 和 Next.js 开发内容页面，用 Node.js 提供页面数据。\n求职条件：深圳；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "React",
+          "Next.js",
+          "Node.js"
+        ],
+        "projects": [
+          {
+            "name": "内容展示站点",
+            "description": "使用 React 和 Next.js 开发内容页面，用 Node.js 提供页面数据。",
+            "technologies": [
+              "React",
+              "Next.js",
+              "Node.js"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "深圳",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-15"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 React 和 Next.js 开发内容页面，用 Node.js 提供页面数据。\n任职要求：React、Next.js。加分技能：Node.js。\n工作地点：深圳\n每周至少4天\n实习至少6个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "React",
+              "Next.js"
+            ],
+            "preferred_skills": [
+              "Node.js"
+            ],
+            "responsibilities": [
+              "使用 React 和 Next.js 开发内容页面，用 Node.js 提供页面数据。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J017-1",
+          "scenario": "months_conflict"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序相关项目并协作完成数据与功能交付。\n任职要求：React、Angular。加分技能：Next.js。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "React",
+              "Angular"
+            ],
+            "preferred_skills": [
+              "Next.js"
+            ],
+            "responsibilities": [
+              "参与小程序相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J017-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：Node.js。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "Node.js"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J017-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-018",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-4",
+      "resume_id": "R009",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：React、Next.js、Node.js\n项目经历\n内容展示站点：使用 React 和 Next.js 开发内容页面，用 Node.js 提供页面数据。\n求职条件：深圳；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "React",
+          "Next.js",
+          "Node.js"
+        ],
+        "projects": [
+          {
+            "name": "内容展示站点",
+            "description": "使用 React 和 Next.js 开发内容页面，用 Node.js 提供页面数据。",
+            "technologies": [
+              "React",
+              "Next.js",
+              "Node.js"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "深圳",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-15"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 React 和 Next.js 开发内容页面，用 Node.js 提供页面数据。\n任职要求：React、Next.js。加分技能：Node.js。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-03-14\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "React",
+              "Next.js"
+            ],
+            "preferred_skills": [
+              "Node.js"
+            ],
+            "responsibilities": [
+              "使用 React 和 Next.js 开发内容页面，用 Node.js 提供页面数据。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J018-1",
+          "scenario": "start_conflict"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序相关项目并协作完成数据与功能交付。\n任职要求：React、Angular。加分技能：Next.js。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "React",
+              "Angular"
+            ],
+            "preferred_skills": [
+              "Next.js"
+            ],
+            "responsibilities": [
+              "参与小程序相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J018-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：Node.js。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "Node.js"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J018-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-019",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-5",
+      "resume_id": "R010",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Vue、TypeScript、ECharts\n项目经历\n可视化工作台：使用 Vue 和 TypeScript 开发可视化工作台，用 ECharts 展示指标。\n求职条件：上海；每周可到岗 4 天；可连续实习 6 个月；最早 2027-02-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Vue",
+          "TypeScript",
+          "ECharts"
+        ],
+        "projects": [
+          {
+            "name": "可视化工作台",
+            "description": "使用 Vue 和 TypeScript 开发可视化工作台，用 ECharts 展示指标。",
+            "technologies": [
+              "Vue",
+              "TypeScript",
+              "ECharts"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 6,
+        "available_from": "2027-02-01"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 Vue 和 TypeScript 开发可视化工作台，用 ECharts 展示指标。\n任职要求：Vue、TypeScript。加分技能：ECharts。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "TypeScript"
+            ],
+            "preferred_skills": [
+              "ECharts"
+            ],
+            "responsibilities": [
+              "使用 Vue 和 TypeScript 开发可视化工作台，用 ECharts 展示指标。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J019-1",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与相关项目，具体技术方向、出勤与到岗安排面议。\n任职要求：沟通能力良好。",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [],
+            "preferred_skills": [],
+            "responsibilities": [],
+            "education_requirement": null
+          },
+          "job_id": "J019-2",
+          "scenario": "info_insufficient"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：ECharts。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "ECharts"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J019-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-020",
+      "profession": "前端开发",
+      "resume_family_id": "frontend-source-5",
+      "resume_id": "R010",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Vue、TypeScript、ECharts\n项目经历\n可视化工作台：使用 Vue 和 TypeScript 开发可视化工作台，用 ECharts 展示指标。\n求职条件：上海；每周可到岗 4 天；可连续实习 6 个月；最早 2027-02-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Vue",
+          "TypeScript",
+          "ECharts"
+        ],
+        "projects": [
+          {
+            "name": "可视化工作台",
+            "description": "使用 Vue 和 TypeScript 开发可视化工作台，用 ECharts 展示指标。",
+            "technologies": [
+              "Vue",
+              "TypeScript",
+              "ECharts"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 6,
+        "available_from": "2027-02-01"
+      },
+      "jobs": [
+        {
+          "text": "前端开发实习生\n岗位职责：使用 Vue 和 TypeScript 开发可视化工作台，用 ECharts 展示指标。\n任职要求：Vue、TypeScript。加分技能：ECharts。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "TypeScript"
+            ],
+            "preferred_skills": [
+              "ECharts"
+            ],
+            "responsibilities": [
+              "使用 Vue 和 TypeScript 开发可视化工作台，用 ECharts 展示指标。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J020-1",
+          "scenario": "standard"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序相关项目并协作完成数据与功能交付。\n任职要求：Vue、Angular。加分技能：TypeScript。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Vue",
+              "Angular"
+            ],
+            "preferred_skills": [
+              "TypeScript"
+            ],
+            "responsibilities": [
+              "参与小程序相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J020-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "前端开发实习生\n岗位职责：参与小程序方向的开发与维护。\n任职要求：Angular、Webpack。加分技能：ECharts。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "前端开发实习生",
+            "required_skills": [
+              "Angular",
+              "Webpack"
+            ],
+            "preferred_skills": [
+              "ECharts"
+            ],
+            "responsibilities": [
+              "参与小程序方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J020-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-021",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-1",
+      "resume_id": "R011",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、SQL、Pandas\n项目经历\n销售分析：使用 Python 和 SQL 提取销售数据，并用 Pandas 分析销售趋势。\n求职条件：上海；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "Pandas"
+        ],
+        "projects": [
+          {
+            "name": "销售分析",
+            "description": "使用 Python 和 SQL 提取销售数据，并用 Pandas 分析销售趋势。",
+            "technologies": [
+              "Python",
+              "SQL",
+              "Pandas"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-01"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 Python 和 SQL 提取销售数据，并用 Pandas 分析销售趋势。\n任职要求：Python、SQL。加分技能：Pandas。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "SQL"
+            ],
+            "preferred_skills": [
+              "Pandas"
+            ],
+            "responsibilities": [
+              "使用 Python 和 SQL 提取销售数据，并用 Pandas 分析销售趋势。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J021-1",
+          "scenario": "standard"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算相关项目并协作完成数据与功能交付。\n任职要求：Python、Spark。加分技能：SQL。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "Spark"
+            ],
+            "preferred_skills": [
+              "SQL"
+            ],
+            "responsibilities": [
+              "参与流式计算相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J021-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：Pandas。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "Pandas"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J021-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-022",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-1",
+      "resume_id": "R011",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、SQL、Pandas\n项目经历\n销售分析：使用 Python 和 SQL 提取销售数据，并用 Pandas 分析销售趋势。\n求职条件：上海；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "Pandas"
+        ],
+        "projects": [
+          {
+            "name": "销售分析",
+            "description": "使用 Python 和 SQL 提取销售数据，并用 Pandas 分析销售趋势。",
+            "technologies": [
+              "Python",
+              "SQL",
+              "Pandas"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-01"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 Python 和 SQL 提取销售数据，并用 Pandas 分析销售趋势。\n任职要求：Python、SQL。加分技能：Pandas。\n工作地点：北京\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "SQL"
+            ],
+            "preferred_skills": [
+              "Pandas"
+            ],
+            "responsibilities": [
+              "使用 Python 和 SQL 提取销售数据，并用 Pandas 分析销售趋势。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J022-1",
+          "scenario": "city_conflict"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算相关项目并协作完成数据与功能交付。\n任职要求：Python、Spark。加分技能：SQL。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "Spark"
+            ],
+            "preferred_skills": [
+              "SQL"
+            ],
+            "responsibilities": [
+              "参与流式计算相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J022-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：Pandas。\n工作地点：上海\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-01\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "Pandas"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J022-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-023",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-2",
+      "resume_id": "R012",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、SQL、scikit-learn\n项目经历\n流失预测：使用 Python 和 SQL 整理用户样本，并用 scikit-learn 建立流失预测模型。\n求职条件：杭州；每周可到岗 5 天；可连续实习 4 个月；最早 2027-02-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "scikit-learn"
+        ],
+        "projects": [
+          {
+            "name": "流失预测",
+            "description": "使用 Python 和 SQL 整理用户样本，并用 scikit-learn 建立流失预测模型。",
+            "technologies": [
+              "Python",
+              "SQL",
+              "scikit-learn"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "杭州",
+        "days_per_week": 5,
+        "months": 4,
+        "available_from": "2027-02-15"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 Python 和 SQL 整理用户样本，并用 scikit-learn 建立流失预测模型。\n任职要求：Python、SQL。加分技能：scikit-learn。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "SQL"
+            ],
+            "preferred_skills": [
+              "scikit-learn"
+            ],
+            "responsibilities": [
+              "使用 Python 和 SQL 整理用户样本，并用 scikit-learn 建立流失预测模型。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J023-1",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与相关项目，具体技术方向、出勤与到岗安排面议。\n任职要求：沟通能力良好。",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [],
+            "preferred_skills": [],
+            "responsibilities": [],
+            "education_requirement": null
+          },
+          "job_id": "J023-2",
+          "scenario": "info_insufficient"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：scikit-learn。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "scikit-learn"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J023-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-024",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-2",
+      "resume_id": "R012",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、SQL、scikit-learn\n项目经历\n流失预测：使用 Python 和 SQL 整理用户样本，并用 scikit-learn 建立流失预测模型。\n求职条件：杭州；每周可到岗 5 天；可连续实习 4 个月；最早 2027-02-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "scikit-learn"
+        ],
+        "projects": [
+          {
+            "name": "流失预测",
+            "description": "使用 Python 和 SQL 整理用户样本，并用 scikit-learn 建立流失预测模型。",
+            "technologies": [
+              "Python",
+              "SQL",
+              "scikit-learn"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "杭州",
+        "days_per_week": 5,
+        "months": 4,
+        "available_from": "2027-02-15"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 Python 和 SQL 整理用户样本，并用 scikit-learn 建立流失预测模型。\n任职要求：Python、SQL。加分技能：scikit-learn。\n工作地点：杭州\n每周至少6天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "SQL"
+            ],
+            "preferred_skills": [
+              "scikit-learn"
+            ],
+            "responsibilities": [
+              "使用 Python 和 SQL 整理用户样本，并用 scikit-learn 建立流失预测模型。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J024-1",
+          "scenario": "days_conflict"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算相关项目并协作完成数据与功能交付。\n任职要求：Python、Spark。加分技能：SQL。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "Spark"
+            ],
+            "preferred_skills": [
+              "SQL"
+            ],
+            "responsibilities": [
+              "参与流式计算相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J024-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：scikit-learn。\n工作地点：杭州\n每周至少5天\n实习至少4个月\n最晚到岗：2027-03-18\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "scikit-learn"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J024-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-025",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-3",
+      "resume_id": "R013",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：SQL、Excel、Tableau\n项目经历\n经营报表：使用 SQL 汇总经营数据，并用 Excel 和 Tableau 制作经营报表。\n求职条件：北京；每周可到岗 3 天；可连续实习 6 个月；最早 2027-01-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "SQL",
+          "Excel",
+          "Tableau"
+        ],
+        "projects": [
+          {
+            "name": "经营报表",
+            "description": "使用 SQL 汇总经营数据，并用 Excel 和 Tableau 制作经营报表。",
+            "technologies": [
+              "SQL",
+              "Excel",
+              "Tableau"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "北京",
+        "days_per_week": 3,
+        "months": 6,
+        "available_from": "2027-01-15"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 SQL 汇总经营数据，并用 Excel 和 Tableau 制作经营报表。\n任职要求：SQL、Excel。加分技能：Tableau。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：硕士及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "SQL",
+              "Excel"
+            ],
+            "preferred_skills": [
+              "Tableau"
+            ],
+            "responsibilities": [
+              "使用 SQL 汇总经营数据，并用 Excel 和 Tableau 制作经营报表。"
+            ],
+            "education_requirement": "硕士及以上"
+          },
+          "job_id": "J025-1",
+          "scenario": "education_conflict"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算相关项目并协作完成数据与功能交付。\n任职要求：SQL、Spark。加分技能：Excel。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "SQL",
+              "Spark"
+            ],
+            "preferred_skills": [
+              "Excel"
+            ],
+            "responsibilities": [
+              "参与流式计算相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J025-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：Tableau。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "Tableau"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J025-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-026",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-3",
+      "resume_id": "R013",
+      "split": "dev",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：SQL、Excel、Tableau\n项目经历\n经营报表：使用 SQL 汇总经营数据，并用 Excel 和 Tableau 制作经营报表。\n求职条件：北京；每周可到岗 3 天；可连续实习 6 个月；最早 2027-01-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "SQL",
+          "Excel",
+          "Tableau"
+        ],
+        "projects": [
+          {
+            "name": "经营报表",
+            "description": "使用 SQL 汇总经营数据，并用 Excel 和 Tableau 制作经营报表。",
+            "technologies": [
+              "SQL",
+              "Excel",
+              "Tableau"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "北京",
+        "days_per_week": 3,
+        "months": 6,
+        "available_from": "2027-01-15"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 SQL 汇总经营数据，并用 Excel 和 Tableau 制作经营报表。\n任职要求：SQL、Excel。加分技能：Tableau。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "SQL",
+              "Excel"
+            ],
+            "preferred_skills": [
+              "Tableau"
+            ],
+            "responsibilities": [
+              "使用 SQL 汇总经营数据，并用 Excel 和 Tableau 制作经营报表。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J026-1",
+          "scenario": "standard"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算相关项目并协作完成数据与功能交付。\n任职要求：SQL、Spark。加分技能：Excel。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "SQL",
+              "Spark"
+            ],
+            "preferred_skills": [
+              "Excel"
+            ],
+            "responsibilities": [
+              "参与流式计算相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J026-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：Tableau。\n工作地点：北京\n每周至少3天\n实习至少6个月\n最晚到岗：2027-02-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "Tableau"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J026-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-027",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-4",
+      "resume_id": "R014",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、Pandas、NumPy\n项目经历\n实验效果分析：使用 Python 和 Pandas 清理实验数据，并用 NumPy 计算实验指标。\n求职条件：深圳；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "Pandas",
+          "NumPy"
+        ],
+        "projects": [
+          {
+            "name": "实验效果分析",
+            "description": "使用 Python 和 Pandas 清理实验数据，并用 NumPy 计算实验指标。",
+            "technologies": [
+              "Python",
+              "Pandas",
+              "NumPy"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "深圳",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-15"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 Python 和 Pandas 清理实验数据，并用 NumPy 计算实验指标。\n任职要求：Python、Pandas。加分技能：NumPy。\n工作地点：深圳\n每周至少4天\n实习至少6个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "Pandas"
+            ],
+            "preferred_skills": [
+              "NumPy"
+            ],
+            "responsibilities": [
+              "使用 Python 和 Pandas 清理实验数据，并用 NumPy 计算实验指标。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J027-1",
+          "scenario": "months_conflict"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算相关项目并协作完成数据与功能交付。\n任职要求：Python、Spark。加分技能：Pandas。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "Spark"
+            ],
+            "preferred_skills": [
+              "Pandas"
+            ],
+            "responsibilities": [
+              "参与流式计算相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J027-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：NumPy。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "NumPy"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J027-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-028",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-4",
+      "resume_id": "R014",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：Python、Pandas、NumPy\n项目经历\n实验效果分析：使用 Python 和 Pandas 清理实验数据，并用 NumPy 计算实验指标。\n求职条件：深圳；每周可到岗 4 天；可连续实习 3 个月；最早 2027-03-15 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "Python",
+          "Pandas",
+          "NumPy"
+        ],
+        "projects": [
+          {
+            "name": "实验效果分析",
+            "description": "使用 Python 和 Pandas 清理实验数据，并用 NumPy 计算实验指标。",
+            "technologies": [
+              "Python",
+              "Pandas",
+              "NumPy"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "深圳",
+        "days_per_week": 4,
+        "months": 3,
+        "available_from": "2027-03-15"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 Python 和 Pandas 清理实验数据，并用 NumPy 计算实验指标。\n任职要求：Python、Pandas。加分技能：NumPy。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-03-14\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "Pandas"
+            ],
+            "preferred_skills": [
+              "NumPy"
+            ],
+            "responsibilities": [
+              "使用 Python 和 Pandas 清理实验数据，并用 NumPy 计算实验指标。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J028-1",
+          "scenario": "start_conflict"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算相关项目并协作完成数据与功能交付。\n任职要求：Python、Spark。加分技能：Pandas。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Python",
+              "Spark"
+            ],
+            "preferred_skills": [
+              "Pandas"
+            ],
+            "responsibilities": [
+              "参与流式计算相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J028-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：NumPy。\n工作地点：深圳\n每周至少4天\n实习至少3个月\n最晚到岗：2027-04-15\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "NumPy"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J028-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-029",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-5",
+      "resume_id": "R015",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：SQL、Python、Power BI\n项目经历\n供应链仪表盘：使用 SQL 和 Python 整理供应链数据，并用 Power BI 展示交付指标。\n求职条件：上海；每周可到岗 4 天；可连续实习 6 个月；最早 2027-02-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "SQL",
+          "Python",
+          "Power BI"
+        ],
+        "projects": [
+          {
+            "name": "供应链仪表盘",
+            "description": "使用 SQL 和 Python 整理供应链数据，并用 Power BI 展示交付指标。",
+            "technologies": [
+              "SQL",
+              "Python",
+              "Power BI"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 6,
+        "available_from": "2027-02-01"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 SQL 和 Python 整理供应链数据，并用 Power BI 展示交付指标。\n任职要求：SQL、Python。加分技能：Power BI。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "SQL",
+              "Python"
+            ],
+            "preferred_skills": [
+              "Power BI"
+            ],
+            "responsibilities": [
+              "使用 SQL 和 Python 整理供应链数据，并用 Power BI 展示交付指标。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J029-1",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与相关项目，具体技术方向、出勤与到岗安排面议。\n任职要求：沟通能力良好。",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [],
+            "preferred_skills": [],
+            "responsibilities": [],
+            "education_requirement": null
+          },
+          "job_id": "J029-2",
+          "scenario": "info_insufficient"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：Power BI。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "Power BI"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J029-3",
+          "scenario": "comparison"
+        }
+      ]
+    },
+    {
+      "case_id": "case-030",
+      "profession": "数据分析",
+      "resume_family_id": "data-source-5",
+      "resume_id": "R015",
+      "split": "holdout",
+      "resume_text": "教育经历\n合成大学 本科 在读\n专业技能：SQL、Python、Power BI\n项目经历\n供应链仪表盘：使用 SQL 和 Python 整理供应链数据，并用 Power BI 展示交付指标。\n求职条件：上海；每周可到岗 4 天；可连续实习 6 个月；最早 2027-02-01 到岗。",
+      "candidate": {
+        "education": [
+          {
+            "school": "合成大学",
+            "degree": "本科",
+            "end_date": "在读"
+          }
+        ],
+        "skills": [
+          "SQL",
+          "Python",
+          "Power BI"
+        ],
+        "projects": [
+          {
+            "name": "供应链仪表盘",
+            "description": "使用 SQL 和 Python 整理供应链数据，并用 Power BI 展示交付指标。",
+            "technologies": [
+              "SQL",
+              "Python",
+              "Power BI"
+            ],
+            "achievements": []
+          }
+        ],
+        "experiences": []
+      },
+      "preferences": {
+        "city": "上海",
+        "days_per_week": 4,
+        "months": 6,
+        "available_from": "2027-02-01"
+      },
+      "jobs": [
+        {
+          "text": "数据分析实习生\n岗位职责：使用 SQL 和 Python 整理供应链数据，并用 Power BI 展示交付指标。\n任职要求：SQL、Python。加分技能：Power BI。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 0,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "SQL",
+              "Python"
+            ],
+            "preferred_skills": [
+              "Power BI"
+            ],
+            "responsibilities": [
+              "使用 SQL 和 Python 整理供应链数据，并用 Power BI 展示交付指标。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J030-1",
+          "scenario": "standard"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算相关项目并协作完成数据与功能交付。\n任职要求：SQL、Spark。加分技能：Python。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 1,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "SQL",
+              "Spark"
+            ],
+            "preferred_skills": [
+              "Python"
+            ],
+            "responsibilities": [
+              "参与流式计算相关项目并协作完成数据与功能交付。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J030-2",
+          "scenario": "comparison"
+        },
+        {
+          "text": "数据分析实习生\n岗位职责：参与流式计算方向的开发与维护。\n任职要求：Spark、Hive。加分技能：Power BI。\n工作地点：上海\n每周至少4天\n实习至少6个月\n最晚到岗：2027-03-04\n学历要求：本科及以上",
+          "profile": {
+            "job_index": 2,
+            "title": "数据分析实习生",
+            "required_skills": [
+              "Spark",
+              "Hive"
+            ],
+            "preferred_skills": [
+              "Power BI"
+            ],
+            "responsibilities": [
+              "参与流式计算方向的开发与维护。"
+            ],
+            "education_requirement": "本科及以上"
+          },
+          "job_id": "J030-3",
+          "scenario": "comparison"
+        }
+      ]
+    }
+  ]
+}

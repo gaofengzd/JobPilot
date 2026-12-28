@@ -193,11 +193,54 @@ uv run --locked python -m eval.run_eval --mode full --output-prefix eval/reports
 
 ```cmd
 docker build -t jobpilot:1.1 .
-docker run --rm --env-file .env -e EMBEDDING_MODEL_PATH=/models/bge-large-zh-v1.5 --mount type=bind,source=E:\00project\02agent\models,target=/models,readonly -p 127.0.0.1:8000:8000 jobpilot:1.1
+docker run --rm --env-file .env -e EMBEDDING_MODEL_PATH=/models/bge-large-zh-v1.5 -e RERANKER_MODEL_PATH=/models/bge-reranker-v2-m3 --mount type=bind,source=E:\00project\02agent\models,target=/models,readonly -p 127.0.0.1:8000:8000 jobpilot:1.1
 ```
 
 浏览器仍访问 http://127.0.0.1:8000。模型权重和密钥不进入镜像；可额外挂载 `/app/log` 保存日志。本项目面向个人本机使用，没有公网认证与限流。
 
+
+## 外部验收：远端 CI 与 Docker（2026-12-28）
+
+汇总证据：[external-acceptance-2026-12-28.json](docs/release/external-acceptance-2026-12-28.json)。
+
+- 提交 `b6a8af1` 对应的 [GitHub Actions](https://github.com/gaofengzd/JobPilot/actions/runs/52287222786) 已实际通过，`offline` 与 `extension` 均为 success。
+- `jobpilot:1.1-external` 实测 healthy、非 root、真实本地 BGE 重排、SQLite 写入后重启一致、历史读取与最小 Markdown 导出通过。无权重时检索返回受控错误，历史与导出继续可用。完整结果见 `docs/progress.md`。
+- 可用以下命令复跑合成容器验收。它使用模型替身预置历史，不读取用户库、不调用真实 GLM；本地 BGE 权重路径按实际位置传入。
+
+```cmd
+docker build -t jobpilot:1.1-external .
+uv run --locked --no-sync python -m scripts.verify_container --image jobpilot:1.1-external --models E:\00project\02agent\models
+```
+
+结果写入 `log/docker-acceptance.json`，主场景与降级场景日志保存在同目录。真实 GLM、真实站点和人工评测分别记录，不能由上述离线结果替代。
+
+### 真实 GLM 合成输入
+
+已使用当前配置 `glm-5-turbo` 实测首次/重复双岗、即时分析、技能解释和本地检索，五项 `ok=true`；6 次物理调用共输入 6289、输出 791 tokens。双岗得分 89.58 / 17.38，重复对比没有新增模型调用。一次技能分类标记经既有受控修复和不可核验字段过滤，未放宽事实校验。该结果使用合成数据，不是独立人工质量评价。
+
+```cmd
+uv run --locked --no-sync python -m eval.workbench_eval --live --output log/workbench-live-external.json
+```
+
+此命令会产生真实模型 API 用量。各项耗时、token 和校验限制见 `docs/progress.md` 与实际 JSON 报告。
+
+### 真实 BOSS / Edge
+
+本机 Edge 159.0.4402.78 + 临时 profile + 当前 MV3 已实际访问公开 BOSS 岗位。平台将导航重定向到 `/web/passport/zp/security.html`，未提供可读岗位页，因此真实提取、接收确认和用户带入未完成；未登录、绕过验证或投递。限制证据见 `log/edge-boss-platform-limit.json`，完整说明见 `docs/progress.md`。
+
+```cmd
+uv run --locked --no-sync python -m scripts.verify_extension --source-url "https://www.zhipin.com/job_detail/83fd81bc330e07750nZ73NW4EVtS.html"
+```
+
+平台限制返回 `platform_limited`，不计为真实交接通过。默认 `uv run --locked --no-sync python -m scripts.verify_extension` 的临时 Chromium 合成 MV3 回归已再次通过，write_requests=0。
+
+### 双人独立盲评
+
+`blind-ranking-2026.1` 已冻结：后端、前端、数据分析各 10 组三岗对比，共 30 组、90 个岗位；15 个简历来源整体划分为 dev 18 组和 holdout 12 组。数据集 SHA-256 为 `8cfe17a1584f05ae3a7140353dcf0a42ff0b16ba856aefa22745a0318fce01d1`。
+
+- [标注说明](eval/annotations/blind_v1/annotation_guide.md)、[冻结清单](eval/annotations/blind_v1/manifest.json)和两份独立 CSV 已就绪；A/B 顺序不同且不含系统分数。两份独立声明与标签目前均为空，**尚未完成人工标注、分歧复核或人工指标报告**。
+- 标注者只使用自己的 CSV 和声明文件，不查看对方标签、scenario/split 或模型建议。协调者收齐两份真实人员标签后运行 `uv run --locked --no-sync python -m eval.blind_eval --evaluate`，完成 `review.csv` 后再运行同一命令生成指标。
+- `uv run --locked --no-sync python -m eval.blind_eval --check` 校验冻结文件且不改写已有标签；`tests/test_blind_eval.py` 的临时合成标签只测试计算流程，不作为人工证据。
 
 ## 岗位工作台验收（2026-12-02）
 

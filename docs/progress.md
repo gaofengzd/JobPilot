@@ -1612,3 +1612,56 @@ ADR-047（术语匹配器兼保留分隔符形式）。
 - 补漏定向 **53 passed**；最终全量 Python **528 passed**（1 条 Starlette 上游弃用提醒）；最终浏览器 **18 passed**。
 - 最终连续空库与 v5 库均 passed，真实 MV3 再次 extraction/acknowledgement/user_accepted=true、write_requests=0。最终 Ruff、类型生成、19/19 索引、发布检查及 `git diff --check` 通过。
 - 未验证范围不变：Docker、真实 GLM、真实 BOSS、Edge 和远端 CI；独立人工盲评集待建设。
+
+## 外部验收一：远端 CI 与 Docker（2026-12-28）
+
+### 远端与本地闸门
+
+- 提交 `b6a8af177536ac03f49456439d0ad713a968a40d` 已推送 `main`。实际 [GitHub Actions run 52287222786](https://github.com/gaofengzd/JobPilot/actions/runs/52287222786) 的 `offline`（job 161701625552）与 `extension`（job 161701625197）均为 completed / success，未以历史 run 或本地结果代替。
+- 推送前实测 Ruff 检查与格式、Python **528 passed**（1 条 Starlette 上游弃用提醒）、Vue 构建、浏览器 **18 passed**、扩展 typecheck/build 与 **26 passed**。类型/库契约生成、19/19 问题索引、发布检查、连续空库/v5 库和 `git diff --check` 均通过；组合命令的 5 分钟超时只中断了后续扩展步骤，扩展随后独立完整通过。
+
+### 容器实测
+
+- Docker Desktop / Linux 引擎 `29.3.0` 实际构建 `jobpilot:1.1-external`，镜像 ID `sha256:b16d05cf642878733493598e8a7154ac35a925d4f4e57650910fa5078b69f45f`，运行用户 `jobpilot`。首次 `docker run` 与镜像解包并发超过 120 秒，未进入容器检查；解包完成后重新验收。
+- 新增 `scripts/verify_container.py`，使用合成 SQLite 和注入测试服务预置历史，不读取用户库。容器内 LLM 地址固定为不可用回环端口，本阶段外部模型调用为 0；BGE 权重只读挂载且禁用模型下载。
+- 最终 `log/docker-acceptance.json` 为 **passed**：网页 HTTP 200、Docker health=healthy，历史含 1 个匹配；本地 BGE + 重排返回 1 条命中且 `reranked=true`，岗位备注写入后停止并启动同一容器，历史与 19 字节最小 Markdown 导出摘要完全一致，`restart_verified=true`。
+- 无权重挂载的独立容器仍能读取历史并导出同一正文；缺失向量权重时检索按既有契约返回 HTTP 500 / `MatchCalculationError`，不伪造检索结果。主/降级容器日志保存在 `log/docker-acceptance-main.log` 与 `log/docker-acceptance-degraded.log`。
+- 第二次验证发现最小简历 Markdown 合法正文恰为 19 字节，已将验证脚本的任意“大于 20 字节”断言改为完整正文断言；未修改应用导出实现。验证脚本 Ruff 与格式检查通过，临时容器已删除。
+
+### 当前边界
+
+- 容器中的历史由测试替身预置，不能据此宣称容器内真实 GLM 分析通过。真实 GLM 合成输入、真实 BOSS/Edge 与独立人工盲评分别验收并记录，后两者不得用合成站点或模型标签代替。
+
+## 外部验收二：真实 GLM 合成输入（2026-12-28）
+
+- 实际执行 `PYTHONUTF8=1 uv run --locked --no-sync python -m eval.workbench_eval --live --output log/workbench-live-external.json`，配置模型为 **glm-5-turbo**，仅发送脚本内的合成简历和两条合成 JD。报告五项均为 `ok=true`，模型调用与本地 BGE/FAISS 检索分开计量。
+- 首次双岗对比 `status=success`，后端岗 **89.58**、前端岗 **17.38**，耗时 155885 ms（含本地向量冷加载），4 次物理调用，输入 5036 / 输出 726 tokens。重复双岗对比分数一致，295 ms，缓存命中，新增物理调用 0。
+- 即时分析 `status=success`，1 组优缺点，1796 ms，物理调用 1，输入 870 / 输出 17 tokens；技能解释 1279 ms，物理调用 1，输入 383 / 输出 48 tokens。本地材料检索 `ok=true`、`reranked=true`，70244 ms，物理模型调用 0。全程共 **6 次物理调用**，输入 **6289** / 输出 **791** tokens；未配置价格，费用保持 null，不估算。
+- 首个后端 JD 的初次结构化输出出现 `unmarked_skill_classification`，两项技能分类标记未通过校验。应用执行一次受控修复，随后过滤不可核验的 `required_skills` 字段并完成报告；未放宽事实校验或把模型补全当事实。最终合成排序满足该用例预期，但这不证明所有 JD 的分类完整性或普遍准确率。
+- 同报告中的 11 条技能案例与 4 组排序仍是规则合成期望，排序 1.3 的 NDCG@3 / Spearman=1.0 不是独立人工标签结果。证据保存在 `log/workbench-live-external.json`。
+
+## 外部验收三：真实 BOSS 与 Edge（2026-12-28）
+
+- 本机实际 Edge **159.0.4402.78**，以临时 profile 加载当前 `extension/dist` MV3，不读取用户浏览器登录态。`scripts.verify_extension` 新增显式 `--source-url` 与 Edge 渠道，真实站点入口为 `extension/tests/live-handoff.e2e.mjs`，默认离线入口保持独立。
+- 实际只读打开[公开 BOSS 岗位](https://www.zhipin.com/job_detail/83fd81bc330e07750nZ73NW4EVtS.html)，HTTP 导航状态 200，但最终导航到 `https://www.zhipin.com/web/passport/zp/security.html`，原始响应 41402 字符，页面随后为 `about:blank`，没有可核验的岗位正文。原始日志为 `log/edge-boss-live.log`，限制结论为 `log/edge-boss-platform-limit.json`。
+- 第一次测试通过 CDP 打开弹窗后在空页提取失败；第二次记录上述安全端点，Edge `chrome.action.openPopup()` 调用未返回错误。随后已补充安全重定向识别，后续遇到该限制直接返回 `platform_limited`，不把空页权限错误当作 BOSS 提取失败或通过。
+- **真实 BOSS 正文提取、工作台接收确认和用户带入均未完成**，未登录、未绕过验证、未提交或自动投递，也未扩大扩展站点权限。没有使用合成页面代替真实站点成功结论。
+- 修改后的默认 `scripts.verify_extension` 再次通过真实临时 Chromium MV3：extraction=true、acknowledgement=true、user_accepted=true、write_requests=0，日志为 `log/extension-offline-after-live.log`。真实 Edge 脚本通过 `node --check`，宿主 Python 检查与格式通过；这是离线回归证据，不消除上述真实站点限制。
+
+## 外部验收四：双人盲评数据就绪，人工部分待完成（2026-12-28）
+
+### 已冻结的数据与工具
+
+- 新增 `eval/blind_eval.py`、`eval/datasets/blind_ranking_v1.json` 和 `eval/annotations/blind_v1/`。版本 **blind-ranking-2026.1** 的 SHA-256 为 `8cfe17a1584f05ae3a7140353dcf0a42ff0b16ba856aefa22745a0318fce01d1`。
+- 后端、前端、数据分析各 **10 组三岗对比**，共 **30 组、90 个岗位、15 个独立简历来源**。dev 18 组 / 54 岗位，holdout 12 组 / 36 岗位；同一 source family 的两组只在同一集合，不按岗位或单组泄漏。
+- A/B CSV 使用不同确定性顺序，只含合成简历、岗位和空标签列，不含 scenario、split、系统分数或模型建议。源数据含 15 个明确硬冲突场景与 6 个信息不足场景，这些是输入设计而非人工标签。
+- `annotation_guide.md` 规定 0–3 相关性、1–3 唯一顺序、硬冲突 yes/no/unclear、信息不足 yes/no 和必要理由。两名人员必须填写不同 person_ref、完成时间、独立声明 true、模型辅助 false。复核表保存双方标签、最终标签、复核人、时间和理由。
+- 指标计算器分别报告 NDCG@3、Spearman、top1 的有效分母，硬冲突漏报、信息不足及 1.1/1.3 top1 变化和岗位对逆序；unclear 不进入硬冲突指标分母。只有标签、声明与全部复核完成后才运行模型评分和出报告。报告保存两份标签、声明与复核表的 SHA-256，成功后 manifest 才转为 completed 并记录报告摘要。
+- CI 新增 `uv run --locked python -m eval.blind_eval --check`，验证冻结文件而不覆盖人工标签。本机生成与 `--check` 均 passed；`tests/test_blind_eval.py` **7 passed**，包括临时目录内合成标签的提交→分歧→复核→指标全流程。临时测试标签不是人工证据。
+- 外部验收工具变更后的全量 Python **535 passed**（1 条 Starlette 上游弃用提醒）；Ruff 检查与格式、发布检查、19/19 问题索引、冻结数据检查及 `git diff --check` 均通过。
+
+### 尚未完成的人工验收
+
+- 正式 `annotator_a.json`、`annotator_b.json` 的 person_ref、completed_at 和声明均为空；两份 CSV 标签均为空。实际 `--evaluate` 在 `Annotator a has no valid independent human declaration` 停止，证据为 `log/blind-eval-pending.log`。
+- **目前没有两名独立人员标注、分歧复核或人工指标报告**，未生成正式 `metrics.json` 或 `predictions.json`，也没有可报告的独立人工 NDCG/Spearman/硬冲突漏报数值。manifest 保持 `pending_two_independent_people`。
+- 下一步必须由两名真实人员按指南独立标注，收齐后运行 `uv run --locked --no-sync python -m eval.blind_eval --evaluate`，复核 `review.csv` 后再次执行生成最终报告。不能用两个 AI 评审或程序预期替代人工。

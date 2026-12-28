@@ -1,0 +1,178 @@
+{
+  "version": "blind-ranking-2026.1",
+  "dataset_sha256": "8cfe17a1584f05ae3a7140353dcf0a42ff0b16ba856aefa22745a0318fce01d1",
+  "guide_sha256": "8a78600945e3eba3ef4eba5d41e3ca286f9f6f8a663789d04b5ad99586dc7281",
+  "professions": {
+    "后端开发": 10,
+    "前端开发": 10,
+    "数据分析": 10
+  },
+  "groups": 30,
+  "jobs": 90,
+  "groups_per_annotator": 30,
+  "split": {
+    "dev": {
+      "groups": 18,
+      "jobs": 54
+    },
+    "holdout": {
+      "groups": 12,
+      "jobs": 36
+    }
+  },
+  "source_isolation": "Entire resume families are assigned to one split",
+  "families": [
+    {
+      "resume_family_id": "backend-source-1",
+      "resume_id": "R001",
+      "profession": "后端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-001",
+        "case-002"
+      ]
+    },
+    {
+      "resume_family_id": "backend-source-2",
+      "resume_id": "R002",
+      "profession": "后端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-003",
+        "case-004"
+      ]
+    },
+    {
+      "resume_family_id": "backend-source-3",
+      "resume_id": "R003",
+      "profession": "后端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-005",
+        "case-006"
+      ]
+    },
+    {
+      "resume_family_id": "backend-source-4",
+      "resume_id": "R004",
+      "profession": "后端开发",
+      "split": "holdout",
+      "case_ids": [
+        "case-007",
+        "case-008"
+      ]
+    },
+    {
+      "resume_family_id": "backend-source-5",
+      "resume_id": "R005",
+      "profession": "后端开发",
+      "split": "holdout",
+      "case_ids": [
+        "case-009",
+        "case-010"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-1",
+      "resume_id": "R006",
+      "profession": "前端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-011",
+        "case-012"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-2",
+      "resume_id": "R007",
+      "profession": "前端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-013",
+        "case-014"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-3",
+      "resume_id": "R008",
+      "profession": "前端开发",
+      "split": "dev",
+      "case_ids": [
+        "case-015",
+        "case-016"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-4",
+      "resume_id": "R009",
+      "profession": "前端开发",
+      "split": "holdout",
+      "case_ids": [
+        "case-017",
+        "case-018"
+      ]
+    },
+    {
+      "resume_family_id": "frontend-source-5",
+      "resume_id": "R010",
+      "profession": "前端开发",
+      "split": "holdout",
+      "case_ids": [
+        "case-019",
+        "case-020"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-1",
+      "resume_id": "R011",
+      "profession": "数据分析",
+      "split": "dev",
+      "case_ids": [
+        "case-021",
+        "case-022"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-2",
+      "resume_id": "R012",
+      "profession": "数据分析",
+      "split": "dev",
+      "case_ids": [
+        "case-023",
+        "case-024"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-3",
+      "resume_id": "R013",
+      "profession": "数据分析",
+      "split": "dev",
+      "case_ids": [
+        "case-025",
+        "case-026"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-4",
+      "resume_id": "R014",
+      "profession": "数据分析",
+      "split": "holdout",
+      "case_ids": [
+        "case-027",
+        "case-028"
+      ]
+    },
+    {
+      "resume_family_id": "data-source-5",
+      "resume_id": "R015",
+      "profession": "数据分析",
+      "split": "holdout",
+      "case_ids": [
+        "case-029",
+        "case-030"
+      ]
+    }
+  ],
+  "annotation_status": "pending_two_independent_people",
+  "model_generated_labels": false
+}
