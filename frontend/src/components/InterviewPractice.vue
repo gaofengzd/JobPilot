@@ -1,26 +1,38 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { addAnswer, createSession, debriefSession, deleteSession, exportSessionUrl, getSession, starLabels } from '../interview'
+import { computed, onMounted, ref, watch } from 'vue'
+import { addAnswer, createSession, debriefSession, deleteSession, exportSessionUrl, getSession, listSessions, starLabels } from '../interview'
 import type { InterviewSession, PlanQuestion } from '../interview'
 
-const props = defineProps<{ runId: string; index: number }>()
+const props = defineProps<{ runId: string | null; index: number; attemptId?: string }>()
 const session = ref<InterviewSession | null>(null)
 const busy = ref(false)
 const error = ref('')
 const message = ref('')
 const current = ref(0)
 const answer = ref('')
+const mode = ref<'local' | 'assisted'>('local')
+const modelAuthorized = ref(false)
 const lastTurn = ref<{ question: PlanQuestion; feedback: { grounded: string[]; suggestions: string[]; unverified: string[]; follow_up: string | null } } | null>(null)
 const reflection = ref('')
 const todos = ref('')
 
 const question = computed(() => session.value?.plan.questions[current.value] ?? null)
+watch(current, () => { modelAuthorized.value = false })
+
+onMounted(async () => {
+  try {
+    const sessions = await listSessions(props.attemptId ? { attempt_id: props.attemptId } : { run_id: props.runId })
+    session.value = sessions.find(item => item.job_index === props.index) || sessions[0] || null
+  } catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause) }
+})
 
 async function start() {
   if (busy.value) return
   busy.value = true; error.value = ''; message.value = ''
   try {
-    session.value = await createSession({ run_id: props.runId, job_index: props.index })
+    session.value = await createSession(
+      props.attemptId ? { attempt_id: props.attemptId } : { run_id: props.runId, job_index: props.index },
+    )
     current.value = 0
     message.value = '面试练习已创建'
   }
@@ -32,11 +44,15 @@ async function submit() {
   if (!session.value || !question.value || !answer.value.trim()) return
   busy.value = true; error.value = ''
   try {
-    await addAnswer(session.value.id, question.value.question_id, answer.value.trim())
+    const turn = await addAnswer(
+      session.value.id, question.value.question_id, answer.value.trim(), mode.value,
+      mode.value === 'assisted' && modelAuthorized.value,
+    )
     session.value = await getSession(session.value.id)
+    if (turn.degraded_reason) message.value = turn.degraded_reason
     lastTurn.value = null
     answer.value = ''
-    message.value = '回答已保存'
+    if (!turn.degraded_reason) message.value = '回答已保存'
   }
   catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause) }
   finally { busy.value = false }
@@ -99,6 +115,16 @@ async function remove() {
         <p v-if="question.missing_fields.length" class="muted">待补充：{{ question.missing_fields.join('、') }}</p>
         <blockquote v-for="ref in question.jd_refs" :key="ref.locator + ref.quote">岗位依据：{{ ref.quote }}（{{ ref.locator }}）</blockquote>
 
+        <label>反馈方式
+          <select v-model="mode" aria-label="面试反馈方式">
+            <option value="local">本地反馈（不调用模型）</option>
+            <option value="assisted">模型辅助（逐题授权）</option>
+          </select>
+        </label>
+        <p v-if="mode === 'assisted'" class="muted">本次仅发送当前问题、当前回答及本题已选依据。</p>
+        <label v-if="mode === 'assisted'" class="checkbox">
+          <input v-model="modelAuthorized" type="checkbox" />允许本题使用模型辅助反馈
+        </label>
         <label>我的回答 <textarea v-model="answer" rows="4" placeholder="用 STAR+R 组织：情境、任务、行动、结果、反思。" /></label>
         <button class="ghost" :disabled="busy || !answer.trim()" @click="submit">提交回答</button>
 

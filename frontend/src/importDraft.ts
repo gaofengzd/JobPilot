@@ -63,6 +63,11 @@ export function useImportDraft() {
   const pending = ref<ReceivedDraft | null>(null)
   const seen = new Set<string>()
 
+  function acknowledge(event: MessageEvent, session: string, accepted: boolean, reason?: string) {
+    const message = { type: 'jobpilot.draft-received', version: 1, session, accepted, reason }
+    ;(event.source as Window).postMessage(message, window.location.origin)
+  }
+
   function onMessage(event: MessageEvent) {
     if (event.origin !== window.location.origin || event.source !== window) return
     const data = event.data as Record<string, unknown> | null
@@ -79,6 +84,7 @@ export function useImportDraft() {
     }
     if (seen.has(session)) {
       logImport('import.invalid_draft', { reason: 'duplicate' })
+      acknowledge(event, session, true)
       return
     }
     const draft = validateDraft(data.draft)
@@ -88,8 +94,12 @@ export function useImportDraft() {
     }
     seen.add(session)
     logImport('import.draft_received', { textLength: draft.text.length, hasSource: !!draft.source })
-    if (pending.value && !window.confirm('已有未确认的岗位草稿，用新草稿替换预览？')) return
+    if (pending.value && !window.confirm('已有未确认的岗位草稿，用新草稿替换预览？')) {
+      acknowledge(event, session, false, 'existing-pending')
+      return
+    }
     pending.value = { draft, session, receivedAt: Date.now() }
+    acknowledge(event, session, true)
   }
 
   onMounted(() => window.addEventListener('message', onMessage))

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { localDate } from '../library'
-import { listReminders, patchReminder, reminderIcsUrl, reminderStatusLabels } from '../tracking'
+import { isoFromLocal, listReminders, patchReminder, reminderIcsUrl, reminderStatusLabels } from '../tracking'
 import type { Reminder, ReminderStatus } from '../tracking'
 
 const reminders = ref<Reminder[]>([])
@@ -9,10 +9,13 @@ const busy = ref(false)
 const error = ref('')
 const message = ref('')
 
-const overdue = computed(() => reminders.value.filter(item => new Date(item.due_at) < new Date()))
-const today = computed(() => reminders.value.filter(item => isToday(item.due_at)))
-const upcoming = computed(() => reminders.value.filter(item => new Date(item.due_at) > new Date() && !isToday(item.due_at)))
+const actionable = computed(() => reminders.value.filter(item => !item.needs_reschedule))
+const rescheduling = computed(() => reminders.value.filter(item => item.needs_reschedule))
+const overdue = computed(() => actionable.value.filter(item => new Date(item.due_at) < new Date() && !isToday(item.due_at)))
+const today = computed(() => actionable.value.filter(item => isToday(item.due_at)))
+const upcoming = computed(() => actionable.value.filter(item => new Date(item.due_at) > new Date() && !isToday(item.due_at)))
 const sections = computed(() => [
+  { label: '需重新安排', items: rescheduling.value },
   { label: '逾期', items: overdue.value },
   { label: '今天', items: today.value },
   { label: '未来七天', items: upcoming.value },
@@ -40,11 +43,20 @@ onMounted(load)
 
 async function setStatus(item: Reminder, status: ReminderStatus) {
   if (busy.value) return
+  let dueAt: string | undefined
+  if (status === 'postponed') {
+    const value = window.prompt('请输入新的提醒时间（YYYY-MM-DDTHH:mm）')
+    if (!value) return
+    dueAt = isoFromLocal(value)
+    if (!dueAt) { error.value = '请输入有效的新提醒时间'; return }
+  }
   busy.value = true; error.value = ''; message.value = ''
   try {
-    await patchReminder(item.id, item.revision, status)
+    const updated = await patchReminder(item.id, item.revision, status, dueAt)
+    reminders.value = updated.status === 'open'
+      ? reminders.value.map(item => item.id === updated.id ? updated : item)
+      : reminders.value.filter(item => item.id !== updated.id)
     message.value = '提醒状态已更新'
-    await load()
   }
   catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause) }
   finally { busy.value = false }

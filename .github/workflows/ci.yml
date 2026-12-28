@@ -18,6 +18,27 @@ jobs:
       - run: uv run --locked ruff format --check app tests scripts eval main.py
       - run: uv run --locked pytest -q
       - run: uv run --locked python -m scripts.generate_web_types && git diff --exit-code frontend/src/types.ts
+      - run: uv run --locked python -m scripts.generate_library_contracts && git diff --exit-code frontend/e2e/fixtures
+      - run: uv run --locked python -m scripts.check_problem_index
+      - run: uv run --locked python -m scripts.verify_workbench_offline
       - run: npm ci && npm run build && npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: frontend
       - run: uv run --locked python -m scripts.check_release
+
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+        working-directory: extension
+      - run: npm run typecheck
+        working-directory: extension
+      - run: npm test
+        working-directory: extension
+      - run: npm run build
+        working-directory: extension

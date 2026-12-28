@@ -32,10 +32,21 @@ class Memo:
             self.entries.move_to_end(key)
             if len(self.entries) > self.capacity:
                 self.entries.popitem(last=False)
+                log_event(logger, "cache.evicted", node=self.name, status="evicted")
 
 
 def digest(text):
     return sha256(text.encode()).digest()
+
+
+def _component_key(component) -> tuple:
+    llm = getattr(component, "llm", None)
+    settings = getattr(llm, "settings", None)
+    return (
+        type(component).__qualname__,
+        getattr(settings, "llm_model", None),
+        getattr(settings, "llm_structured_method", None),
+    )
 
 
 class CachedResume:
@@ -47,7 +58,9 @@ class CachedResume:
         return self.parser.parse_text(*args, **kwargs)
 
     def parse_document(self, document, *, request_id):
-        key = digest(repr((document.source_id, document.lines, document.text)))
+        key = digest(
+            repr((_component_key(self.parser), document.source_id, document.lines, document.text))
+        )
         profile = self.memo.get(key)
         if profile is None:
             profile = self.parser.parse_document(document, request_id=request_id)
@@ -61,7 +74,7 @@ class CachedJob:
         self.memo = Memo("jd", 128)
 
     def analyze(self, text, *, job_index, source_id, request_id):
-        key = digest(text)
+        key = digest(repr((_component_key(self.analyzer), text)))
         profile = self.memo.get(key)
         if profile is None:
             profile = self.analyzer.analyze(

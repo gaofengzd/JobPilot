@@ -1,0 +1,454 @@
+{
+  "profile": {
+    "revision": 0,
+    "preferences": {
+      "city": null,
+      "days_per_week": null,
+      "months": null,
+      "available_from": null
+    },
+    "contact": {
+      "phone": null,
+      "email": null,
+      "wechat": null,
+      "city": null
+    },
+    "target_roles": [],
+    "updated_at": null
+  },
+  "saved_run": {
+    "id": "00000000-0000-4000-8000-000000000201",
+    "resume_id": "00000000-0000-4000-8000-000000000001",
+    "resume_name": "Current resume",
+    "created_at": "2026-12-02T00:00:00Z",
+    "job_count": 2,
+    "status": "success",
+    "jobs": [
+      {
+        "text": "Backend intern\n本科/硕士在读\nPython",
+        "source": "https://example.com/jobs/backend",
+        "title": "Job 0",
+        "company": "Example A",
+        "city": "上海",
+        "id": "00000000-0000-4000-8000-000000000101",
+        "interest": "pending",
+        "note": "",
+        "card_label": "Backend intern",
+        "created_at": "2026-12-02T00:00:00Z",
+        "updated_at": "2026-12-02T00:00:00Z"
+      },
+      {
+        "text": "仅有标题的岗位",
+        "source": null,
+        "title": "仅有标题的岗位",
+        "company": "Example B",
+        "city": null,
+        "id": "00000000-0000-4000-8000-000000000102",
+        "interest": "pending",
+        "note": "",
+        "card_label": "仅有标题的岗位",
+        "created_at": "2026-12-02T00:00:00Z",
+        "updated_at": "2026-12-02T00:00:00Z"
+      }
+    ],
+    "report": {
+      "request_id": "fb6901aa-3be6-406d-8ab2-99e531857e69",
+      "status": "success",
+      "candidate_profile": {
+        "education": [],
+        "skills": [
+          "Python"
+        ],
+        "projects": [],
+        "experiences": [],
+        "certificates": [],
+        "evidence": [
+          {
+            "source_id": "resume:text",
+            "quote": "Built a Python API",
+            "locator": "line:1"
+          }
+        ]
+      },
+      "job_profiles": [
+        {
+          "title": "Job 0",
+          "company": null,
+          "required_skills": [
+            "Python",
+            "Docker"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [],
+          "education_requirement": null,
+          "experience_requirement": null,
+          "keywords": [],
+          "evidence": [
+            {
+              "source_id": "job:0",
+              "quote": "Required skills: Python, Docker",
+              "locator": "line:1"
+            }
+          ],
+          "job_index": 0,
+          "source_url": null
+        },
+        {
+          "title": "Job 1",
+          "company": null,
+          "required_skills": [
+            "Python",
+            "LangGraph"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [],
+          "education_requirement": null,
+          "experience_requirement": null,
+          "keywords": [],
+          "evidence": [
+            {
+              "source_id": "job:1",
+              "quote": "Required skills: Python, LangGraph",
+              "locator": "line:1"
+            }
+          ],
+          "job_index": 1,
+          "source_url": null
+        }
+      ],
+      "pros_cons": [],
+      "match_results": [
+        {
+          "job_index": 0,
+          "matched_required_skills": [
+            "Python"
+          ],
+          "missing_required_skills": [
+            "Docker"
+          ],
+          "matched_preferred_skills": [],
+          "missing_preferred_skills": [],
+          "required_skill_coverage": 0.5,
+          "preferred_skill_coverage": 0.0,
+          "project_similarity": 0.0,
+          "evidence": [
+            "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+            "score 1.0: 50.00/100; available weights: required:0.5"
+          ],
+          "project_similarity_available": false,
+          "score": 50.0,
+          "score_version": "1.0",
+          "score_components": {},
+          "skill_levels": {},
+          "information_level": null,
+          "score_explanation": null
+        },
+        {
+          "job_index": 1,
+          "matched_required_skills": [
+            "Python"
+          ],
+          "missing_required_skills": [
+            "LangGraph"
+          ],
+          "matched_preferred_skills": [],
+          "missing_preferred_skills": [],
+          "required_skill_coverage": 0.5,
+          "preferred_skill_coverage": 0.0,
+          "project_similarity": 0.0,
+          "evidence": [
+            "required skill 'Python' matched candidate skill 'Python' (canonical: 'python')",
+            "score 1.0: 50.00/100; available weights: required:0.5"
+          ],
+          "project_similarity_available": false,
+          "score": 50.0,
+          "score_version": "1.0",
+          "score_components": {},
+          "skill_levels": {},
+          "information_level": null,
+          "score_explanation": null
+        }
+      ],
+      "selected_job_index": 0,
+      "skill_gaps": [
+        {
+          "skill": "Docker",
+          "requirement_type": "required",
+          "reason": "简历中未提及该岗位必需技能。",
+          "evidence_status": "not_mentioned",
+          "jd_evidence": [
+            {
+              "source_id": "job:0",
+              "quote": "Required skills: Python, Docker",
+              "locator": "line:1"
+            }
+          ],
+          "priority": 1
+        }
+      ],
+      "job_gaps": {
+        "0": [
+          {
+            "skill": "Docker",
+            "requirement_type": "required",
+            "reason": "简历中未提及该岗位必需技能。",
+            "evidence_status": "not_mentioned",
+            "jd_evidence": [
+              {
+                "source_id": "job:0",
+                "quote": "Required skills: Python, Docker",
+                "locator": "line:1"
+              }
+            ],
+            "priority": 1
+          }
+        ],
+        "1": [
+          {
+            "skill": "LangGraph",
+            "requirement_type": "required",
+            "reason": "简历中未提及该岗位必需技能。",
+            "evidence_status": "not_mentioned",
+            "jd_evidence": [
+              {
+                "source_id": "job:1",
+                "quote": "Required skills: Python, LangGraph",
+                "locator": "line:1"
+              }
+            ],
+            "priority": 1
+          }
+        ]
+      },
+      "retrieved_context": [
+        {
+          "doc_id": "docker",
+          "chunk_id": "docker:0",
+          "content": "Docker practical guide",
+          "source": "docker.md",
+          "score": null
+        }
+      ],
+      "learning_plan": {
+        "job_index": 0,
+        "tasks": [
+          {
+            "skill": "Docker",
+            "priority": 1,
+            "objective": "掌握岗位要求的 Docker 基础知识，并完成一次可验证的练习。",
+            "actions": [
+              "阅读 docker.md 中的 Docker 相关材料。",
+              "材料要点（docker.md）：Docker practical guide",
+              "基于上述材料完成一个最小的 Docker 练习，并记录操作、预期结果和实际结果。"
+            ],
+            "deliverable": "一个可运行的最小 Docker 示例与学习笔记。",
+            "source_chunk_ids": [
+              "docker:0"
+            ],
+            "estimated_hours": null
+          }
+        ],
+        "warnings": []
+      },
+      "resume_suggestions": [
+        {
+          "original_text": "Built a Python API",
+          "suggested_text": "Built a Python API | 相关技能：Python",
+          "reason": "突出简历中有依据、且为岗位要求的技能；缺失的技能未作为经验展示。",
+          "candidate_evidence": [
+            {
+              "source_id": "resume:text",
+              "quote": "Built a Python API",
+              "locator": "line:1"
+            }
+          ],
+          "questions_to_confirm": [
+            "补充可量化成果前，请先与原始数据核实。"
+          ]
+        }
+      ],
+      "batch_statistics": {
+        "total_jobs": 2,
+        "valid_jobs": 2,
+        "failed_jobs": 0,
+        "frequencies": [
+          {
+            "skill": "Python",
+            "required_count": 2,
+            "preferred_count": 0,
+            "any_count": 2,
+            "ratio": 1.0,
+            "candidate_has_evidence": true
+          },
+          {
+            "skill": "Docker",
+            "required_count": 1,
+            "preferred_count": 0,
+            "any_count": 1,
+            "ratio": 0.5,
+            "candidate_has_evidence": false
+          },
+          {
+            "skill": "LangGraph",
+            "required_count": 1,
+            "preferred_count": 0,
+            "any_count": 1,
+            "ratio": 0.5,
+            "candidate_has_evidence": false
+          }
+        ],
+        "high_frequency_missing_skills": [
+          "Docker",
+          "LangGraph"
+        ]
+      },
+      "job_errors": {},
+      "match_errors": {},
+      "errors": [],
+      "warnings": [],
+      "schema_version": "1.0"
+    },
+    "conditions": {
+      "0": [
+        {
+          "key": "education",
+          "status": "fit",
+          "detail": "学历符合",
+          "evidence": {
+            "source_id": "job:0",
+            "quote": "本科/硕士在读",
+            "locator": "line:2"
+          },
+          "additional_evidence": []
+        }
+      ]
+    },
+    "detail_reports": {}
+  },
+  "variant": {
+    "id": "00000000-0000-4000-8000-000000000301",
+    "parent_id": null,
+    "run_id": "00000000-0000-4000-8000-000000000201",
+    "job_index": 0,
+    "job_id": "00000000-0000-4000-8000-000000000101",
+    "resume_id": "00000000-0000-4000-8000-000000000001",
+    "jd_digest": "synthetic-jd-digest",
+    "source_digest": "synthetic-source-digest",
+    "state": "approved",
+    "revision": 1,
+    "created_at": "2026-12-02T00:00:00Z",
+    "finalized_at": "2026-12-02T00:00:00Z",
+    "document": {
+      "sections": []
+    },
+    "changes": [],
+    "fact_refs": [],
+    "template_id": "general"
+  },
+  "application_kit": {
+    "id": "00000000-0000-4000-8000-000000000401",
+    "run_id": "00000000-0000-4000-8000-000000000201",
+    "job_index": 0,
+    "job_id": "00000000-0000-4000-8000-000000000101",
+    "variant_id": "00000000-0000-4000-8000-000000000301",
+    "variant_revision": 1,
+    "revision": 1,
+    "state": "approved",
+    "created_at": "2026-12-02T00:00:00Z",
+    "requested_mode": "local",
+    "effective_mode": "local",
+    "degraded_reason": null,
+    "selected_item_ids": [],
+    "items": [
+      {
+        "item_id": "greeting-0",
+        "kind": "greeting",
+        "body": "合成招呼语",
+        "fact_refs": [],
+        "answer_refs": [],
+        "question": null,
+        "status": "ready",
+        "needs_confirmation": [],
+        "revision": 1
+      }
+    ]
+  },
+  "attempt": {
+    "id": "00000000-0000-4000-8000-000000000501",
+    "job_id": "00000000-0000-4000-8000-000000000101",
+    "source_type": "unknown",
+    "ordinal": 1,
+    "variant_id": null,
+    "variant_revision": null,
+    "kit_id": null,
+    "applied_at": null,
+    "channel": null,
+    "outcome": null,
+    "closed_at": null,
+    "revision": 1
+  },
+  "timeline": {
+    "job_id": "00000000-0000-4000-8000-000000000101",
+    "attempts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000501",
+        "job_id": "00000000-0000-4000-8000-000000000101",
+        "source_type": "unknown",
+        "ordinal": 1,
+        "variant_id": null,
+        "variant_revision": null,
+        "kit_id": null,
+        "applied_at": null,
+        "channel": null,
+        "outcome": null,
+        "closed_at": null,
+        "revision": 1
+      }
+    ],
+    "events": [],
+    "current_stage": "ready"
+  },
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000601",
+    "attempt_id": null,
+    "run_id": "00000000-0000-4000-8000-000000000201",
+    "job_index": 0,
+    "job_id": "00000000-0000-4000-8000-000000000101",
+    "variant_id": "00000000-0000-4000-8000-000000000301",
+    "variant_revision": null,
+    "status": "active",
+    "revision": 1,
+    "plan": {
+      "session_id": "00000000-0000-4000-8000-000000000601",
+      "job_id": "00000000-0000-4000-8000-000000000101",
+      "job_title": "Job 0",
+      "source_label": "合成历史报告",
+      "variant_id": "00000000-0000-4000-8000-000000000301",
+      "questions": []
+    },
+    "turns": [],
+    "debrief": null,
+    "created_at": "2026-12-02T00:00:00Z"
+  },
+  "stats": {
+    "from_": "2026-12-01T00:00:00+08:00",
+    "to": "2027-01-01T00:00:00+08:00",
+    "cutoff": "2026-12-28T12:00:00+08:00",
+    "included": 0,
+    "unknown_date": 0,
+    "distinct_jobs": 0,
+    "excluded_reasons": [],
+    "pending": 0,
+    "feedback_numerator": 0,
+    "feedback_rate": null,
+    "interview_numerator": 0,
+    "interview_rate": null,
+    "offer_numerator": 0,
+    "offer_rate": null,
+    "decided_offer_numerator": 0,
+    "decided_offer_denominator": 0,
+    "decided_offer_ratio": null,
+    "groups": [],
+    "sample_note": "合成空样本"
+  }
+}

@@ -175,3 +175,47 @@ def test_local_feedback_never_calls_model(tmp_path):
     assert result is not None
     # 未在题目证据中的数字被标记为待核实，而不是当作有据内容。
     assert any("50" in item for item in result.unverified)
+
+
+def test_local_feedback_uses_personal_evidence_not_jd_metrics():
+    from app.agents.interview_coach import local_feedback
+    from app.schemas.interview_session import PlanQuestion, StarStep
+
+    jd = EvidenceRef(source_id="job:0", quote="降低20%", locator="line:1")
+    personal = EvidenceRef(source_id="resume:a", quote="降低8%", locator="line:2")
+    question = PlanQuestion(
+        question_id="q1",
+        category="project",
+        prompt="介绍优化结果",
+        jd_refs=[jd],
+        star=[StarStep(label="result", prompt="结果", evidence=[personal])],
+    )
+    jd_answer = local_feedback(question, "我降低20%")
+    personal_answer = local_feedback(question, "我降低8%")
+    assert jd_answer.grounded == []
+    assert "20%" in jd_answer.unverified
+    assert personal_answer.grounded == ["降低8%"]
+    assert personal_answer.unverified == []
+
+
+def test_assisted_feedback_uses_typed_structured_adapter_and_keeps_local_unverified():
+    from app.agents.interview_coach import feedback_for
+    from app.schemas.interview_session import PlanQuestion, StarStep
+
+    class FakeLLM:
+        def structured(self, schema, **kwargs):
+            assert kwargs["private"] is True
+            return schema(
+                grounded=["不应升级"], suggestions=["建议"], unverified=[], follow_up=None
+            )
+
+    personal = EvidenceRef(source_id="resume:a", quote="降低8%", locator="line:2")
+    question = PlanQuestion(
+        question_id="q1",
+        category="project",
+        prompt="介绍优化结果",
+        star=[StarStep(label="result", prompt="结果", evidence=[personal])],
+    )
+    result = feedback_for(question, "我降低20%", "assisted", FakeLLM())
+    assert result.grounded == []
+    assert result.unverified == ["20%"]

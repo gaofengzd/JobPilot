@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { compactCardDescription, interestLabels, LibraryError, libraryRequest, localDate } from '../library'
 import type { Interest, JobDraft, LibraryJob, RunSummary, SavedResume, SavedRun } from '../library'
 import { getProfile } from '../dossier'
+import { logUiLoadFailed } from '../uiLog'
 import ApplicationBoard from './ApplicationBoard.vue'
 import PersonalMaterials from './PersonalMaterials.vue'
 import DossierPanel from './DossierPanel.vue'
@@ -37,11 +38,11 @@ const stage = ref('')
 const refreshing = ref(false)
 const error = ref('')
 const notice = ref('')
-const opened = ref<SavedRun | null>(null)
+const opened = defineModel<SavedRun | null>('selectedRun', { required: true })
 let refreshGeneration = 0
 let preferencesSeeded = false
 const visibleJobs = computed(() => jobs.value.filter(job =>
-  (filter.value === 'all' || job.interest === filter.value)
+  (filter.value === 'all' ? job.interest !== 'archived' : job.interest === filter.value)
   && `${job.title || ''} ${job.company || ''} ${job.text} ${job.source || ''} ${job.card_label || ''}`.toLowerCase().includes(query.value.trim().toLowerCase())
 ))
 const statusLabels = { success: '全部成功', partial: '部分成功', failed: '失败' }
@@ -69,11 +70,14 @@ async function refresh() {
   const token = ++refreshGeneration
   refreshing.value = true
   try {
+    const loadJobs = props.view !== 'history'
+    const loadResumes = props.view === 'analyze'
+    const loadRuns = props.view === 'analyze' || props.view === 'history'
     const [jobList, resumeList, current, runList] = await Promise.all([
-      libraryRequest<LibraryJob[]>('/jobs'),
-      libraryRequest<SavedResume[]>('/resumes'),
-      libraryRequest<SavedResume | null>('/resumes/active'),
-      libraryRequest<RunSummary[]>('/runs'),
+      loadJobs ? libraryRequest<LibraryJob[]>('/jobs') : Promise.resolve(jobs.value),
+      loadResumes ? libraryRequest<SavedResume[]>('/resumes') : Promise.resolve(resumes.value),
+      loadResumes ? libraryRequest<SavedResume | null>('/resumes/active') : Promise.resolve(activeResume.value),
+      loadRuns ? libraryRequest<RunSummary[]>('/runs') : Promise.resolve(runs.value),
     ])
     if (token !== refreshGeneration) return
     jobs.value = jobList
@@ -83,13 +87,16 @@ async function refresh() {
     selected.value = selected.value.filter(id => jobList.some(job => job.id === id))
     if (!jobList.some(job => job.id === instantJob.value)) instantJob.value = ''
     if (!preferencesSeeded) {
-      const profile = await getProfile().catch(() => null)
+      const profile = await getProfile().catch(cause => {
+        logUiLoadFailed('preferences', cause)
+        return null
+      })
       if (token !== refreshGeneration) return
       if (profile) {
-        preferredCity.value = profile.preferences.city || ''
-        availableDays.value = profile.preferences.days_per_week
-        availableMonths.value = profile.preferences.months
-        availableFrom.value = profile.preferences.available_from || ''
+        preferredCity.value = profile.preferences?.city || ''
+        availableDays.value = profile.preferences?.days_per_week ?? null
+        availableMonths.value = profile.preferences?.months ?? null
+        availableFrom.value = profile.preferences?.available_from || ''
       }
       preferencesSeeded = true
     }
@@ -154,6 +161,22 @@ function remove(path: string, prompt: string, runId?: string) {
     notice.value = '已删除'
   })
 }
+function removeJob(job: LibraryJob) {
+  void perform(async () => {
+    const impact = await libraryRequest<{
+      attempts: number; events: number; reminders: number; company_notes: number;
+      preserved_reports: number; preserved_variants: number; preserved_kits: number; preserved_sessions: number
+    }>(`/jobs/${job.id}/deletion-impact`)
+    const confirmed = window.confirm(
+      `将删除：${impact.attempts} 个轮次、${impact.events} 条事件、${impact.reminders} 条提醒、${impact.company_notes} 条公司资料。\n`
+      + `将保留：${impact.preserved_reports} 份报告、${impact.preserved_variants} 份定稿、${impact.preserved_kits} 个材料包、${impact.preserved_sessions} 个面试快照，仍可能含个人内容。\n建议先归档。确认永久删除岗位？`,
+    )
+    if (!confirmed) return
+    await libraryRequest(`/jobs/${job.id}`, 'DELETE')
+    await refresh()
+    notice.value = '已删除'
+  })
+}
 function saveResume() {
   return perform(async () => {
     let result: SavedResume
@@ -182,6 +205,19 @@ function toggleResumeEditor() {
   if (!editingResume.value) {
     resumeFile.value = null; fileKey.value++; resumeText.value = ''; resumeName.value = ''
   }
+}
+async function analyzeJob(job: LibraryJob) {
+  if (!activeResume.value) {
+    await perform(async () => {
+      activeResume.value = await libraryRequest<SavedResume | null>('/resumes/active')
+    })
+  }
+  if (!activeResume.value) {
+    instantJob.value = job.id
+    emit('analyze-view')
+    return
+  }
+  void compare([job.id])
 }
 function compare(ids: string[]) {
   return perform(async () => {
@@ -318,8 +354,9 @@ function openRun(id: string) {
             </label>
             <button class="ghost job-original-button" type="button" aria-haspopup="dialog" @click="previewedJob = job">岗位原文</button>
             <div class="job-card-management">
+              <button class="ghost" :disabled="busy || refreshing" @click="analyzeJob(job)">分析此岗位</button>
               <button class="link-button" :disabled="busy" @click="showRevisions(job)">查看历史版本</button>
-              <button class="link-button" :disabled="busy" @click="remove(`/jobs/${job.id}`, '删除该岗位卡片？已有对比报告仍保留当时的岗位原文。')">删除岗位</button>
+              <button class="link-button" :disabled="busy" @click="removeJob(job)">删除岗位</button>
             </div>
             <div v-if="revisions[job.id]">
               <p v-if="!revisions[job.id].length" class="muted">无旧版本</p>

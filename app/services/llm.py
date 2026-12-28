@@ -51,7 +51,7 @@ class LLMClient:
                 api_key=settings.llm_api_key,
                 base_url=str(settings.llm_base_url) if settings.llm_base_url else None,
                 timeout=settings.request_timeout_seconds,
-                max_retries=settings.llm_max_retries,
+                max_retries=0,
                 http_client=self.http_client,
                 extra_body={"thinking": {"type": settings.llm_thinking_type}},
                 # Compatible providers may not implement streaming usage metadata.
@@ -66,6 +66,7 @@ class LLMClient:
         instruction: str,
         text: str,
         request_id: str,
+        private: bool = False,
     ) -> ModelT:
         started = perf_counter()
         event = {"request_id": request_id, "node": "llm", "attempt": 1}
@@ -76,7 +77,7 @@ class LLMClient:
             status="running",
             model=self.settings.llm_model,
             model_url=str(self.settings.llm_base_url or "provider-default"),
-            **content_fields(text, capture=self.settings.log_capture_content),
+            **content_fields(text, capture=False if private else self.settings.log_capture_content),
         )
         messages = [
             SystemMessage(
@@ -88,6 +89,68 @@ class LLMClient:
             ),
             HumanMessage(content=text),
         ]
+        attempts: list[tuple[str, object]] = []
+        transport_retries = 0
+        physical_attempts = 0
+
+        def invoke(bound, request_messages, method: str):
+            nonlocal transport_retries, physical_attempts
+            physical_attempts += 1
+            if physical_attempts > 3:
+                raise StructuredOutputError("Model call budget exhausted.")
+            attempt_no = physical_attempts
+            started_attempt = perf_counter()
+            try:
+                response = bound.invoke(request_messages)
+            except Exception as exc:
+                if _is_transport_error(exc) and transport_retries < self.settings.llm_max_retries:
+                    transport_retries += 1
+                    log_event(
+                        self.logger,
+                        "llm.attempt_finished",
+                        **event,
+                        attempt_no=attempt_no,
+                        method=method,
+                        result="retry",
+                        status="retry",
+                        duration_ms=round((perf_counter() - started_attempt) * 1000, 2),
+                        error_type=type(exc).__name__,
+                        usage_known=False,
+                    )
+                    return invoke(bound, request_messages, method)
+                log_event(
+                    self.logger,
+                    "llm.attempt_finished",
+                    **event,
+                    attempt_no=attempt_no,
+                    method=method,
+                    result="failed",
+                    status="failed",
+                    duration_ms=round((perf_counter() - started_attempt) * 1000, 2),
+                    error_type=type(exc).__name__,
+                    usage_known=False,
+                )
+                raise
+            attempts.append((method, response))
+            usage = getattr(response, "usage_metadata", None) or {}
+            log_event(
+                self.logger,
+                "llm.attempt_finished",
+                **event,
+                attempt_no=attempt_no,
+                method=method,
+                result="success",
+                status="success",
+                duration_ms=round((perf_counter() - started_attempt) * 1000, 2),
+                usage_known=bool(usage),
+                **{
+                    key: usage[key]
+                    for key in ("input_tokens", "output_tokens", "total_tokens")
+                    if key in usage
+                },
+            )
+            return response
+
         issue = "schema_validation"
         try:
             if self.settings.llm_structured_method == "function_calling":
@@ -95,7 +158,7 @@ class LLMClient:
                 # that forces one named function.
                 bound = self.model.bind_tools([schema], tool_choice="auto")
                 try:
-                    raw = bound.invoke(messages)
+                    raw = invoke(bound, messages, "function_calling")
                     result = self._parse_tool_result(schema, raw)
                 except (StructuredOutputError, ValidationError, ValueError, TypeError):
                     # One bounded repair before degrading. A repair only retries the
@@ -106,7 +169,8 @@ class LLMClient:
                         **event,
                         status="running",
                     )
-                    raw = bound.invoke(
+                    raw = invoke(
+                        bound,
                         [
                             *messages,
                             HumanMessage(
@@ -116,7 +180,8 @@ class LLMClient:
                                     "supplied text."
                                 )
                             ),
-                        ]
+                        ],
+                        "function_calling",
                     )
                     try:
                         result = self._parse_tool_result(schema, raw)
@@ -127,9 +192,9 @@ class LLMClient:
                             **event,
                             status="running",
                         )
-                        raw, result = self._structured_json_object(schema, messages)
+                        raw, result = self._structured_json_object(schema, messages, invoke=invoke)
             else:
-                raw, result = self._structured_json_object(schema, messages)
+                raw, result = self._structured_json_object(schema, messages, invoke=invoke)
         except (StructuredOutputError, ValidationError, ValueError, TypeError) as exc:
             if isinstance(exc, StructuredOutputError) and str(exc) in {
                 "invalid_tool_arguments",
@@ -163,7 +228,7 @@ class LLMClient:
             raise ModelCallError(
                 "Model request failed. Check endpoint, credentials and provider availability."
             ) from None
-        usage = getattr(raw, "usage_metadata", None) or {}
+        usage = _merge_usage(*(response for _, response in attempts))
         log_event(
             self.logger,
             "llm.completed",
@@ -178,7 +243,7 @@ class LLMClient:
             **content_fields(
                 result.model_dump_json(),
                 prefix="output",
-                capture=self.settings.log_capture_content,
+                capture=False if private else self.settings.log_capture_content,
             ),
         )
         return result
@@ -195,7 +260,7 @@ class LLMClient:
         return schema.model_validate(matching[0].get("args"))
 
     def _structured_json_object(
-        self, schema: type[ModelT], messages: list
+        self, schema: type[ModelT], messages: list, invoke=None
     ) -> tuple[object, ModelT]:
         """Degraded path: JSON-object mode with the schema spelled out in-prompt.
 
@@ -206,7 +271,9 @@ class LLMClient:
         invents its own.
         """
         schema_text = json.dumps(schema.model_json_schema(), ensure_ascii=False)
-        raw = self.model.bind(response_format={"type": "json_object"}).invoke(
+        caller = invoke or (lambda bound, request_messages, method: bound.invoke(request_messages))
+        raw = caller(
+            self.model.bind(response_format={"type": "json_object"}),
             [
                 *messages,
                 SystemMessage(
@@ -217,7 +284,8 @@ class LLMClient:
                         "JSON Schema:\n" + schema_text
                     )
                 ),
-            ]
+            ],
+            "json_object",
         )
         parsed = _extract_json_object(getattr(raw, "content", "") or "")
         return raw, schema.model_validate(parsed)
@@ -368,3 +436,18 @@ def _extract_json_object(text: str) -> object:
         if start != -1 and end > start:
             return json.loads(stripped[start : end + 1])
         raise
+
+
+def _is_transport_error(exc: Exception) -> bool:
+    return type(exc).__name__ in {
+        "APIConnectionError",
+        "APITimeoutError",
+        "ConnectError",
+        "ConnectTimeout",
+        "ReadError",
+        "ReadTimeout",
+        "WriteError",
+        "WriteTimeout",
+        "PoolTimeout",
+        "RemoteProtocolError",
+    }

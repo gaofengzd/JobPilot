@@ -37,3 +37,38 @@ def test_evidence_ranking():
             case["relevance"][r.job_index] for r in sorted(results, key=lambda x: -x.score)
         ] == [3, 2, 1, 0]
         assert all(r.score_version == "1.3" for r in results)
+
+
+def test_score_explanation_preserves_weights_and_missing_reasons():
+    from app.schemas.candidate import Experience
+
+    engine = EvidenceMatchingEngine(Vectors())
+    job = JobProfile(job_index=0, title="dev", required_skills=["Python"])
+    skills_only = engine.match(CandidateProfile(skills=["Python"]), job)
+    unrelated_project = engine.match(
+        CandidateProfile(skills=["Python"], projects=[Project(name="无关", description="无关")]),
+        job,
+    )
+    unrelated_work = engine.match(
+        CandidateProfile(
+            skills=["Python"],
+            projects=[Project(name="无关", description="无关")],
+            experiences=[Experience(company="无关公司", description="无关工作")],
+        ),
+        job,
+    )
+    assert [item.score for item in (skills_only, unrelated_project, unrelated_work)] == [
+        100,
+        70,
+        58.33,
+    ]
+    assert [
+        item.score_explanation.evaluated_weight
+        for item in (skills_only, unrelated_project, unrelated_work)
+    ] == [35, 50, 60]
+    required = skills_only.score_explanation.dimensions[0]
+    assert required.configured_weight == 35 and required.actual_weight == 1
+    assert required.contribution == 1
+    preferred = skills_only.score_explanation.dimensions[1]
+    assert not preferred.available and preferred.missing_reason == "JD 未列出加分技能"
+    assert unrelated_work.score_explanation.dimensions[-1].available

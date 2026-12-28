@@ -61,3 +61,19 @@ def test_negation_flip_needs_confirmation():
 
 def test_guard_passes_unchanged_text():
     assert guard_text("负责接口开发", "负责接口开发").verdict == "pass"
+
+
+def test_cjk_adjacent_numbers_are_claims():
+    assert guard_text("缓存优化", "缓存优化提升20%").verdict == "block"
+    assert guard_text("缓存优化", "缓存优化提升 20%").verdict == "block"
+    assert guard_text("缓存优化", "服务3万用户").verdict == "block"
+    assert guard_text("缓存优化", "缓存优化提升２０％").verdict == "block"
+    assert novel_numbers("服务 3 人", "服务 3 万用户")
+    assert not novel_numbers("使用 Python 3.11", "使用 Python 3.11")
+    assert not novel_numbers("缓存优化提升20%", "缓存优化提升 20%")
+
+
+def test_business_guard_does_not_depend_on_agent_private_function():
+    import app.business.resume_guard as guard
+
+    assert guard.novel_terms.__module__ == "app.business.resume_guard"

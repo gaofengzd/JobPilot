@@ -17,7 +17,9 @@ export type ResumeDocument = { sections: ResumeSection[] }
 export type GuardResult = { verdict: 'pass' | 'block' | 'needs_confirmation'; reasons: string[] }
 export type VariantChange = {
   change_id: string; entry_id: string; bullet_id: string; before: string; after: string;
-  reason: string; evidence: EvidenceRef[]; guard: GuardResult; decision: ChangeDecision; edited_text?: string | null
+  reason: string; evidence: EvidenceRef[]; guard: GuardResult; decision: ChangeDecision; edited_text?: string | null;
+  source_text?: string | null; source_digest?: string | null; source_locator?: string | null;
+  rule_version?: string | null; confirmation_digest?: string | null
 }
 
 export type Variant = {
@@ -50,7 +52,9 @@ export function getVariant(id: string) { return libraryRequest<VariantDetail>(`/
 export function patchVariant(id: string, payload: { expected_revision: number; operations: Array<Record<string, unknown>> }) {
   return libraryRequest<VariantDetail>(`/variants/${id}`, 'PATCH', payload)
 }
-export function approveVariant(id: string) { return libraryRequest<VariantDetail>(`/variants/${id}/approve`, 'POST') }
+export function approveVariant(id: string, expectedRevision?: number) {
+  return libraryRequest<VariantDetail>(`/variants/${id}/approve`, 'POST', expectedRevision ? { expected_revision: expectedRevision } : undefined)
+}
 export function forkVariant(id: string) { return libraryRequest<VariantDetail>(`/variants/${id}/fork`, 'POST') }
 export function deleteVariant(id: string) { return libraryRequest<void>(`/variants/${id}`, 'DELETE') }
 export function exportUrl(id: string, fmt: string) { return `${apiBaseUrl}/library/variants/${id}/export?fmt=${encodeURIComponent(fmt)}` }

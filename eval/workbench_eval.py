@@ -78,18 +78,22 @@ class Usage(logging.Handler):
     def __init__(self):
         super().__init__()
         self.records = []
+        self.operations = 0
 
     def emit(self, record):
-        if record.msg == "llm.completed":
+        if record.msg == "llm.attempt_finished":
             self.records.append(
                 (getattr(record, "input_tokens", None), getattr(record, "output_tokens", None))
             )
+        if record.msg == "llm.completed":
+            self.operations += 1
 
     def report(self, prices):
         known = all(i is not None and o is not None for i, o in self.records)
         inputs = sum(i for i, _ in self.records) if known else None
         outputs = sum(o for _, o in self.records) if known else None
         return {
+            "operations": self.operations,
             "completed_calls": len(self.records),
             "input_tokens": inputs,
             "output_tokens": outputs,

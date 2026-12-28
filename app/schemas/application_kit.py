@@ -59,12 +59,21 @@ class AtsReview(Contract):
     comparison: list[AtsComparisonItem] = Field(default_factory=list)
 
 
+class AnswerRef(Contract):
+    answer_id: UUID
+    revision: int = Field(ge=1, strict=True)
+
+
 class KitCreate(Contract):
     variant_id: UUID | None = None
     variant_revision: int | None = Field(default=None, ge=1, strict=True)
     channels: list[ChannelKind] = Field(min_length=1, max_length=4)
     selected_answer_ids: list[UUID] = Field(default_factory=list, max_length=50)
+    answer_refs: list[AnswerRef] = Field(default_factory=list, max_length=50)
     selected_fact_refs: list[FactRef] = Field(default_factory=list, max_length=200)
+    send_fact_refs: list[FactRef] = Field(default_factory=list, max_length=200)
+    model_authorized: bool = False
+    operation_id: str | None = Field(default=None, max_length=200)
     questions: list[NonEmptyText] = Field(default_factory=list, max_length=50)
     mode: KitMode = "local"
 
@@ -86,6 +95,8 @@ class KitItem(Contract):
     kind: ChannelKind
     body: str
     fact_refs: list[FactRef] = Field(default_factory=list)
+    answer_refs: list[AnswerRef] = Field(default_factory=list)
+    question: str | None = None
     status: KitItemStatus
     needs_confirmation: list[str] = Field(default_factory=list)
     revision: int = Field(ge=1, strict=True)
@@ -101,12 +112,22 @@ class ApplicationKit(Contract):
     revision: int = Field(ge=1, strict=True)
     state: KitState
     created_at: str
+    requested_mode: KitMode = "local"
+    effective_mode: KitMode = "local"
+    degraded_reason: str | None = None
+    selected_item_ids: list[str] = Field(default_factory=list)
     items: list[KitItem] = Field(default_factory=list)
 
 
 class KitItemPatch(Contract):
     expected_revision: int = Field(ge=1, strict=True)
     body: str = Field(max_length=20000)
+    confirm: bool = False
+
+
+class KitApproval(Contract):
+    expected_revision: int | None = Field(default=None, ge=1, strict=True)
+    selected_item_ids: list[str] | None = None
 
 
 class KitExportManifest(Contract):
@@ -115,3 +136,11 @@ class KitExportManifest(Contract):
     variant_id: UUID | None = None
     variant_revision: int | None = None
     items: list[str] = Field(default_factory=list)
+
+
+class OperationStatus(Contract):
+    operation_id: str
+    operation_type: str
+    state: str
+    resource_id: UUID | None = None
+    created_at: str

@@ -9,6 +9,7 @@ import VariantPreview from './VariantPreview.vue'
 import AtsReview from './AtsReview.vue'
 
 const props = defineProps<{ runId: string; index: number }>()
+const emit = defineEmits<{ approved: [variant: VariantDetail] }>()
 
 const variant = ref<VariantDetail | null>(null)
 const busy = ref(false)
@@ -59,7 +60,16 @@ function submitOps(operations: Array<Record<string, unknown>>, message: string) 
   })
 }
 
-function accept(change: VariantChange) { submitOps([{ op: 'accept', change_id: change.change_id }], '已接受该变更') }
+function accept(change: VariantChange) {
+  const confirm = change.guard.verdict === 'needs_confirmation'
+  if (confirm && !window.confirm('该改写改变了责任或否定语义，请确认当前正文准确无误。')) return
+  submitOps([{ op: 'accept', change_id: change.change_id, confirm }], '已接受原建议')
+}
+function acceptEdited(change: VariantChange) {
+  const confirm = change.guard.verdict === 'needs_confirmation'
+  if (confirm && !window.confirm('请确认保留当前编辑稿。')) return
+  submitOps([{ op: 'accept_edited', change_id: change.change_id, confirm }], '已保留编辑稿')
+}
 function reject(change: VariantChange) { submitOps([{ op: 'reject', change_id: change.change_id }], '已拒绝该变更') }
 function startEdit(change: VariantChange) { editTarget.value = change.change_id; editText.value = change.edited_text ?? change.after }
 function saveEdit(change: VariantChange) {
@@ -70,7 +80,11 @@ function hideEntry(entry: ResumeEntry) { submitOps([{ op: 'hide', entry_id: entr
 function restoreEntry(entry: ResumeEntry) { submitOps([{ op: 'restore', entry_id: entry.entry_id }], '已恢复该条目') }
 function approve() {
   if (!variant.value) return
-  void run(async () => { variant.value = await approveVariant(variant.value!.id); notice.value = '已定稿' })
+  void run(async () => {
+    variant.value = await approveVariant(variant.value!.id, variant.value!.revision)
+    emit('approved', variant.value)
+    notice.value = '已定稿'
+  })
 }
 function fork() {
   if (!variant.value) return
@@ -112,7 +126,8 @@ function fork() {
               </div>
             </template>
             <div v-else class="variant-actions">
-              <button v-if="change.guard.verdict !== 'block'" class="link-button" :disabled="busy" @click="accept(change)">接受</button>
+              <button v-if="change.guard.verdict !== 'block'" class="link-button" :disabled="busy" @click="accept(change)">接受原建议</button>
+              <button v-if="change.edited_text && change.guard.verdict !== 'block'" class="link-button" :disabled="busy" @click="acceptEdited(change)">保留编辑稿</button>
               <button class="link-button" :disabled="busy" @click="reject(change)">拒绝</button>
               <button class="link-button" :disabled="busy" @click="startEdit(change)">编辑</button>
             </div>

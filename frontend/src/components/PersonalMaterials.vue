@@ -2,9 +2,10 @@
 import { ref } from 'vue'
 import { libraryRequest } from '../library'
 import type { SkillGap } from '../types'
+import { createFact } from '../dossier'
 
 defineProps<{ gaps?: SkillGap[] }>()
-type Hit = { chunk_id: string; source: string; line: number; quote: string }
+type Hit = { doc_id: string; chunk_id: string; source: string; line: number; quote: string }
 type Search = { hits: Hit[]; reranked: boolean }
 const items = ref<{ id: string; name: string }[]>([])
 const result = ref<Search>()
@@ -14,6 +15,7 @@ const name = ref('')
 const content = ref('')
 const skill = ref('')
 const confirmed = ref<string[]>([])
+const savedFacts = ref<string[]>([])
 
 async function perform(action: () => Promise<void>) {
   if (busy.value) return
@@ -51,6 +53,16 @@ function read(event: Event) {
     name.value = file.name.slice(0,160)
   })
 }
+function saveFact(hit: Hit) {
+  void perform(async () => {
+    await createFact({
+      kind: 'project', group_id: hit.source,
+      content: { summary: hit.quote }, source_type: 'material', material_id: hit.doc_id,
+      evidence: { source_id: hit.doc_id, locator: `line:${hit.line}`, quote: hit.quote },
+    })
+    savedFacts.value = [...savedFacts.value, hit.chunk_id]
+  })
+}
 function search(gap: SkillGap) {
   void perform(async () => {
     skill.value = gap.skill
@@ -85,6 +97,9 @@ function search(gap: SkillGap) {
           <blockquote>{{ hit.quote }}</blockquote>
           <label><input type="checkbox" v-model="confirmed" :value="hit.chunk_id" /> 本次已核对，确为本人实践</label>
           <p v-if="confirmed.includes(hit.chunk_id)">可在对应项目下补充使用 {{ skill }} 的场景与个人贡献，请只填写能核实的事实。</p>
+          <button v-if="confirmed.includes(hit.chunk_id)" class="link-button" :disabled="busy || savedFacts.includes(hit.chunk_id)" @click="saveFact(hit)">
+            {{ savedFacts.includes(hit.chunk_id) ? '已保存为待核实' : '保存为待核实事实' }}
+          </button>
         </article>
       </template>
     </template>

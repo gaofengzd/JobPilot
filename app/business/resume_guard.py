@@ -19,11 +19,11 @@ resume sentence and a proposed rewrite — and returns a verdict:
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
-from app.agents.resume_optimizer import _unverified_terms
 from app.utils.resume_files import normalize_text
 
 # --- number tokens -----------------------------------------------------------
@@ -31,8 +31,8 @@ from app.utils.resume_files import normalize_text
 # Ported from Resume-Matcher resume_preservation.py (Apache-2.0); the ``¥`` and
 # ``￥`` currency symbols are a local extension for RMB amounts.
 _NUMBER_RE = re.compile(
-    r"(?<![\w.])(?P<currency>[$€£¥￥])?(?P<number>\d[\d,]*(?:\.\d+)?)"
-    r"(?:\s*(?P<unit>thousand|million|billion|percent|times|ms|gb|mb|tb|[kmb%x]))?"
+    r"(?<![A-Za-z0-9_.])(?P<currency>[$€£¥￥])?(?P<number>\d[\d,]*(?:\.\d+)?)"
+    r"(?:\s*(?P<unit>thousand|million|billion|percent|times|ms|gb|mb|tb|万|亿|[kmb%x％]))?"
     r"(?![A-Za-z])",
     re.IGNORECASE,
 )
@@ -116,6 +116,7 @@ def _is_date_like_number(text: str, match: re.Match[str]) -> bool:
 
 
 def _ascii_numeric_claims(text: str) -> Counter[str]:
+    text = unicodedata.normalize("NFKC", text)
     claims: Counter[str] = Counter()
     for match in _NUMBER_RE.finditer(text):
         raw_number = match.group("number").replace(",", "")
@@ -136,6 +137,8 @@ def _ascii_numeric_claims(text: str) -> Counter[str]:
             "million": 1_000_000,
             "b": 1_000_000_000,
             "billion": 1_000_000_000,
+            "万": 10_000,
+            "亿": 100_000_000,
         }.get(unit, 1)
         value *= scale
         normalized = format(value.normalize(), "f")
@@ -151,6 +154,7 @@ def _ascii_numeric_claims(text: str) -> Counter[str]:
 
 def _cn_numeric_claims(text: str) -> Counter[str]:
     """Local Chinese-numeral claims, normalised to the same ``kind:value`` keys."""
+    text = unicodedata.normalize("NFKC", text)
     claims: Counter[str] = Counter()
     for match in _CN_PERCENT.finditer(text):
         value = _cn_to_int(match.group(1))
@@ -260,4 +264,11 @@ def novel_terms(original: str, suggested: str) -> set[str]:
     Reuses the existing ``_unverified_terms`` so ``C++``/``C#``/``.NET`` keep
     their ``+``/``#`` separators and are never merged by punctuation stripping.
     """
-    return _unverified_terms(original, suggested)
+    placeholder = re.compile(r"\[待补充[^\]]*\]")
+    latin_term = re.compile(r"[a-zA-Z][a-zA-Z0-9]*(?:[._-][a-zA-Z0-9]+)*(?:\+\+|#)?")
+
+    def terms(text: str) -> set[str]:
+        content = unicodedata.normalize("NFKC", placeholder.sub("", text))
+        return {word.casefold() for word in latin_term.findall(content)}
+
+    return terms(suggested) - terms(original)

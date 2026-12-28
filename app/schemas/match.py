@@ -8,6 +8,25 @@ from pydantic import Field, model_validator
 from app.schemas.common import Contract, NonEmptyText, NonNegativeInt, Ratio
 
 
+class ScoreDimension(Contract):
+    name: NonEmptyText
+    configured_weight: int = Field(ge=0, strict=True)
+    available: bool
+    value: Ratio | None = None
+    actual_weight: Ratio | None = None
+    contribution: Ratio | None = None
+    evidence_level: NonEmptyText
+    missing_reason: NonEmptyText | None = None
+
+
+class ScoreExplanation(Contract):
+    score_version: NonEmptyText
+    total_weight: int = Field(ge=0, strict=True)
+    evaluated_weight: int = Field(ge=0, strict=True)
+    information_level: NonEmptyText | None = None
+    dimensions: list[ScoreDimension] = Field(default_factory=list)
+
+
 class MatchResult(Contract):
     job_index: NonNegativeInt
     matched_required_skills: list[NonEmptyText] = Field(default_factory=list)
@@ -24,6 +43,7 @@ class MatchResult(Contract):
     score_components: dict[str, Ratio] = Field(default_factory=dict)
     skill_levels: dict[str, NonEmptyText] = Field(default_factory=dict)
     information_level: NonEmptyText | None = None
+    score_explanation: ScoreExplanation | None = None
 
     @model_validator(mode="after")
     def check_partitions(self) -> Self:

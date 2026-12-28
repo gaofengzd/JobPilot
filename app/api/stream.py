@@ -38,6 +38,7 @@ def respond(request, action, status_code=200):
                 return {"type": "error", "detail": detail, "request_id": request.state.request_id}
             finally:
                 progress_sink.reset(token)
+                log_event(logging.getLogger("jobpilot"), "operation.finished", status="finished")
 
         async def produce():
             await queue.put(await asyncio.to_thread(execute))
@@ -54,6 +55,10 @@ def respond(request, action, status_code=200):
                 if event["type"] != "progress":
                     break
         finally:
+            if not task.done():
+                log_event(
+                    logging.getLogger("jobpilot"), "stream.disconnected", status="disconnected"
+                )
             task.cancel()
 
     return StreamingResponse(

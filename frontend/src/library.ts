@@ -21,7 +21,7 @@ export type Preparation = { job_title: string; source: string | null; resume_evi
 export type SavedRun = RunSummary & { jobs: LibraryJob[]; report: FinalReport; conditions: Record<number, Condition[]>; detail_reports: Record<number, FinalReport> }
 
 export class LibraryError extends Error {
-  constructor(message: string, readonly status: number) { super(message) }
+  constructor(message: string, readonly status: number, readonly requestId: string | null = null) { super(message) }
 }
 
 export async function libraryRequest<T>(path: string, method = 'GET', data?: unknown, signal?: AbortSignal, progress?: OnProgress): Promise<T> {
@@ -46,7 +46,7 @@ async function libraryError(response: Response) {
   const message = Array.isArray(detail) ? detail.map(item => item.msg).join('；')
     : typeof detail === 'string' ? detail : detail?.message || `请求失败 (${response.status})`
   const id = response.headers.get('X-Request-ID')
-  return new LibraryError(id ? `${message}（请求编号 ${id}）` : message, response.status)
+  return new LibraryError(id ? `${message}（请求编号 ${id}）` : message, response.status, id)
 }
 
 export async function fetchResumePreview(id: string, signal: AbortSignal): Promise<Blob> {

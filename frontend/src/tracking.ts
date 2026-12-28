@@ -6,7 +6,7 @@ export type EventKind =
   | 'offer' | 'rejected' | 'withdrawn' | 'closed' | 'corrected'
 
 export type Attempt = {
-  id: string; job_id: string; ordinal: number; variant_id: string | null;
+  id: string; job_id: string; source_type: 'variant' | 'other' | 'unknown'; ordinal: number; variant_id: string | null;
   variant_revision: number | null; kit_id: string | null; applied_at: string | null;
   channel: string | null; outcome: string | null; closed_at: string | null; revision: number;
 }
@@ -17,7 +17,7 @@ export type ApplicationEvent = {
 }
 export type Timeline = { job_id: string; attempts: Attempt[]; events: ApplicationEvent[]; current_stage: string }
 export type ReminderStatus = 'open' | 'done' | 'postponed' | 'cancelled'
-export type Reminder = { id: string; attempt_id: string; due_at: string; timezone: string; status: ReminderStatus; revision: number }
+export type Reminder = { id: string; attempt_id: string; due_at: string; timezone: string; status: ReminderStatus; needs_reschedule: boolean; revision: number }
 export type FeedbackCandidate = {
   company: string | null; title: string | null; date: string | null;
   event_kind: EventKind | null; quote: string; ambiguous: boolean;

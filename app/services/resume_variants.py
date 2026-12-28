@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from uuid import UUID, uuid4
 
 from app.business.resume_guard import guard_text
+from app.core.logging import log_event
 from app.schemas.candidate import CandidateProfile
 from app.schemas.job import JobProfile
 from app.schemas.report import ResumeSuggestion
@@ -33,6 +35,9 @@ from app.schemas.resume_variant import (
 from app.services.dossier import DossierStore
 from app.services.library import LibraryStore, timestamp
 from app.utils.resume_files import mentions_term, normalize_text
+
+logger = logging.getLogger("jobpilot")
+RULE_VERSION = "resume-guard-1.1"
 
 TEMPLATE_ORDER: dict[str, list[str]] = {
     "general": ["education", "experience", "project", "skill"],
@@ -59,6 +64,21 @@ class VariantConflict(ValueError):
 
 def _digest(text: str) -> str:
     return hashlib.sha256(normalize_text(text).encode("utf-8")).hexdigest()
+
+
+def _change_source(change: VariantChange) -> str:
+    return change.source_text or change.before
+
+
+def _review_digest(source: str, text: str) -> str:
+    return _digest(f"{RULE_VERSION}\n{source}\n{text}")
+
+
+def visible_document(document: ResumeDocument) -> ResumeDocument:
+    visible = document.model_copy(deep=True)
+    for section in visible.sections:
+        section.entries = [entry for entry in section.entries if not entry.hidden]
+    return visible
 
 
 def build_document(
@@ -192,17 +212,25 @@ def build_document(
     return ResumeDocument(sections=sections)
 
 
-def _locate_bullet(document: ResumeDocument, quote: str) -> tuple[str, str] | None:
+def _locate_bullet(document: ResumeDocument, quote: str):
     needle = normalize_text(quote)
     if not needle:
         return None
+    exact = []
+    fragments = []
     for section in document.sections:
         for entry in section.entries:
             for bullet in entry.bullets:
                 norm = normalize_text(bullet.text)
-                if needle == norm or needle in norm or norm in needle:
-                    return entry.entry_id, bullet.bullet_id
-    return None
+                if needle == norm:
+                    exact.append((entry, bullet))
+                elif needle in norm or norm in needle:
+                    fragments.append((entry, bullet))
+    matches = exact or fragments
+    if len(matches) != 1:
+        return None
+    entry, bullet = matches[0]
+    return entry.entry_id, bullet.bullet_id, bullet.text, bullet.locator
 
 
 def build_changes(
@@ -218,8 +246,8 @@ def build_changes(
         located = _locate_bullet(document, suggestion.original_text)
         if located is None:
             continue
-        entry_id, bullet_id = located
-        guard = guard_text(suggestion.original_text, suggestion.suggested_text)
+        entry_id, bullet_id, source_text, source_locator = located
+        guard = guard_text(source_text, suggestion.suggested_text)
         changes.append(
             VariantChange(
                 change_id=f"change-{index}",
@@ -230,6 +258,10 @@ def build_changes(
                 reason=suggestion.reason,
                 evidence=suggestion.candidate_evidence,
                 guard=GuardResult(verdict=guard.verdict, reasons=list(guard.reasons)),
+                source_text=source_text,
+                source_digest=_digest(source_text),
+                source_locator=source_locator,
+                rule_version=RULE_VERSION,
             )
         )
     return changes
@@ -321,6 +353,7 @@ class ResumeVariantStore:
         self._validate_fact_refs(payload.fact_refs)
 
         document = build_document(candidate, job_profile, payload.template_id)
+        self._append_fact_entries(document, payload.fact_refs, payload.template_id)
         suggestions = self._suggestions_for(run, job_index)
         changes = build_changes(document, suggestions)
 
@@ -346,6 +379,56 @@ class ResumeVariantStore:
             )
             self._insert_revision(db, identity, 1, document, changes, payload, now)
         return self.get(identity)
+
+    def _append_fact_entries(
+        self, document: ResumeDocument, refs: list[FactRef], template_id: str
+    ) -> None:
+        dossier = DossierStore(self.library)
+        section_kind = {
+            "project": "project",
+            "achievement": "project",
+            "experience": "experience",
+            "education": "education",
+            "skill": "skill",
+        }
+        for ref in refs:
+            fact = dossier.fact(ref.fact_id)
+            if fact is None:
+                continue
+            kind = section_kind[fact.kind]
+            section = next(
+                (item for item in document.sections if item.section_id == f"sec-{kind}"), None
+            )
+            if section is None:
+                section = ResumeSection(
+                    section_id=f"sec-{kind}",
+                    title=SECTION_TITLES[kind],
+                    order=TEMPLATE_ORDER[template_id].index(kind),
+                    entries=[],
+                )
+                document.sections.append(section)
+            revision = fact.current
+            entry = ResumeEntry(
+                entry_id=f"fact-{fact.id}-{ref.revision}",
+                order=len(section.entries),
+                kind=kind,
+                heading=fact.group_id,
+                protected={
+                    "fact_id": str(fact.id),
+                    "revision": str(ref.revision),
+                    "source_type": revision.source_type,
+                },
+                bullets=[
+                    ResumeBullet(
+                        bullet_id=f"fact-{fact.id}-{ref.revision}-0",
+                        order=0,
+                        text=revision.content.summary,
+                        locator=revision.evidence.locator if revision.evidence else None,
+                    )
+                ],
+            )
+            section.entries.append(entry)
+        document.sections.sort(key=lambda item: item.order)
 
     def _suggestions_for(self, run, job_index: int) -> list[ResumeSuggestion]:
         detail = run.detail_reports.get(job_index)
@@ -497,26 +580,39 @@ class ResumeVariantStore:
 
     def _apply_operation(self, operation, document, changes, change_by_id, bullets) -> None:
         op = operation.op
-        if op in ("accept", "reject", "edit"):
+        if op in ("accept", "accept_edited", "reject", "edit"):
             change = change_by_id.get(operation.change_id)
             if change is None:
                 raise VariantError("变更不存在")
+            source = _change_source(change)
             if op == "accept":
-                if change.guard.verdict == "block":
-                    raise VariantError("该变更存在事实冲突，不能接受")
+                target = change.after
                 change.decision = "accepted"
-                bullets[change.bullet_id].text = change.after
+            elif op == "accept_edited":
+                if change.edited_text is None:
+                    raise VariantError("当前没有可保留的编辑稿")
+                target = bullets[change.bullet_id].text
+                change.decision = "accepted"
             elif op == "reject":
+                target = source
                 change.decision = "rejected"
-                bullets[change.bullet_id].text = change.before
-            else:  # edit
-                guard = guard_text(change.before, operation.edited_text)
-                if guard.verdict == "block":
-                    raise VariantError("编辑内容存在事实冲突：" + "；".join(guard.reasons))
+                change.confirmation_digest = None
+            else:
+                target = operation.edited_text
                 change.decision = "edited"
                 change.edited_text = operation.edited_text
-                change.guard = GuardResult(verdict=guard.verdict, reasons=list(guard.reasons))
-                bullets[change.bullet_id].text = operation.edited_text
+                change.confirmation_digest = None
+            guard = guard_text(source, target)
+            change.guard = GuardResult(verdict=guard.verdict, reasons=list(guard.reasons))
+            if guard.verdict == "block" and op != "reject":
+                log_event(logger, "variant.approval_rejected", node="variants", status="rejected")
+                raise VariantError("最终正文存在事实冲突：" + "；".join(guard.reasons))
+            if op in ("accept", "accept_edited") and guard.verdict == "needs_confirmation":
+                if not operation.confirm:
+                    raise VariantError("该变更需要本人确认当前正文后才能接受")
+                change.confirmation_digest = _review_digest(source, target)
+            bullets[change.bullet_id].text = target
+            log_event(logger, "variant.review_checked", node="variants", status=guard.verdict)
             return
         entry = self._find_entry(document, operation.entry_id)
         if entry is None:
@@ -538,7 +634,7 @@ class ResumeVariantStore:
 
     # ------------------------------------------------------------ finalise
 
-    def approve(self, identity: UUID) -> VariantDetail:
+    def approve(self, identity: UUID, expected_revision: int | None = None) -> VariantDetail:
         with self.library.connection() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
@@ -550,16 +646,37 @@ class ResumeVariantStore:
                 return self.get(identity)
             if row["state"] == "archived":
                 raise VariantError("已归档的版本不能定稿")
+            if expected_revision is not None and row["revision"] != expected_revision:
+                raise VariantConflict(row["revision"])
             revision = db.execute(
                 "SELECT * FROM variant_revisions WHERE variant_id = ? AND revision = ?",
                 (str(identity), row["revision"]),
             ).fetchone()
             detail = self._detail_from_rows(row, revision)
+            self._validate_fact_refs(detail.fact_refs)
+            bullets = {
+                bullet.bullet_id: bullet
+                for section in detail.document.sections
+                for entry in section.entries
+                for bullet in entry.bullets
+            }
             for change in detail.changes:
                 if change.decision == "pending":
                     raise VariantError("仍有待审核的变更，请先逐条处理")
-                if change.guard.verdict == "block" and change.decision != "rejected":
-                    raise VariantError("存在事实冲突的变更未被拒绝")
+                source = _change_source(change)
+                final_text = bullets[change.bullet_id].text
+                guard = guard_text(source, final_text)
+                if guard.verdict == "block" and change.decision != "rejected":
+                    log_event(
+                        logger, "variant.approval_rejected", node="variants", status="rejected"
+                    )
+                    raise VariantError("最终正文未通过事实校验：" + "；".join(guard.reasons))
+                if (
+                    guard.verdict == "needs_confirmation"
+                    and change.decision != "rejected"
+                    and change.confirmation_digest != _review_digest(source, final_text)
+                ):
+                    raise VariantError("仍有需要本人确认的当前正文")
             now = timestamp()
             db.execute(
                 "UPDATE resume_variants SET state = 'approved', finalized_at = ? WHERE id = ?",
@@ -623,7 +740,8 @@ class ResumeVariantStore:
             raise VariantError("版本不存在")
         if detail.state != "approved":
             raise VariantError("只有已定稿的版本才能导出")
-        document = detail.document
+        document = visible_document(detail.document)
+        log_event(logger, "variant.export_checked", node="variants", status=fmt)
         if fmt == "md":
             return (
                 _render_markdown(document).encode("utf-8"),

@@ -68,6 +68,11 @@ class VariantChange(Contract):
     guard: GuardResult
     decision: ChangeDecision = "pending"
     edited_text: str | None = None
+    source_text: str | None = None
+    source_digest: str | None = None
+    source_locator: str | None = None
+    rule_version: str | None = None
+    confirmation_digest: str | None = None
 
 
 class FactRef(Contract):
@@ -113,7 +118,7 @@ class VariantCreate(Contract):
         return self
 
 
-ChangeOp = Literal["accept", "reject", "edit", "reorder", "hide", "restore"]
+ChangeOp = Literal["accept", "accept_edited", "reject", "edit", "reorder", "hide", "restore"]
 
 
 class VariantOperation(Contract):
@@ -122,12 +127,13 @@ class VariantOperation(Contract):
     entry_id: str | None = None
     order: int | None = Field(default=None, ge=0, strict=True)
     edited_text: str | None = Field(default=None, max_length=5000)
+    confirm: bool = False
 
     @model_validator(mode="after")
     def _target(self):
         if self.op in ("reorder", "hide", "restore") and not self.entry_id:
             raise ValueError("排序/隐藏/恢复操作需要 entry_id")
-        if self.op in ("accept", "reject", "edit") and not self.change_id:
+        if self.op in ("accept", "accept_edited", "reject", "edit") and not self.change_id:
             raise ValueError("审核操作需要 change_id")
         if self.op == "edit" and self.edited_text is None:
             raise ValueError("编辑操作需要 edited_text")
@@ -137,3 +143,7 @@ class VariantOperation(Contract):
 class VariantPatch(Contract):
     expected_revision: int = Field(ge=1, strict=True)
     operations: list[VariantOperation] = Field(min_length=1, max_length=500)
+
+
+class VariantApproval(Contract):
+    expected_revision: int | None = Field(default=None, ge=1, strict=True)

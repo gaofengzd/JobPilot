@@ -14,11 +14,18 @@ export type PlanQuestion = {
   missing_fields: string[];
 }
 export type Feedback = { grounded: string[]; suggestions: string[]; unverified: string[]; follow_up: string | null }
-export type InterviewTurn = { id: string; session_id: string; question_id: string; answer: string; feedback: Feedback; created_at: string }
-export type Debrief = { actual_questions: string[]; reflection: string; todos: string[]; save_as_fact: unknown | null; save_as_answer: unknown | null }
+export type InterviewTurn = {
+  id: string; session_id: string; question_id: string; answer: string; feedback: Feedback;
+  requested_mode: 'local' | 'assisted'; effective_mode: 'local' | 'assisted'; degraded_reason: string | null; created_at: string;
+}
+export type Debrief = {
+  actual_questions: string[]; reflection: string; todos: string[];
+  save_as_fact: unknown | null; save_as_answer: unknown | null;
+  saved_fact_id: string | null; saved_answer_id: string | null;
+}
 export type InterviewSession = {
   id: string; attempt_id: string | null; run_id: string; job_index: number; job_id: string;
-  variant_id: string | null; status: string; revision: number;
+  variant_id: string | null; variant_revision: number | null; status: string; revision: number;
   plan: { session_id: string; job_id: string; job_title: string; source_label: string; variant_id: string | null; questions: PlanQuestion[] };
   turns: InterviewTurn[]; debrief: Debrief | null; created_at: string;
 }
@@ -42,6 +49,10 @@ export function patchCompanyNote(id: string, payload: Record<string, unknown>) {
 export function deleteCompanyNote(id: string) {
   return libraryRequest<void>(`/company-notes/${id}`, 'DELETE')
 }
+export function listSessions(filters: { job_id?: string | null; attempt_id?: string | null; run_id?: string | null }) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value) as string[][])
+  return libraryRequest<InterviewSession[]>(`/interview-sessions${query.size ? `?${query}` : ''}`)
+}
 export function createSession(payload: Record<string, unknown>) {
   return libraryRequest<InterviewSession>('/interview-sessions', 'POST', payload)
 }
@@ -51,9 +62,9 @@ export function getSession(id: string) {
 export function deleteSession(id: string) {
   return libraryRequest<void>(`/interview-sessions/${id}`, 'DELETE')
 }
-export function addAnswer(id: string, questionId: string, answer: string) {
+export function addAnswer(id: string, questionId: string, answer: string, mode: 'local' | 'assisted' = 'local', modelAuthorized = false) {
   return libraryRequest<InterviewTurn>(`/interview-sessions/${id}/answers`, 'POST', {
-    question_id: questionId, answer,
+    question_id: questionId, answer, mode, model_authorized: modelAuthorized,
   })
 }
 export function debriefSession(id: string, payload: Record<string, unknown>) {

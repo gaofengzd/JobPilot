@@ -9,6 +9,8 @@ import sys
 import tomllib
 from pathlib import Path
 
+from scripts.check_problem_index import check_problem_index
+
 REQUIRED_PATHS = (
     "app/api/main.py",
     "app/api/routes/health.py",
@@ -76,6 +78,8 @@ def check_release(root: Path) -> list[str]:
             errors.append("acceptance metadata must match project version")
     except (OSError, json.JSONDecodeError):
         errors.append("missing or invalid current acceptance manifest")
+
+    errors.extend(check_problem_index(root))
 
     tracked = _tracked_files(root)
     for forbidden in (".env", ".env.local"):

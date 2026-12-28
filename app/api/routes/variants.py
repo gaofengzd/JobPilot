@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from app.core.logging import log_event
 from app.schemas.resume_variant import (
+    VariantApproval,
     VariantCreate,
     VariantDetail,
     VariantPatch,
@@ -77,9 +78,15 @@ def patch_variant(identity: UUID, payload: VariantPatch, store: Variants, reques
 
 
 @router.post("/variants/{identity}/approve", response_model=VariantDetail)
-def approve_variant(identity: UUID, store: Variants, request: Request):
+def approve_variant(
+    identity: UUID, store: Variants, request: Request, payload: VariantApproval | None = None
+):
     try:
-        result = store.approve(identity)
+        result = store.approve(identity, payload.expected_revision if payload else None)
+    except VariantConflict as exc:
+        raise HTTPException(
+            409, {"message": "该版本已被更新，请刷新后重试。", "revision": exc.current}
+        ) from None
     except VariantError as exc:
         raise _handle(exc) from None
     if result is None:

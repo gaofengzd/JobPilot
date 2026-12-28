@@ -12,7 +12,7 @@ from app.core.exceptions import MatchCalculationError
 from app.core.logging import log_event
 from app.schemas.candidate import CandidateProfile, Project
 from app.schemas.job import JobProfile
-from app.schemas.match import MatchResult
+from app.schemas.match import MatchResult, ScoreDimension, ScoreExplanation
 from app.services.embedding import BGEEmbeddingClient, EmbeddingClient
 from app.utils.resume_files import collapse_skill_separators
 
@@ -467,5 +467,40 @@ class EvidenceMatchingEngine(MatchingEngine):
                 "score_components": components,
                 "skill_levels": levels,
                 "information_level": level,
+                "score_explanation": _score_explanation(components, available, level),
             }
         )
+
+
+def _score_explanation(components, available: int, information_level: str) -> ScoreExplanation:
+    weights = EvidenceMatchingEngine.weights
+    missing = {
+        "必需技能": "JD 未列出必需技能",
+        "加分技能": "JD 未列出加分技能",
+        "职责相关性": "缺少简历项目或 JD 职责",
+        "技能实践": "缺少技能要求或项目/经历",
+        "相关经历": "缺少技能要求或相关经历",
+    }
+    dimensions = []
+    for name, configured in weights.items():
+        value = components.get(name)
+        actual = configured / available if value is not None and available else None
+        dimensions.append(
+            ScoreDimension(
+                name=name,
+                configured_weight=configured,
+                available=value is not None,
+                value=value,
+                actual_weight=actual,
+                contribution=value * actual if value is not None and actual is not None else None,
+                evidence_level="可计算" if value is not None else "缺失",
+                missing_reason=None if value is not None else missing[name],
+            )
+        )
+    return ScoreExplanation(
+        score_version="1.3",
+        total_weight=sum(weights.values()),
+        evaluated_weight=available,
+        information_level=information_level,
+        dimensions=dimensions,
+    )

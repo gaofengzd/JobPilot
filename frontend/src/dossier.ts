@@ -17,6 +17,10 @@ export type FactRevision = {
 }
 export type Fact = { id: string; kind: FactKind; group_id: string; active_revision: number; archived_at?: string | null; current: FactRevision; revisions: FactRevision[] }
 
+export type FactCandidate = {
+  kind: FactKind; group_id: string; content: FactContent; source_type: 'resume' | 'material' | 'manual';
+  resume_id?: string | null; material_id?: string | null; evidence?: EvidenceRef | null; provenance: string;
+}
 export type AnswerScope = 'job' | 'company' | 'general'
 export type AnswerEntry = {
   id: string; question_key: string; question: string; answer: string; scope: AnswerScope; scope_ref?: string | null;
@@ -33,6 +37,7 @@ export function saveProfile(payload: { expected_revision: number; preferences: P
 }
 
 export function listFacts() { return libraryRequest<Fact[]>('/facts') }
+export function listFactCandidates(runId: string) { return libraryRequest<FactCandidate[]>(`/runs/${runId}/fact-candidates`) }
 export function createFact(payload: Record<string, unknown>) { return libraryRequest<Fact>('/facts', 'POST', payload) }
 export function confirmFact(id: string) { return libraryRequest<Fact>(`/facts/${id}/confirm`, 'POST') }
 export function revokeFact(id: string) { return libraryRequest<Fact>(`/facts/${id}/revoke`, 'POST') }

@@ -32,6 +32,8 @@ FEEDBACK_KINDS: frozenset[str] = frozenset(
 
 class AttemptCreate(Contract):
     variant_id: UUID | None = None
+    source_type: Literal["variant", "other", "unknown"] = "unknown"
+    operation_id: str | None = Field(default=None, max_length=200)
     variant_revision: int | None = Field(default=None, ge=1, strict=True)
     kit_id: UUID | None = None
     channel: str | None = Field(default=None, max_length=120)
@@ -40,12 +42,17 @@ class AttemptCreate(Contract):
     def _variant_consistency(self):
         if (self.variant_id is None) != (self.variant_revision is None):
             raise ValueError("variant_id 与 variant_revision 必须同时提供")
+        if self.variant_id is not None and self.source_type == "unknown":
+            self.source_type = "variant"
+        if self.variant_id is None and self.source_type == "variant":
+            raise ValueError("未提供定稿时不能将来源标为 variant")
         return self
 
 
 class Attempt(Contract):
     id: UUID
     job_id: UUID
+    source_type: Literal["variant", "other", "unknown"] = "unknown"
     ordinal: int = Field(ge=1, strict=True)
     variant_id: UUID | None = None
     variant_revision: int | None = None
@@ -98,6 +105,7 @@ class Reminder(Contract):
     due_at: str
     timezone: str
     status: ReminderStatus
+    needs_reschedule: bool = False
     revision: int = Field(ge=1, strict=True)
 
 
@@ -170,3 +178,18 @@ class ApplicationStats(Contract):
     decided_offer_ratio: float | None = None
     groups: list[StatGroup] = Field(default_factory=list)
     sample_note: str | None = None
+
+
+class DeletionImpact(Contract):
+    job_id: UUID
+    job_revisions: int = 0
+    applications: int = 0
+    attempts: int = 0
+    events: int = 0
+    reminders: int = 0
+    company_notes: int = 0
+    preserved_reports: int = 0
+    preserved_variants: int = 0
+    preserved_kits: int = 0
+    preserved_sessions: int = 0
+    recommended_action: Literal["archive", "delete"] = "archive"

@@ -3,7 +3,6 @@
 import json
 import logging
 import re
-import unicodedata
 from difflib import SequenceMatcher
 from itertools import chain
 from uuid import uuid4
@@ -15,6 +14,7 @@ from app.business.matching_engine import (
     introductory_skill_keys,
     match_key,
 )
+from app.business.resume_guard import novel_terms as _unverified_terms
 from app.core.exceptions import JobPilotError
 from app.core.logging import log_event
 from app.schemas.candidate import CandidateProfile, Project
@@ -291,19 +291,6 @@ def _prioritize_evidence(evidence: list[EvidenceRef]) -> list[EvidenceRef]:
 
 def _is_stack_list(quote: str) -> bool:
     return bool(_STACK_LIST_LINE.match(quote) and not _ACTION_VERB.search(quote))
-
-
-_LATIN_TERM = re.compile(r"[a-zA-Z][a-zA-Z0-9]*(?:[._-][a-zA-Z0-9]+)*(?:\+\+|#)?")
-
-
-def _unverified_terms(original: str, suggestion: str) -> set[str]:
-    """A JD or another project cannot authorize a technology in this quote."""
-
-    def terms(text: str) -> set[str]:
-        content = unicodedata.normalize("NFKC", _PLACEHOLDER.sub("", text))
-        return {word.casefold() for word in _LATIN_TERM.findall(content)}
-
-    return terms(suggestion) - terms(original)
 
 
 def _extract_numbers(text: str) -> set[str]:

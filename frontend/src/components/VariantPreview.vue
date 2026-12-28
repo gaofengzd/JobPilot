@@ -4,7 +4,9 @@ import type { ResumeDocument } from '../variants'
 
 const props = defineProps<{ document: ResumeDocument }>()
 
-const sections = computed(() => [...props.document.sections].sort((a, b) => a.order - b.order))
+const sections = computed(() => [...props.document.sections]
+  .map(section => ({ ...section, entries: section.entries.filter(entry => !entry.hidden) }))
+  .sort((a, b) => a.order - b.order))
 </script>
 
 <template>
@@ -15,7 +17,6 @@ const sections = computed(() => [...props.document.sections].sort((a, b) => a.or
         v-for="entry in [...section.entries].sort((a, b) => a.order - b.order)"
         :key="entry.entry_id"
         class="variant-entry"
-        :class="{ hidden: entry.hidden }"
       >
         <p v-if="entry.kind === 'skill'">
           <span v-for="bullet in entry.bullets" :key="bullet.bullet_id">{{ bullet.text }}</span>

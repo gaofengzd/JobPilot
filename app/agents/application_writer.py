@@ -34,20 +34,23 @@ class ApplicationWriter:
         self.llm = llm
 
     def polish(
-        self, channel: str, ctx: WriterContext, *, request_id: str
+        self, channel: str, ctx: WriterContext, *, request_id: str, fallback_ctx=None
     ) -> list[tuple[str, list[str]]]:
         """Return polished bodies, or the local template when no model or failure."""
+        self.last_used_model = False
+        local_ctx = fallback_ctx or ctx
         if self.llm is None:
-            return build_bodies(channel, ctx)
+            return build_bodies(channel, local_ctx)
         source = "\n".join(ctx.fact_texts)
         try:
             if channel == "qa":
-                return self._polish_qa(ctx, request_id)
+                return self._polish_qa(ctx, request_id, local_ctx)
             draft = self.llm.structured(
                 _PolishDraft,
                 instruction=_instruction(channel, ctx),
                 text=f"岗位：{ctx.target_name}\n已确认事实：\n{source}",
                 request_id=request_id,
+                private=True,
             )
         except JobPilotError:
             log_event(
@@ -59,7 +62,7 @@ class ApplicationWriter:
                 status="failed",
                 error_type="model",
             )
-            return build_bodies(channel, ctx)
+            return build_bodies(channel, local_ctx)
         if not self._acceptable(channel, source, draft.text):
             log_event(
                 logger,
@@ -68,10 +71,13 @@ class ApplicationWriter:
                 node="application_writer",
                 status="rejected",
             )
-            return build_bodies(channel, ctx)
+            return build_bodies(channel, local_ctx)
+        self.last_used_model = True
         return [(draft.text, list(draft.needs_confirmation))]
 
-    def _polish_qa(self, ctx: WriterContext, request_id: str) -> list[tuple[str, list[str]]]:
+    def _polish_qa(
+        self, ctx: WriterContext, request_id: str, local_ctx: WriterContext
+    ) -> list[tuple[str, list[str]]]:
         out: list[tuple[str, list[str]]] = []
         for question in ctx.questions:
             answer = ctx.answers.get(question)
@@ -86,6 +92,7 @@ class ApplicationWriter:
                     instruction=_qa_instruction(),
                     text=f"问题：{question}\n已确认回答：{answer}",
                     request_id=request_id,
+                    private=True,
                 )
             except JobPilotError:
                 out.append((f"问：{question}\n答：{answer}", []))
@@ -93,6 +100,7 @@ class ApplicationWriter:
             if guard_text(answer, draft.text).verdict == "block":
                 out.append((f"问：{question}\n答：{answer}", []))
                 continue
+            self.last_used_model = True
             out.append((f"问：{question}\n答：{draft.text}", list(draft.needs_confirmation)))
         return out
 

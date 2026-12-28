@@ -1,4 +1,4 @@
-import { computed, ref, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { apiBaseUrl, requestAnalysis } from './api'
 import { libraryRequest } from './library'
 import { markdown } from './markdown'
@@ -9,7 +9,7 @@ import type { FinalReport as Report, JobProfile, MatchResult, JobPoint, SkillGap
 type JobCard = { index: number; job: JobProfile | null; match: MatchResult | null; pros: JobPoint[]; cons: JobPoint[]; gaps: SkillGap[]; error: string; matchFailed: boolean }
 
 export function useJobPilot() {
-const MAX_JOBS = 20
+const MAX_JOBS = ref(20)
 const jobs = ref<JobRow[]>([{ text: '', source: '' }])
 const needAdvice = ref(true)
 const loading = ref(false)
@@ -42,6 +42,15 @@ function abortSecondary() {
   prepController?.abort(); prepController = null
 }
 function isAbort(cause: unknown) { return cause instanceof DOMException && cause.name === 'AbortError' }
+onMounted(async () => {
+ try {
+  const response = await fetch(`${apiBaseUrl}/health/capabilities`)
+  if (response.ok) {
+   const data = await response.json()
+   if (Number.isInteger(data.max_jobs) && data.max_jobs >= 1 && data.max_jobs <= 50) MAX_JOBS.value = data.max_jobs
+  }
+ } catch { /* Offline fixtures and local-only mode keep the public default. */ }
+})
 onUnmounted(() => { controller?.abort(); abortSecondary(); stopTimer() })
 const statusLabel = computed(() => ({ success: '全部成功', partial: '部分成功', failed: '失败' }[report.value?.status || 'failed']))
 const cards = computed<JobCard[]>(() => {
@@ -59,7 +68,7 @@ const cards = computed<JobCard[]>(() => {
 const deliveryList = computed(() => cards.value.filter(c => c.match?.score != null).sort((a,b) => (b.match?.score ?? -1) - (a.match?.score ?? -1)))
 const activeCard = computed(() => cards.value.find(c => c.index === activeIndex.value) || null)
 const activeDetail = computed(() => activeIndex.value === null ? null : deepDives.value[activeIndex.value] || (report.value?.selected_job_index === activeIndex.value ? report.value : null))
-function addJob() { if (jobs.value.length < MAX_JOBS) jobs.value.push({ text: '', source: '' }) }
+function addJob() { if (jobs.value.length < MAX_JOBS.value) jobs.value.push({ text: '', source: '' }) }
 function removeJob(index: number) { jobs.value.splice(index, 1); if (!jobs.value.length) jobs.value.push({ text: '', source: '' }) }
 function jobTitle(card: JobCard) {
   const snapshot = savedRun.value?.jobs[card.index]

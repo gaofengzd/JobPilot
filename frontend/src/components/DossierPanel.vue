@@ -5,7 +5,7 @@ import {
   getProfile, saveProfile, listFacts, createFact, confirmFact, revokeFact, deleteFact,
   listAnswers, createAnswer, deleteAnswer, resolveAnswer,
 } from '../dossier'
-import { localDate } from '../library'
+import { logUiLoadFailed } from '../uiLog'
 
 const loading = ref(false)
 const error = ref('')
@@ -28,7 +28,6 @@ const factKind = ref<'project' | 'experience' | 'education' | 'skill' | 'achieve
 const factGroup = ref('')
 const factSummary = ref('')
 const factTech = ref('')
-const allowForGeneration = ref<Set<string>>(new Set())
 
 // 常用回答
 const answers = ref<AnswerEntry[]>([])
@@ -51,30 +50,28 @@ async function run(action: () => Promise<void>) {
   finally { loading.value = false }
 }
 
-function loadProfile() {
-  profile.value = null
-  void getProfile().then(p => {
-    profile.value = p
-    city.value = p.preferences.city || ''
-    days.value = p.preferences.days_per_week
-    months.value = p.preferences.months
-    availableFrom.value = p.preferences.available_from || ''
-    email.value = p.contact.email || ''
-    phone.value = p.contact.phone || ''
-    wechat.value = p.contact.wechat || ''
-    roles.value = p.target_roles.join('，')
-  })
+function applyProfile(p: UserProfile) {
+  profile.value = p
+  city.value = p.preferences?.city || ''
+  days.value = p.preferences?.days_per_week ?? null
+  months.value = p.preferences?.months ?? null
+  availableFrom.value = p.preferences?.available_from || ''
+  email.value = p.contact?.email || ''
+  phone.value = p.contact?.phone || ''
+  wechat.value = p.contact?.wechat || ''
+  roles.value = (p.target_roles || []).join('，')
 }
 
 async function refresh() {
-  const [p, f, a] = await Promise.all([getProfile(), listFacts(), listAnswers()])
-  profile.value = p
-  city.value = p.preferences.city || ''; days.value = p.preferences.days_per_week
-  months.value = p.preferences.months; availableFrom.value = p.preferences.available_from || ''
-  email.value = p.contact.email || ''; phone.value = p.contact.phone || ''; wechat.value = p.contact.wechat || ''
-  roles.value = p.target_roles.join('，')
-  facts.value = f
-  answers.value = a
+  const [p, f, a] = await Promise.allSettled([getProfile(), listFacts(), listAnswers()])
+  const failures: string[] = []
+  if (p.status === 'fulfilled') applyProfile(p.value)
+  else { logUiLoadFailed('profile', p.reason); failures.push('默认条件加载失败') }
+  if (f.status === 'fulfilled') facts.value = f.value
+  else { logUiLoadFailed('facts', f.reason); failures.push('经历加载失败') }
+  if (a.status === 'fulfilled') answers.value = a.value
+  else { logUiLoadFailed('answers', a.reason); failures.push('常用回答加载失败') }
+  error.value = failures.join('；')
 }
 
 onMounted(() => { void refresh() })
@@ -121,12 +118,6 @@ function setState(fact: Fact, action: 'confirm' | 'revoke') {
 function removeFact(fact: Fact) {
   if (!window.confirm('归档这条事实？后续生成将不再引用它。')) return
   void run(async () => { await deleteFact(fact.id); facts.value = await listFacts() })
-}
-
-function toggleAllow(fact: Fact) {
-  const next = new Set(allowForGeneration.value)
-  if (next.has(fact.id)) next.delete(fact.id); else next.add(fact.id)
-  allowForGeneration.value = next
 }
 
 function addAnswer() {
@@ -189,10 +180,9 @@ function resolve() {
 
       <section class="dossier-section">
         <h4>已确认经历</h4>
-        <p class="muted dossier-hint">事实保存后默认待核实；确认后才允许用于生成。勾选「本次允许」只在当前页面有效。</p>
+        <p class="muted dossier-hint">事实保存后默认待核实；确认后才可选择用于生成。允许发送给模型的内容在具体生成任务中逐项选择。</p>
         <div class="fact-list">
           <div v-for="fact in facts" :key="fact.id" class="fact-row">
-            <label class="checkbox"><input type="checkbox" :checked="allowForGeneration.has(fact.id)" :disabled="fact.current.state !== 'confirmed'" @change="toggleAllow(fact)" />本次允许</label>
             <span class="fact-meta">{{ factKindLabels[fact.kind] }} · {{ fact.group_id }} · {{ factStateLabels[fact.current.state] }}</span>
             <p class="fact-summary">{{ fact.current.content.summary }}</p>
             <div class="fact-actions">

@@ -53,7 +53,7 @@ def make_suggestion(original, suggested):
     )
 
 
-def build_run(tmp_path, suggestions=None):
+def build_run(tmp_path, suggestions=None, candidate=None):
     store = LibraryStore(tmp_path / "variants.sqlite3")
     resume = store.add_resume(
         "CV-A",
@@ -76,7 +76,7 @@ def build_run(tmp_path, suggestions=None):
     report = FinalReport(
         request_id="r",
         status="partial",
-        candidate_profile=make_candidate(),
+        candidate_profile=candidate or make_candidate(),
         job_profiles=[
             JobProfile(
                 job_index=0,
@@ -265,3 +265,119 @@ def test_fork_from_approved_variant(tmp_path):
     assert forked.status_code == 201
     assert forked.json()["state"] == "draft"
     assert forked.json()["parent_id"] == variant["id"]
+
+
+def test_accept_original_rechecks_guard_after_legal_edit(tmp_path):
+    run = build_run(tmp_path, [make_suggestion("负责接口开发。", "负责接口开发，提升 20%。")])
+    c = client(tmp_path)
+    variant = c.post(f"/library/runs/{run.id}/variants/0", json={}).json()
+    change_id = variant["changes"][0]["change_id"]
+    edited = c.patch(
+        f"/library/variants/{variant['id']}",
+        json={
+            "expected_revision": 1,
+            "operations": [
+                {"op": "edit", "change_id": change_id, "edited_text": "负责核心接口开发。"}
+            ],
+        },
+    )
+    assert edited.status_code == 200, edited.text
+    accepted = c.patch(
+        f"/library/variants/{variant['id']}",
+        json={
+            "expected_revision": 2,
+            "operations": [{"op": "accept", "change_id": change_id}],
+        },
+    )
+    assert accepted.status_code == 422
+    assert c.post(f"/library/variants/{variant['id']}/approve").status_code == 200
+    exported = c.get(f"/library/variants/{variant['id']}/export?fmt=md")
+    assert "负责核心接口开发" in exported.text
+    assert "20%" not in exported.text
+
+
+def test_reject_fragment_restores_complete_original_bullet(tmp_path):
+    run = build_run(tmp_path, [make_suggestion("Python、FastAPI", "Python、FastAPI 熟练")])
+    c = client(tmp_path)
+    variant = c.post(f"/library/runs/{run.id}/variants/0", json={}).json()
+    assert len(variant["changes"]) == 1
+    change_id = variant["changes"][0]["change_id"]
+    rejected = c.patch(
+        f"/library/variants/{variant['id']}",
+        json={
+            "expected_revision": 1,
+            "operations": [{"op": "reject", "change_id": change_id}],
+        },
+    )
+    assert rejected.status_code == 200, rejected.text
+    skill = next(
+        bullet
+        for section in rejected.json()["document"]["sections"]
+        for entry in section["entries"]
+        if entry["kind"] == "skill"
+        for bullet in entry["bullets"]
+    )
+    assert skill["text"] == "Python、FastAPI、Vue"
+
+
+def test_duplicate_source_text_is_not_automatically_replaced(tmp_path):
+    candidate = make_candidate()
+    candidate.projects[0].achievements = ["重复原句", "重复原句"]
+    run = build_run(tmp_path, [make_suggestion("重复原句", "改写原句")], candidate=candidate)
+    c = client(tmp_path)
+    variant = c.post(f"/library/runs/{run.id}/variants/0", json={})
+    assert variant.status_code == 201
+    assert variant.json()["changes"] == []
+
+
+def test_approve_expected_revision_conflict(tmp_path):
+    run = build_run(tmp_path, [])
+    c = client(tmp_path)
+    variant = c.post(f"/library/runs/{run.id}/variants/0", json={}).json()
+    conflict = c.post(f"/library/variants/{variant['id']}/approve", json={"expected_revision": 99})
+    assert conflict.status_code == 409
+    assert (
+        c.post(
+            f"/library/variants/{variant['id']}/approve", json={"expected_revision": 1}
+        ).status_code
+        == 200
+    )
+    assert (
+        c.post(
+            f"/library/variants/{variant['id']}/approve", json={"expected_revision": 1}
+        ).status_code
+        == 200
+    )
+
+
+def test_confirmed_fact_becomes_independent_review_entry(tmp_path):
+    from app.schemas.dossier import FactContent, FactDraft
+    from app.services.dossier import DossierStore
+
+    run = build_run(tmp_path, [])
+    dossier = DossierStore(LibraryStore(tmp_path / "variants.sqlite3"))
+    fact = dossier.add_fact(
+        FactDraft(
+            kind="project",
+            group_id="独立事实项目",
+            content=FactContent(summary="独立事实原句"),
+            source_type="manual",
+        )
+    )
+    dossier.confirm_fact(fact.id)
+    c = client(tmp_path)
+    created = c.post(
+        f"/library/runs/{run.id}/variants/0",
+        json={
+            "fact_refs": [{"fact_id": str(fact.id), "revision": 1}],
+        },
+    )
+    assert created.status_code == 201, created.text
+    entries = [
+        entry for section in created.json()["document"]["sections"] for entry in section["entries"]
+    ]
+    fact_entry = next(entry for entry in entries if entry["entry_id"].startswith("fact-"))
+    assert fact_entry["heading"] == "独立事实项目"
+    assert fact_entry["protected"]["fact_id"] == str(fact.id)
+    assert fact_entry["protected"]["revision"] == "1"
+    assert fact_entry["bullets"][0]["text"] == "独立事实原句"

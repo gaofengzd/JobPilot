@@ -30,9 +30,10 @@ class SessionError(ValueError):
 
 
 class InterviewSessionStore:
-    def __init__(self, library: LibraryStore, llm=None):
+    def __init__(self, library: LibraryStore, llm=None, llm_factory=None):
         self.library = library
         self.llm = llm
+        self.llm_factory = llm_factory
 
     # ----------------------------------------------------------- company notes
 
@@ -117,7 +118,7 @@ class InterviewSessionStore:
 
     def create(self, payload: SessionCreate) -> InterviewSession:
         context = self._resolve_context(payload)
-        attempt_id, run_id, job_index, job_id, variant_id, source_label = context
+        attempt_id, run_id, job_index, job_id, variant_id, variant_revision, source_label = context
         run = self.library.run(run_id)
         report = run.report
         conditions = run.conditions.get(job_index, [])
@@ -138,8 +139,9 @@ class InterviewSessionStore:
         with self.library.connection() as db:
             db.execute(
                 "INSERT INTO interview_sessions (id, attempt_id, run_id, job_index, job_id, "
-                "variant_id, plan_json, status, revision, debrief_json, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 1, NULL, ?)",
+                "variant_id, variant_revision, plan_json, status, revision, debrief_json, "
+                "created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, NULL, ?)",
                 (
                     str(session_id),
                     str(attempt_id) if attempt_id else None,
@@ -147,6 +149,7 @@ class InterviewSessionStore:
                     job_index,
                     str(job_id),
                     str(variant_id) if variant_id else None,
+                    variant_revision,
                     plan.model_dump_json(),
                     timestamp(),
                 ),
@@ -174,6 +177,7 @@ class InterviewSessionStore:
                 variant.job_index,
                 variant.job_id,
                 UUID(variant_id),
+                attempt["variant_revision"],
                 label,
             )
         run = self.library.run(payload.run_id)
@@ -188,6 +192,7 @@ class InterviewSessionStore:
             payload.job_index,
             job.id,
             None,
+            None,
             "无实投版本，使用历史报告准备",
         )
 
@@ -200,6 +205,28 @@ class InterviewSessionStore:
     def _fact_refs_for(self, variant_id: UUID):
         variant = ResumeVariantStore(self.library).get(variant_id)
         return variant.fact_refs if variant else []
+
+    def list(
+        self, job_id: UUID | None = None, attempt_id: UUID | None = None, run_id: UUID | None = None
+    ) -> list[InterviewSession]:
+        clauses = []
+        params: list[str] = []
+        if job_id is not None:
+            clauses.append("job_id = ?")
+            params.append(str(job_id))
+        if attempt_id is not None:
+            clauses.append("attempt_id = ?")
+            params.append(str(attempt_id))
+        if run_id is not None:
+            clauses.append("run_id = ?")
+            params.append(str(run_id))
+        query = "SELECT id FROM interview_sessions"
+        if clauses:
+            query += " WHERE " + " AND ".join(clauses)
+        query += " ORDER BY created_at DESC, id"
+        with self.library.connection() as db:
+            rows = db.execute(query, params).fetchall()
+        return [self.get(UUID(row["id"])) for row in rows]
 
     def get(self, session_id: UUID) -> InterviewSession | None:
         with self.library.connection() as db:
@@ -231,6 +258,7 @@ class InterviewSessionStore:
             job_index=row["job_index"],
             job_id=UUID(row["job_id"]),
             variant_id=UUID(row["variant_id"]) if row["variant_id"] else None,
+            variant_revision=row["variant_revision"],
             status=row["status"],
             revision=row["revision"],
             plan=plan,
@@ -251,6 +279,9 @@ class InterviewSessionStore:
             question_id=row["question_id"],
             answer=row["answer"],
             feedback=Feedback.model_validate_json(row["feedback_json"]),
+            requested_mode=row["requested_mode"],
+            effective_mode=row["effective_mode"],
+            degraded_reason=row["degraded_reason"],
             created_at=row["created_at"],
         )
 
@@ -269,17 +300,44 @@ class InterviewSessionStore:
             )
             if question is None:
                 raise SessionError("该题目不属于本会话")
-            feedback = feedback_for(question, payload.answer, payload.mode, self.llm)
-            identity = str(uuid4())
+        llm = self.llm
+        effective_mode = "local"
+        degraded_reason = None
+        if payload.mode == "assisted":
+            if not payload.model_authorized:
+                degraded_reason = "未授权本次模型辅助，已使用本地反馈"
+            else:
+                try:
+                    llm = llm or (self.llm_factory() if self.llm_factory else None)
+                    if llm is None:
+                        degraded_reason = "模型不可用，已使用本地反馈"
+                    else:
+                        effective_mode = "assisted"
+                except Exception as exc:
+                    degraded_reason = "模型初始化失败，已使用本地反馈"
+                    log_event(
+                        logger,
+                        "generation.local_fallback",
+                        node="interview",
+                        status="degraded",
+                        error_type=type(exc).__name__,
+                    )
+        feedback = feedback_for(question, payload.answer, effective_mode, llm)
+        identity = str(uuid4())
+        with self.library.connection() as db:
             db.execute(
                 "INSERT INTO interview_turns (id, session_id, question_id, answer, "
-                "feedback_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                "feedback_json, requested_mode, effective_mode, degraded_reason, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     identity,
                     str(session_id),
                     payload.question_id,
                     payload.answer,
                     feedback.model_dump_json(),
+                    payload.mode,
+                    effective_mode,
+                    degraded_reason,
                     timestamp(),
                 ),
             )
@@ -289,14 +347,32 @@ class InterviewSessionStore:
 
     def debrief(self, session_id: UUID, payload: Debrief) -> InterviewSession | None:
         with self.library.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT * FROM interview_sessions WHERE id = ?", (str(session_id),)
             ).fetchone()
             if row is None:
                 return None
+            dossier = DossierStore(self.library)
+            saved_fact = (
+                dossier.add_fact(payload.save_as_fact, db=db) if payload.save_as_fact else None
+            )
+            saved_answer = (
+                dossier.add_answer(payload.save_as_answer, db=db)
+                if payload.save_as_answer
+                else None
+            )
+            persisted = payload.model_copy(
+                update={
+                    "save_as_fact": None,
+                    "save_as_answer": None,
+                    "saved_fact_id": saved_fact.id if saved_fact else None,
+                    "saved_answer_id": saved_answer.id if saved_answer else None,
+                }
+            )
             db.execute(
                 "UPDATE interview_sessions SET debrief_json = ?, status = 'closed' WHERE id = ?",
-                (payload.model_dump_json(), str(session_id)),
+                (persisted.model_dump_json(), str(session_id)),
             )
             turns = db.execute(
                 "SELECT * FROM interview_turns WHERE session_id = ? ORDER BY created_at, id",
@@ -305,9 +381,5 @@ class InterviewSessionStore:
             fresh = db.execute(
                 "SELECT * FROM interview_sessions WHERE id = ?", (str(session_id),)
             ).fetchone()
-        if payload.save_as_fact is not None:
-            DossierStore(self.library).add_fact(payload.save_as_fact)
-        if payload.save_as_answer is not None:
-            DossierStore(self.library).add_answer(payload.save_as_answer)
         log_event(logger, "interview.debrief_saved", node="interview", status="success")
         return self._session_from_rows(fresh, turns)

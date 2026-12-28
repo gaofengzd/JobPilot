@@ -96,6 +96,7 @@ class AnswerCreate(Contract):
     question_id: str
     answer: NonEmptyText = Field(max_length=5000)
     mode: CoachMode = "local"
+    model_authorized: bool = False
 
 
 class InterviewTurn(Contract):
@@ -104,6 +105,9 @@ class InterviewTurn(Contract):
     question_id: str
     answer: str
     feedback: Feedback
+    requested_mode: CoachMode = "local"
+    effective_mode: CoachMode = "local"
+    degraded_reason: str | None = None
     created_at: str
 
 
@@ -113,6 +117,8 @@ class Debrief(Contract):
     todos: list[str] = Field(default_factory=list, max_length=200)
     save_as_fact: FactDraft | None = None
     save_as_answer: AnswerDraft | None = None
+    saved_fact_id: UUID | None = None
+    saved_answer_id: UUID | None = None
 
 
 class InterviewSession(Contract):
@@ -122,6 +128,7 @@ class InterviewSession(Contract):
     job_index: int
     job_id: UUID
     variant_id: UUID | None = None
+    variant_revision: int | None = Field(default=None, ge=1, strict=True)
     status: SessionStatus
     revision: int = Field(ge=1, strict=True)
     plan: InterviewPlan

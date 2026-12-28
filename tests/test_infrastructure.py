@@ -373,3 +373,95 @@ def test_local_retrieval_model_paths_are_configurable(tmp_path):
     assert config.embedding_model_path == tmp_path / "embedding"
     assert config.embedding_device == "cpu"
     assert config.reranker_model_path == tmp_path / "reranker"
+
+
+def test_private_structured_call_never_captures_content_previews(tmp_path):
+    stream = io.StringIO()
+    configure_logging(stream=stream, log_dir=tmp_path)
+    fake = FakeModel(
+        response=AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "Answer",
+                    "args": {"message": "SENTINEL-OUTPUT"},
+                    "id": "private",
+                    "type": "tool_call",
+                }
+            ],
+        )
+    )
+    result = LLMClient(settings(log_capture_content=True), model=fake).structured(
+        Answer,
+        instruction="Extract",
+        text="SENTINEL-INPUT",
+        request_id="private",
+        private=True,
+    )
+    assert result.message == "SENTINEL-OUTPUT"
+    logs = stream.getvalue() + (tmp_path / "jobpilot.log").read_text(encoding="utf-8")
+    assert "SENTINEL-INPUT" not in logs
+    assert "SENTINEL-OUTPUT" not in logs
+    assert '"input_preview"' not in logs
+    assert '"output_preview"' not in logs
+
+
+def test_structured_attempts_aggregate_all_three_usages():
+    from eval.workbench_eval import Usage
+
+    class UsageFallbackFakeModel(FallbackFakeModel):
+        def invoke(self, messages):
+            response = super().invoke(messages)
+            response.usage_metadata = {"input_tokens": 10, "output_tokens": 2, "total_tokens": 12}
+            return response
+
+    stream = io.StringIO()
+    configure_logging(stream=stream)
+    fake = UsageFallbackFakeModel(payload={"message": "recovered"})
+    result = LLMClient(settings(), model=fake).structured(
+        Answer,
+        instruction="Extract",
+        text="synthetic",
+        request_id="usage",
+    )
+    assert result.message == "recovered"
+    events = [json.loads(line) for line in stream.getvalue().splitlines()]
+    attempts = [event for event in events if event["event"] == "llm.attempt_finished"]
+    completed = [event for event in events if event["event"] == "llm.completed"]
+    assert len(attempts) == 3
+    assert [event["attempt_no"] for event in attempts] == [1, 2, 3]
+    assert [event["method"] for event in attempts] == ["function_calling"] * 2 + ["json_object"]
+    assert len(completed) == 1
+    assert completed[0]["input_tokens"] == 30
+    assert completed[0]["output_tokens"] == 6
+    usage = Usage()
+    for event in events:
+        usage.emit(type("Record", (), {"msg": event["event"], **event})())
+    report = usage.report(None)
+    assert report["operations"] == 1
+    assert report["completed_calls"] == 3
+    assert report["input_tokens"] == 30
+    assert report["output_tokens"] == 6
+
+
+def test_json_object_alias_and_transport_retry_accounting():
+    assert settings(llm_structured_method="json_object").llm_structured_method == "json_object"
+
+    class APIConnectionError(Exception):
+        pass
+
+    stream = io.StringIO()
+    configure_logging(stream=stream)
+    fake = FakeModel(error=APIConnectionError("synthetic transport failure"))
+    with pytest.raises(ModelCallError):
+        LLMClient(settings(llm_max_retries=1), model=fake).structured(
+            Answer,
+            instruction="Extract",
+            text="synthetic",
+            request_id="retry",
+        )
+    assert fake.calls == 2
+    events = [json.loads(line) for line in stream.getvalue().splitlines()]
+    attempts = [event for event in events if event["event"] == "llm.attempt_finished"]
+    assert [event["attempt_no"] for event in attempts] == [1, 2]
+    assert [event["result"] for event in attempts] == ["retry", "failed"]

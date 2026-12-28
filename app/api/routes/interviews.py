@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from app.api.dependencies import ApiServices, get_services
+from app.api.dependencies import get_services
 from app.core.logging import log_event
 from app.schemas.interview_session import (
     AnswerCreate,
@@ -29,10 +29,11 @@ def get_library(request: Request) -> LibraryStore:
     return request.app.state.library
 
 
-def get_sessions(
-    request: Request, services: Annotated[ApiServices, Depends(get_services)]
-) -> InterviewSessionStore:
-    return InterviewSessionStore(request.app.state.library, llm=services.llm if services else None)
+def get_sessions(request: Request) -> InterviewSessionStore:
+    return InterviewSessionStore(
+        request.app.state.library,
+        llm_factory=lambda: get_services(request).llm,
+    )
 
 
 Store = Annotated[LibraryStore, Depends(get_library)]
@@ -88,6 +89,16 @@ def create_session(payload: SessionCreate, store: Sessions, request: Request):
             status="failed",
         )
         raise
+
+
+@router.get("/interview-sessions", response_model=list[InterviewSession])
+def list_sessions(
+    store: Sessions,
+    job_id: UUID | None = None,
+    attempt_id: UUID | None = None,
+    run_id: UUID | None = None,
+):
+    return store.list(job_id=job_id, attempt_id=attempt_id, run_id=run_id)
 
 
 @router.get("/interview-sessions/{session_id}", response_model=InterviewSession)

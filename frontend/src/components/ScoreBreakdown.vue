@@ -8,8 +8,17 @@ defineProps<{ match: MatchResult }>()
     <div class="overview">
       <strong>{{ match.score == null ? '暂不评分' : match.score.toFixed(2) + ' 分' }}</strong>
       <span>信息{{ match.information_level }} · 评分版本 {{ match.score_version }}</span>
+      <span v-if="match.score_explanation">仅覆盖 {{ match.score_explanation.evaluated_weight }}/{{ match.score_explanation.total_weight }} 权重</span>
     </div>
-    <div v-for="(value, name) in match.score_components" :key="name" class="metric">
+    <template v-if="match.score_explanation">
+      <div v-for="dimension in match.score_explanation.dimensions" :key="dimension.name" class="metric">
+        <span>{{ dimension.name }} · 配置 {{ dimension.configured_weight }}</span>
+        <meter v-if="dimension.available" :value="dimension.value!" min="0" max="1" :aria-label="dimension.name" />
+        <span v-else class="muted">{{ dimension.missing_reason }}</span>
+        <b>{{ dimension.available ? (dimension.value! * 100).toFixed(1) + '%' : '不计分' }}</b>
+      </div>
+    </template>
+    <div v-else v-for="(value, name) in match.score_components" :key="name" class="metric">
       <span>{{ name }}</span>
       <meter :value="value" min="0" max="1" :aria-label="String(name)" />
       <b>{{ (value * 100).toFixed(1) }}%</b>

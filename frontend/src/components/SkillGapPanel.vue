@@ -60,8 +60,20 @@ async function explain() {
   }
 }
 
-watch(() => props.gaps, () => { void explain() }, { deep: true })
-onMounted(() => { void explain() })
+watch(() => props.gaps, () => {
+  const signature = gapSignature(props.gaps)
+  if (signature !== lastSignature) {
+    controller?.abort()
+    lastSignature = signature
+    definitions.value = Array.from({ length: props.gaps.length }, () => undefined)
+    loading.value = false
+    failed.value = false
+  }
+}, { deep: true })
+onMounted(() => {
+  lastSignature = gapSignature(props.gaps)
+  definitions.value = Array.from({ length: props.gaps.length }, () => undefined)
+})
 onUnmounted(() => controller?.abort())
 </script>
 
@@ -83,6 +95,8 @@ onUnmounted(() => controller?.abort())
       </li>
     </ul>
     <p v-else class="muted">该岗位没有技能差距。</p>
+    <p v-if="gaps.length && unresolved().length && !loading" class="muted">点击后发送技能名与 JD 摘要，每批最多 8 项。</p>
+    <button v-if="gaps.length && unresolved().length && !loading" class="ghost" type="button" @click="explain">解释缺失技能</button>
     <p v-if="loading" class="muted" role="status">正在生成技能解释…</p>
     <div v-if="failed">
       <p class="muted" role="status">技能解释暂不可用，仍可查看差距和 JD 依据。</p>

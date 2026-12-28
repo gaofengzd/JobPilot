@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from app.business.application_state import CLOSING_KINDS, effective_events
 from app.schemas.library import LibraryJob
 from app.schemas.tracking import (
     FEEDBACK_KINDS,
@@ -12,7 +13,7 @@ from app.schemas.tracking import (
     Attempt,
     StatGroup,
 )
-from app.services.tracking import CLOSING_KINDS, parse_dt
+from app.services.tracking import parse_dt
 
 SMALL_SAMPLE_THRESHOLD = 5
 
@@ -31,7 +32,14 @@ def compute_stats(
     from_: datetime,
     to: datetime,
     group_by: str = "channel",
+    cutoff: datetime | None = None,
 ) -> ApplicationStats:
+    observed_cutoff = cutoff or min(to, datetime.now(to.tzinfo))
+    events = [
+        event
+        for event in effective_events(events)
+        if parse_dt(event.occurred_at) <= observed_cutoff
+    ]
     events_by_attempt: dict[str, list[ApplicationEvent]] = {}
     for event in events:
         events_by_attempt.setdefault(str(event.attempt_id), []).append(event)
@@ -80,7 +88,7 @@ def compute_stats(
     return ApplicationStats(
         from_=from_.isoformat(),
         to=to.isoformat(),
-        cutoff=to.isoformat(),
+        cutoff=observed_cutoff.isoformat(),
         included=len(included),
         unknown_date=unknown_date,
         distinct_jobs=distinct_jobs,

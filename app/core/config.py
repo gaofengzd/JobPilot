@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_api_key: SecretStr = SecretStr("")
     llm_base_url: HttpUrl | None = None
-    llm_structured_method: Literal["json_schema", "function_calling"] = "function_calling"
+    llm_structured_method: Literal["json_schema", "json_object", "function_calling"] = (
+        "function_calling"
+    )
     llm_thinking_type: Literal["enabled", "disabled"] = "disabled"
     llm_max_retries: int = Field(default=1, ge=0, le=2)
     embedding_model: str = ""

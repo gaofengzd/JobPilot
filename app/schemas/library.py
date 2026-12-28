@@ -58,6 +58,7 @@ class SavedResume(Contract):
 
 class SavedRunInput(Contract):
     quick_compare: bool = True
+    operation_id: str | None = Field(default=None, max_length=200)
     resume_id: UUID
     job_ids: list[UUID] = Field(min_length=1, max_length=MAX_JOBS_PER_REQUEST)
     need_advice: bool = False
@@ -78,6 +79,7 @@ class PreviewRunInput(Contract):
 
 class InstantRunInput(Contract):
     resume_id: UUID
+    operation_id: str | None = Field(default=None, max_length=200)
     jobs: list[JobDraft] = Field(min_length=1, max_length=MAX_JOBS_PER_REQUEST)
     need_advice: bool = True
     preferences: Preferences = Field(default_factory=Preferences)

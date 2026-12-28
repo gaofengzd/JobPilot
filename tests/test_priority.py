@@ -116,3 +116,14 @@ def test_unknown_condition_goes_to_confirm():
     run = _run(conditions={0: [_conflict(status="unknown", detail="请确认到岗")]})
     result = {p.job_index: p for p in compute_priorities(run, [], today=date(2026, 1, 1))}
     assert result[0].bucket == "confirm"
+
+
+def test_priority_uses_explicit_bucket_order_and_injected_clock():
+    from datetime import datetime
+
+    run = _run(conditions={0: [_conflict()]}, errors={2: "broken"})
+    apps = [_app(run, 0, stage="applied")]
+    now = datetime.fromisoformat("2026-12-28T12:00:00+08:00")
+    result = compute_priorities(run, apps, today=date(2026, 1, 1), now=now)
+    assert [item.bucket for item in result] == ["ready", "needs_info", "followup"]
+    assert all(item.evaluated_at == now.isoformat() for item in result)

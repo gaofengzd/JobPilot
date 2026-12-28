@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, nextTick, watch } from "vue"
+import { computed, ref, nextTick, watch, onMounted, onUnmounted } from "vue"
 import { useJobPilot } from "./useJobPilot"
 import ReportSummary from "./components/ReportSummary.vue"
 import ScoreBreakdown from './components/ScoreBreakdown.vue'
 import LibraryPanel from "./components/LibraryPanel.vue"
 import JobImporter from "./components/JobImporter.vue"
-import { conditionLabels } from "./library"
+import { conditionLabels, libraryRequest } from "./library"
 import type { JobDraft, SavedResume, SavedRun } from "./library"
 import PreparationPanel from './components/PreparationPanel.vue'
 import InterviewPanel from './components/InterviewPanel.vue'
@@ -15,12 +15,17 @@ import VariantEditor from './components/VariantEditor.vue'
 import ApplicationKit from './components/ApplicationKit.vue'
 import CompanyNotes from './components/CompanyNotes.vue'
 import InterviewPractice from './components/InterviewPractice.vue'
+import FactCandidates from './components/FactCandidates.vue'
+import { listPriorities, priorityLabels } from './kits'
+import type { JobPriority } from './kits'
 import { useImportDraft } from './importDraft'
 const { progressText, MAX_JOBS, apiBaseUrl, jobs, needAdvice, loading, error, report, activeIndex, statusLabel, cards, deliveryList, activeCard, activeDetail, elapsed, addJob, removeJob, jobTitle, jobCompany, scoreText, scoreNote, openDetail, closeDetail, analyze, loadExample, clearInput, downloadReport, showSavedReport, removeSavedReport, submitted, savedRun, conditions, retrySavedJob, retrying, retryError, prepare, prepByJob, prepLoading, prepError, loadDetail, detailLoading, detailError } = useJobPilot()
 const view = ref<'analyze' | 'jobs' | 'history' | 'applications'>('jobs')
 const activeResume = ref<SavedResume | null>(null)
 const historyVersion = ref(0)
+const variantRefresh = ref(0)
 const conditionFilter = ref<'all' | 'no-conflict' | 'fit'>('all')
+const detailSection = ref<'match' | 'materials' | 'interview'>('match')
 const LEARNING_WARNING = /知识库素材不足|学习任务|学习计划/
 const visibleWarnings = computed(() => (report.value?.warnings || []).filter(warning => !LEARNING_WARNING.test(warning)))
 const detailWarnings = computed(() => (activeDetail.value?.warnings || []).filter(warning => !LEARNING_WARNING.test(warning)))
@@ -31,10 +36,37 @@ const filteredCards = computed(() => cards.value.filter(card => {
   return true
 }))
 const eligibleDelivery = computed(() => deliveryList.value.filter(card => filteredCards.value.some(item => item.index === card.index)))
+const deliveryOrder = ref<'score' | 'priority'>('score')
+const priorities = ref<JobPriority[]>([])
+const orderedDelivery = computed(() => {
+  if (deliveryOrder.value === 'score' || !priorities.value.length) return eligibleDelivery.value
+  const ranks = new Map(priorities.value.map((item, index) => [item.job_index, index]))
+  return [...eligibleDelivery.value].sort((a, b) =>
+    (ranks.get(a.index) ?? 999) - (ranks.get(b.index) ?? 999) || a.index - b.index,
+  )
+})
+function priorityFor(index: number) {
+  return priorities.value.find(item => item.job_index === index) || null
+}
+async function setDeliveryOrder(value: 'score' | 'priority') {
+  deliveryOrder.value = value
+  if (value === 'priority' && savedRun.value && !priorities.value.length) {
+    try { priorities.value = await listPriorities(savedRun.value.id) }
+    catch (cause) { retryError.value = cause instanceof Error ? cause.message : String(cause) }
+  }
+}
+const activeLibraryJob = computed(() => {
+  const run = savedRun.value
+  const index = activeCard.value?.index
+  if (!run || index === undefined || !Number.isInteger(index)) return null
+  const job = run.jobs[index]
+  return job && typeof job.id === 'string' && job.id ? job : null
+})
 const listing = ref<HTMLElement>()
 const detail = ref<HTMLElement>()
 let trigger: HTMLElement | null = null
 watch(report, () => { conditionFilter.value = 'all' })
+watch(activeIndex, () => { detailSection.value = 'match' })
 async function inspect(index: number, event: Event) {
   trigger = event.currentTarget as HTMLElement
   openDetail(index)
@@ -50,6 +82,7 @@ async function backToJobs() {
 }
 function openSaved(run: SavedRun) {
   conditionFilter.value = 'all'
+  priorities.value = []
   showSavedReport(run)
   view.value = 'history'
 }
@@ -62,18 +95,22 @@ async function retryJob(index: number) {
 function emptyJobIndex() {
   return jobs.value.findIndex(row => !row.text.trim() && !row.source.trim())
 }
-const canImport = computed(() => jobs.value.length < MAX_JOBS || emptyJobIndex() >= 0)
+const canImport = computed(() => jobs.value.length < MAX_JOBS.value || emptyJobIndex() >= 0)
 function acceptImportedJob(draft: JobDraft) {
   const row = { ...draft, source: draft.source || '' }
   const index = emptyJobIndex()
   if (index >= 0) jobs.value[index] = row
-  else if (jobs.value.length < MAX_JOBS) jobs.value.push(row)
+  else if (jobs.value.length < MAX_JOBS.value) jobs.value.push(row)
   else return false
   return true
 }
 const { pending: pendingImport, accept: acceptImport, dismiss: dismissImport } = useImportDraft()
 const importNotice = ref('')
 function confirmImport() {
+  if (!canImport.value) {
+    importNotice.value = '岗位数量已达上限，删除一项后再带入。'
+    return
+  }
   const draft = acceptImport()
   if (!draft) return
   if (!acceptImportedJob(draft)) {
@@ -83,6 +120,50 @@ function confirmImport() {
   importNotice.value = ''
   view.value = 'analyze'
 }
+
+let hashReady = false
+async function restoreHash() {
+  const params = new URLSearchParams(window.location.hash.slice(1))
+  const target = params.get('view')
+  if (target && ['analyze', 'jobs', 'history', 'applications'].includes(target)) {
+    view.value = target as typeof view.value
+  }
+  const section = params.get('section')
+  if (section && ['match', 'materials', 'interview'].includes(section)) {
+    detailSection.value = section as typeof detailSection.value
+  }
+  const runId = params.get('run')
+  if (runId && runId !== savedRun.value?.id) {
+    try {
+      const run = await libraryRequest<SavedRun>(`/runs/${runId}`)
+      openSaved(run)
+    } catch {
+      view.value = 'history'
+      hashReady = true
+      return
+    }
+  }
+  const index = Number(params.get('job'))
+  if (params.has('job') && Number.isInteger(index) && index >= 0) activeIndex.value = index
+  hashReady = true
+}
+function writeHash() {
+  if (!hashReady) return
+  const params = new URLSearchParams()
+  params.set('view', view.value)
+  if (savedRun.value) params.set('run', savedRun.value.id)
+  if (activeIndex.value !== null) {
+    params.set('job', String(activeIndex.value))
+    params.set('section', detailSection.value)
+  }
+  window.history.replaceState(null, '', `#${params.toString()}`)
+}
+watch([view, savedRun, activeIndex, detailSection], writeHash)
+onMounted(() => {
+  void restoreHash()
+  window.addEventListener('hashchange', restoreHash)
+})
+onUnmounted(() => window.removeEventListener('hashchange', restoreHash))
 </script>
 
 <template>
@@ -118,6 +199,7 @@ function confirmImport() {
     </nav>
     <LibraryPanel
       v-model:active-resume="activeResume"
+      v-model:selected-run="savedRun"
       :view="view"
       :history-version="historyVersion"
       @report="openSaved"
@@ -259,16 +341,23 @@ function confirmImport() {
         <p v-if="report.errors?.length" class="error">{{ report.errors.join('；') }}</p>
       </section>
 
-      <section v-if="report && eligibleDelivery.length" class="panel report-panel">
-        <div class="section-heading"><span>04</span><h2>投递清单</h2><em>按匹配分排序</em></div>
+      <section v-if="report && orderedDelivery.length" class="panel report-panel">
+        <div class="section-heading"><span>04</span><h2>投递清单</h2>
+          <select :value="deliveryOrder" aria-label="投递清单排序" @change="setDeliveryOrder(($event.target as HTMLSelectElement).value as 'score' | 'priority')">
+            <option value="score">按匹配分</option><option value="priority">按处理顺序</option>
+          </select>
+        </div>
         <ol class="delivery-list">
-          <li v-for="card in eligibleDelivery" :key="`delivery-${card.index}`">
+          <li v-for="card in orderedDelivery" :key="`delivery-${card.index}`">
             <div class="delivery-main">
               <b>{{ jobTitle(card) }}</b>
               <span class="muted">{{ jobCompany(card) }}</span>
               <span v-if="conditions[card.index]?.some(c => c.status === 'conflict')" class="condition-flag">存在条件冲突</span>
               <span v-else-if="conditions[card.index]?.some(c => c.status === 'unknown')" class="muted">条件待核实</span>
               <span v-if="card.match?.information_level === '有限'" class="muted">评分信息有限</span>
+              <span v-if="deliveryOrder === 'priority' && priorityFor(card.index)" class="muted">
+                {{ priorityLabels[priorityFor(card.index)!.bucket] }} · {{ priorityFor(card.index)!.next_action }}
+              </span>
             </div>
             <strong class="delivery-score">{{ scoreText(card) }}</strong>
             <a
@@ -292,6 +381,15 @@ function confirmImport() {
           <button class="link-button" type="button" @click="backToJobs">返回清单</button>
         </div>
 
+        <div class="detail-tabs" role="group" aria-label="岗位详情分区">
+          <button class="ghost" :aria-pressed="detailSection === 'match'" @click="detailSection = 'match'">匹配依据</button>
+          <button class="ghost" :aria-pressed="detailSection === 'materials'" @click="detailSection = 'materials'">简历与材料</button>
+          <button class="ghost" :aria-pressed="detailSection === 'interview'" @click="detailSection = 'interview'">面试</button>
+        </div>
+        <p v-if="savedRun && !activeLibraryJob" class="warning" role="status">
+          当前历史报告缺少该岗位的存档快照。已有报告与学历依据仍可查看；生成、绑定及公司资料功能已停用。
+        </p>
+        <template v-if="detailSection === 'match'">
         <ScoreBreakdown v-if="activeCard.match" :match="activeCard.match" />
         <div v-if="conditions[activeCard.index]?.length" class="result-block">
           <h3>岗位条件与依据</h3>
@@ -373,7 +471,6 @@ function confirmImport() {
           :gaps="activeCard.gaps"
         />
 
-        <PersonalMaterials v-if="activeCard.gaps.length" :key="report?.request_id + '-' + activeCard.index" :gaps="activeCard.gaps" />
         <div v-if="activeDetail?.resume_suggestions?.length" class="result-block">
           <h3>简历建议</h3>
           <ul class="item-list suggestion-list">
@@ -406,19 +503,22 @@ function confirmImport() {
         </div>
         <p v-if="detailWarnings.length" class="warning">{{ detailWarnings.join('；') }}</p>
         <p v-if="activeDetail?.errors?.length" class="error">{{ activeDetail.errors.join('；') }}</p>
+        </template>
       </section>
 
-      <section v-if="savedRun && activeCard && view === 'history'" class="panel report-panel">
+      <PersonalMaterials v-if="activeCard && detailSection === 'materials' && activeCard.gaps.length" :key="report?.request_id + '-' + activeCard.index" :gaps="activeCard.gaps" />
+      <section v-if="savedRun && activeCard && detailSection === 'materials' && view === 'history'" class="panel report-panel">
         <p v-if="prepError" class="error" role="alert">{{ prepError }}</p>
-        <button class="primary" :disabled="prepLoading !== null" @click="prepare">生成投递准备清单</button>
+        <button class="primary" :disabled="prepLoading !== null || !activeLibraryJob" @click="prepare">生成投递准备清单</button>
         <PreparationPanel v-if="prepByJob[activeCard.index]" :key="activeCard.index" :prep="prepByJob[activeCard.index]" />
       </section>
 
-      <InterviewPanel v-if="savedRun && activeCard && view === 'history'" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" />
-      <CompanyNotes v-if="savedRun && activeCard && view === 'history'" :key="savedRun.jobs[activeCard.index].id" :job-id="savedRun.jobs[activeCard.index].id" />
-      <InterviewPractice v-if="savedRun && activeCard && view === 'history'" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" />
-      <VariantEditor v-if="savedRun && activeCard" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" />
-      <ApplicationKit v-if="savedRun && activeCard" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" :job-id="savedRun.jobs[activeCard.index].id" />
+      <InterviewPanel v-if="savedRun && activeCard && detailSection === 'interview' && view === 'history'" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" />
+      <CompanyNotes v-if="savedRun && activeCard && activeLibraryJob && detailSection === 'interview' && view === 'history'" :key="activeLibraryJob.id" :job-id="activeLibraryJob.id" />
+      <InterviewPractice v-if="savedRun && activeCard && activeLibraryJob && detailSection === 'interview' && view === 'history'" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" />
+      <FactCandidates v-if="savedRun && activeCard && activeLibraryJob && detailSection === 'materials' && view === 'history'" :key="savedRun.id + ':facts:' + activeCard.index" :run-id="savedRun.id" />
+      <VariantEditor v-if="savedRun && activeCard && activeLibraryJob && detailSection === 'materials'" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" @approved="variantRefresh++" />
+      <ApplicationKit v-if="savedRun && activeCard && activeLibraryJob && detailSection === 'materials'" :key="savedRun.id + ':' + activeCard.index" :run-id="savedRun.id" :index="activeCard.index" :job-id="activeLibraryJob.id" :variant-refresh="variantRefresh" :resume-name="savedRun.resume_name" />
       </template>
 
       <section v-if="!report && view === 'analyze'" class="panel report-panel empty-state">

@@ -1,7 +1,7 @@
 /**
  * 弹窗：读取当前标签页、提取岗位、预览，并提供「带入 JobPilot」与「复制纯文本」。
  */
-import { DEFAULT_WORKBENCH, normalizeWorkbench } from './deliver'
+import { DEFAULT_WORKBENCH, validateWorkbench } from './deliver'
 import type { ScrapeResult } from './extract'
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement
@@ -71,13 +71,25 @@ function render(draft: ScrapeResult | null) {
 }
 
 async function main() {
+  chrome.runtime.onMessage.addListener(message => {
+    if (message?.type !== 'jobpilot.delivery-result') return
+    if (message.status === 'received') setText('status', '工作台已收到预览，请确认带入。')
+    else if (message.status === 'opened') setText('status', '已打开标签，等待工作台接收确认。')
+    else setText('status', `交接待处理：${message.reason || '请重试或复制纯文本。'}`)
+  })
   const input = $('workbench') as HTMLInputElement
   const stored = await chrome.storage.local.get('workbench')
   input.value = String(stored.workbench || DEFAULT_WORKBENCH)
 
   $('save-workbench').addEventListener('click', async () => {
-    await chrome.storage.local.set({ workbench: normalizeWorkbench(input.value) })
-    setText('status', '工作台地址已保存。')
+    try {
+      const workbench = validateWorkbench(input.value)
+      await chrome.storage.local.set({ workbench })
+      input.value = workbench
+      setText('status', '工作台地址已保存。')
+    } catch (cause) {
+      setText('status', `配置无效：${cause instanceof Error ? cause.message : String(cause)}`)
+    }
   })
 
   const tabId = await activeTabId()
@@ -97,8 +109,10 @@ async function main() {
   $('deliver').addEventListener('click', async () => {
     if (!currentDraft || !currentDraft.text.trim()) return
     try {
-      await chrome.runtime.sendMessage({ type: 'jobpilot.deliver', draft: currentDraft })
-      setText('status', '已在工作台打开，请到工作台确认带入。')
+      const result = await chrome.runtime.sendMessage({ type: 'jobpilot.deliver', draft: currentDraft })
+      if (result?.status === 'received') setText('status', '工作台已收到预览，请确认带入。')
+      else if (result?.status === 'opened') setText('status', '已打开标签，等待工作台接收确认。')
+      else setText('status', `交接待处理：${result?.reason || '请重试或复制纯文本。'}`)
     } catch (cause) {
       setText('status', `交付失败：${cause instanceof Error ? cause.message : String(cause)}`)
     }

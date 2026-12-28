@@ -1,16 +1,31 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { libraryContracts } from './fixtures/library-contracts'
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/report.json', import.meta.url), 'utf-8'))
 
 
-const sharedResume = { id: 'resume-a', name: 'Current resume', created_at: '2026-12-02T00:00:00Z', has_original_file: false }
+const sharedResume = { id: '00000000-0000-4000-8000-000000000001', name: 'Current resume', created_at: '2026-12-02T00:00:00Z', has_original_file: false }
+const sharedProfile = {
+ revision: 0,
+ preferences: { city: null, days_per_week: null, months: null, available_from: null },
+ contact: { phone: null, email: null, wechat: null, city: null },
+ target_roles: [], updated_at: null,
+}
+const sharedJobs = [
+ { id: '00000000-0000-4000-8000-000000000101', text: 'Backend intern\n本科/硕士在读\nPython', source: 'https://example.com/jobs/backend', title: 'Job 0', company: 'Example A', city: '上海', interest: 'pending', note: '', card_label: 'Backend intern', created_at: sharedResume.created_at, updated_at: sharedResume.created_at },
+ { id: '00000000-0000-4000-8000-000000000102', text: '仅有标题的岗位', source: null, title: '仅有标题的岗位', company: 'Example B', city: null, interest: 'pending', note: '', card_label: '仅有标题的岗位', created_at: sharedResume.created_at, updated_at: sharedResume.created_at },
+]
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Allow-Headers': '*' }
 const skillDefinitions: Record<string, string> = {
  Docker: 'Docker 是用于打包和运行容器的工具。',
  LangGraph: 'LangGraph 是用于构建有状态多步骤流程的编排库。',
 }
 
-async function mockSharedLibrary(page: import('@playwright/test').Page, initial: typeof sharedResume | null = sharedResume) {
+async function mockSharedLibrary(
+ page: import('@playwright/test').Page,
+ initial: typeof sharedResume | null = sharedResume,
+ options: { jobs?: typeof sharedJobs } = {},
+) {
  let current = initial
  await page.route('**/library/**', async route => {
   const req = route.request()
@@ -18,11 +33,29 @@ async function mockSharedLibrary(page: import('@playwright/test').Page, initial:
   const method = req.method()
   if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
   if ((path === '/resumes' || path === '/resumes/file') && method === 'POST') {
-   current = { ...sharedResume, id: 'resume-b', name: 'Updated resume', has_original_file: path.endsWith('/file') }
+   current = { ...sharedResume, id: '00000000-0000-4000-8000-000000000002', name: 'Updated resume', has_original_file: path.endsWith('/file') }
    return route.fulfill({ json: current, headers: cors })
   }
   if (path === '/resumes/active') return route.fulfill({ json: current, headers: cors })
-  return route.fulfill({ json: path === '/resumes' && current ? [current] : [], headers: cors })
+  if (method === 'GET' && /^\/jobs\/[^/]+\/company-notes$/.test(path)) {
+   return route.fulfill({ json: [], headers: cors })
+  }
+  const responses: Record<string, () => unknown> = {
+   '/resumes': () => current ? [current] : [],
+   '/jobs': () => options.jobs || [],
+   '/runs': () => [],
+   '/profile': () => sharedProfile,
+   '/facts': () => [],
+   '/answers': () => [],
+   '/materials': () => [],
+   '/interview-sessions': () => [],
+   '/kits': () => [],
+   '/variants': () => [],
+  }
+  if (method === 'GET' && responses[path]) {
+   return route.fulfill({ json: responses[path](), headers: cors })
+  }
+  throw new Error(`Unmocked library request: ${method} ${path}`)
  })
 }
 
@@ -46,6 +79,17 @@ async function mockSkillExplanations(page: import('@playwright/test').Page, fail
   } })
  })
 }
+test('Pydantic library fixtures retain typed snapshots, defaults and aliases', () => {
+ expect(libraryContracts.profile.preferences.city).toBeNull()
+ expect(libraryContracts.saved_run.jobs).toHaveLength(2)
+ expect(libraryContracts.variant.revision).toBe(1)
+ expect(libraryContracts.application_kit.items[0].status).toBe('ready')
+ expect(libraryContracts.attempt.applied_at).toBeNull()
+ expect(libraryContracts.timeline.current_stage).toBe('ready')
+ expect(libraryContracts.session.plan.questions).toEqual([])
+ expect(libraryContracts.stats.from_).toContain('+08:00')
+})
+
 test('example input, report, detail, download and immutable resume snapshot', async ({ page }) => {
  await mockSharedLibrary(page)
  await mockApi(page)
@@ -65,6 +109,7 @@ test('example input, report, detail, download and immutable resume snapshot', as
  const explainEvent = page.waitForRequest(r => r.url().endsWith('/library/skills/explain') && r.method() === 'POST')
  await page.getByRole('button', { name: '查看详情', exact: true }).nth(1).click()
  await expect(page.getByRole('heading', { name: '能力差距（1 项）', exact: true })).toBeVisible()
+ await page.getByRole('button', { name: '解释缺失技能' }).click()
  const payload = (await explainEvent).postDataJSON()
  expect(payload.items).toEqual([{ skill: 'LangGraph', jd_context: 'Required skills: Python, LangGraph' }])
  await expect(page.getByText(skillDefinitions.LangGraph)).toBeVisible()
@@ -99,6 +144,7 @@ test('skill explanations appear once under gaps, survive a failed request, and h
  await expect(page.getByText(skillDefinitions.Docker)).toHaveCount(0)
  await page.getByRole('button', { name: '查看详情', exact: true }).first().click()
  await expect(page.getByRole('heading', { name: '能力差距（1 项）', exact: true })).toBeVisible()
+ await page.getByRole('button', { name: '解释缺失技能' }).click()
  await expect(page.getByText('技能解释暂不可用，仍可查看差距和 JD 依据。')).toBeVisible()
  await expect(page.getByText('简历中未提及该岗位必需技能。')).toBeVisible()
  await expect(page.getByRole('heading', { name: '简历建议' })).toBeVisible()
@@ -114,7 +160,7 @@ test('uploaded PDF is previewed in a dialog and reused by instant analysis', asy
  await mockSharedLibrary(page, null)
  await mockApi(page)
  const original = readFileSync(new URL('../../data/sample_resumes/candidate_agent.pdf', import.meta.url))
- await page.route('**/library/resumes/resume-b/preview', route =>
+ await page.route('**/library/resumes/00000000-0000-4000-8000-000000000002/preview', route =>
   route.fulfill({ headers: cors, contentType: 'application/pdf', body: original }))
  await page.goto('/')
  await page.getByRole('button', { name: '即时分析', exact: true }).click()
@@ -131,7 +177,7 @@ test('uploaded PDF is previewed in a dialog and reused by instant analysis', asy
  await page.getByRole('button', { name: '载入岗位示例' }).click()
  const run = page.waitForRequest(r => r.url().endsWith('/library/runs/instant') && r.method() === 'POST')
  await page.getByRole('button', { name: '开始分析' }).click()
- expect((await run).postDataJSON().resume_id).toBe('resume-b')
+ expect((await run).postDataJSON().resume_id).toBe('00000000-0000-4000-8000-000000000002')
  await expect(page.getByText('全部成功', { exact: true })).toBeVisible()
  await page.getByRole('button', { name: '我的岗位', exact: true }).click()
  await expect(page.getByRole('heading', { name: '当前简历' })).toHaveCount(0)
@@ -249,7 +295,7 @@ test('library import, original report, preparation, and application columns', as
  await expect(descriptions).toHaveCount(2)
  const names = await descriptions.evaluateAll(items => items.map(item => (item as HTMLTextAreaElement).value).sort())
  expect(names).toEqual(['Backend intern', 'QA intern'])
- await expect(page.getByRole('button', { name: '分析此岗位' })).toHaveCount(0)
+ await expect(page.getByRole('button', { name: '分析此岗位' })).toHaveCount(2)
  await page.getByRole('textbox', { name: '搜索岗位' }).fill('QA intern')
  await expect(descriptions).toHaveCount(1)
  await expect(descriptions.first()).toHaveValue('QA intern')
@@ -259,8 +305,10 @@ test('library import, original report, preparation, and application columns', as
  await expect(page.getByRole('button', { name: '查看历史报告' })).toBeVisible()
  await page.getByRole('button', { name: '查看详情', exact: true }).first().click()
  await expect(page.getByText('可远程（JD · line:1）')).toBeVisible()
+ await page.getByRole('button', { name: '简历与材料', exact: true }).click()
  await page.getByRole('button', { name: '生成投递准备清单' }).click()
  await expect(page.getByText('确认出勤', { exact: true })).toBeVisible()
+ await page.getByRole('button', { name: '面试', exact: true }).click()
  await page.getByRole('button', { name: '生成面试准备卡' }).click()
  await expect(page.getByText('如何使用 Python？')).toBeVisible()
  await page.getByRole('button', { name: '投递看板', exact: true }).click()
@@ -388,11 +436,8 @@ test('archived cards are managed in the library and analyzed in instant analysis
  await page.reload()
  await page.getByLabel('筛选意向').selectOption('archived')
  await expect(mark).toHaveValue(description)
- await expect(page.getByRole('button', { name: '分析此岗位' })).toHaveCount(0)
- await page.getByRole('button', { name: '即时分析', exact: true }).click()
- await expect(page.getByText(sharedResume.name, { exact: true })).toBeVisible()
- await page.getByLabel('选择岗位', { exact: true }).selectOption(job.id)
- await page.getByRole('button', { name: '分析所选岗位' }).click()
+ await expect(page.getByRole('button', { name: '分析此岗位' })).toHaveCount(1)
+ await page.getByRole('button', { name: '分析此岗位', exact: true }).click()
  await expect.poll(() => analyzed).toBe(1)
 })
 
@@ -410,15 +455,16 @@ test('saved comparison shows education evidence and keeps a title-only job out o
    { ...fixture.match_results[1], score: null, required_skill_coverage: 0, matched_required_skills: [], missing_required_skills: [] },
   ],
  }
- const run = { id: 'qualification-run', created_at: sharedResume.created_at, resume_name: sharedResume.name,
+ const run = { id: '00000000-0000-4000-8000-000000000201', resume_id: sharedResume.id, created_at: sharedResume.created_at, resume_name: sharedResume.name,
   job_count: 2, status: 'success', report, conditions: { 0: [{
    key: 'education', status: 'fit', detail: '简历学历符合 JD（硕士研究生）',
    evidence: { source_id: 'job:0', quote: jdQuote, locator: 'line:4' },
    additional_evidence: [{ source_id: 'resume:text', quote: degreeQuote, locator: 'line:2' }],
-  }] }, jobs: [], detail_reports: {} }
+  }] }, jobs: sharedJobs, detail_reports: {} }
  await mockSharedLibrary(page)
+ await mockSkillExplanations(page)
  await page.route('**/library/runs**', route =>
-  route.fulfill({ headers: cors, json: route.request().url().endsWith('/qualification-run') ? run : [run] }))
+  route.fulfill({ headers: cors, json: route.request().url().endsWith(`/${run.id}`) ? run : [run] }))
  await page.goto('/')
  await page.getByRole('button', { name: '对比历史', exact: true }).click()
  await page.getByRole('button', { name: '查看历史报告' }).click()
@@ -433,6 +479,62 @@ test('saved comparison shows education evidence and keeps a title-only job out o
  await expect(page.locator('.detail-panel')).toContainText(degreeQuote + '（简历 · line:2）')
 })
 
+
+test('missing job snapshots keep report evidence readable and disable dependent actions', async ({ page }) => {
+ const jdQuote = '本科/硕士在读'
+ const degreeQuote = '硕士研究生 2025.09—至今'
+ const run = {
+  id: '00000000-0000-4000-8000-000000000202', resume_id: sharedResume.id,
+  created_at: sharedResume.created_at, resume_name: sharedResume.name,
+  job_count: 2, status: 'success', report: fixture, jobs: [], detail_reports: {},
+  conditions: { 0: [{ key: 'education', status: 'fit', detail: '简历学历符合 JD',
+   evidence: { source_id: 'job:0', quote: jdQuote, locator: 'line:4' },
+   additional_evidence: [{ source_id: 'resume:text', quote: degreeQuote, locator: 'line:2' }] }] },
+ }
+ const pageErrors: string[] = []
+ page.on('pageerror', error => pageErrors.push(error.message))
+ await mockSharedLibrary(page)
+ await mockSkillExplanations(page)
+ await page.route('**/library/runs**', route =>
+  route.fulfill({ headers: cors, json: route.request().url().endsWith(`/${run.id}`) ? run : [run] }))
+ await page.goto('/')
+ await page.getByRole('button', { name: '对比历史', exact: true }).click()
+ await page.getByRole('button', { name: '查看历史报告' }).click()
+ await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Job 0', exact: true }) })
+  .getByRole('button', { name: '查看详情' }).click()
+ await expect(page.locator('.detail-panel')).toContainText(jdQuote + '（line:4）')
+ await expect(page.locator('.detail-panel')).toContainText(degreeQuote + '（简历 · line:2）')
+ await expect(page.getByText('当前历史报告缺少该岗位的存档快照。', { exact: false })).toBeVisible()
+ await page.getByRole('button', { name: '简历与材料', exact: true }).click()
+ await expect(page.getByRole('button', { name: '生成投递准备清单' })).toBeDisabled()
+ await expect(page.getByText('公司资料', { exact: true })).toHaveCount(0)
+ expect(pageErrors).toEqual([])
+})
+
+test('material generation defaults to local and shows assisted consent only on request', async ({ page }) => {
+ const run = {
+  id: '00000000-0000-4000-8000-000000000203', resume_id: sharedResume.id,
+  created_at: sharedResume.created_at, resume_name: sharedResume.name,
+  job_count: 2, status: 'success', report: fixture, jobs: sharedJobs,
+  conditions: {}, detail_reports: {},
+ }
+ await mockSharedLibrary(page)
+ await mockSkillExplanations(page)
+ await page.route('**/library/runs**', route =>
+  route.fulfill({ headers: cors, json: route.request().url().endsWith(`/${run.id}`) ? run : [run] }))
+ await page.goto('/')
+ await page.getByRole('button', { name: '对比历史', exact: true }).click()
+ await page.getByRole('button', { name: '查看历史报告' }).click()
+ await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Job 0', exact: true }) })
+  .getByRole('button', { name: '查看详情' }).click()
+ await page.getByRole('button', { name: '简历与材料', exact: true }).click()
+ const mode = page.getByLabel('生成方式', { exact: true })
+ await expect(mode).toHaveValue('local')
+ await expect(page.getByText('本次允许发送的事实', { exact: true })).toHaveCount(0)
+ await mode.selectOption('assisted')
+ await expect(page.getByText('本次允许发送的事实', { exact: true })).toBeVisible()
+ await expect(page.getByRole('checkbox', { name: '我已核对本次发送范围，仅用于当前材料生成请求' })).not.toBeChecked()
+})
 
 test('link search and screenshot recognition fill the same editor without replacing existing JD', async ({ page }) => {
  await mockSharedLibrary(page)
@@ -486,13 +588,39 @@ test('link search and screenshot recognition fill the same editor without replac
 })
 
 
+test('extension draft acknowledgement is idempotent and does not submit data', async ({ page }) => {
+ await mockSharedLibrary(page)
+ await page.goto('/')
+ const acknowledgements = await page.evaluate(async () => {
+  const envelope = {
+   version: 1, type: 'jobpilot.job-draft', session: 'synthetic-session', expires_at: Date.now() + 60_000,
+   draft: { text: 'Synthetic JD', source: 'https://example.com/job', title: 'Synthetic', company: null, city: null },
+  }
+  const send = () => new Promise(resolve => {
+   const listener = (event: MessageEvent) => {
+    const data = event.data as { type?: string; accepted?: boolean; session?: string }
+    if (data.type !== 'jobpilot.draft-received') return
+    window.removeEventListener('message', listener)
+    resolve(data)
+   }
+   window.addEventListener('message', listener)
+   window.postMessage(envelope, window.location.origin)
+  })
+  return [await send(), await send()]
+ })
+ expect(acknowledgements).toHaveLength(2)
+ for (const ack of acknowledgements) expect(ack).toMatchObject({ accepted: true, session: 'synthetic-session' })
+ await expect(page.getByText('收到岗位草稿', { exact: true })).toHaveCount(1)
+ await expect(page.getByRole('button', { name: '开始分析' })).toHaveCount(0)
+})
+
 test('analysis modes stack vertically with actions aligned to the right', async ({ page }) => {
  await mockSharedLibrary(page)
  await page.route('**/library/jobs', route => route.fulfill({
   headers: cors,
   json: [{ id: 'layout-job', title: '示例岗位', text: 'Python', interest: 'pending' }],
  }))
- await page.route('**/library/resumes/resume-a/preview', route =>
+ await page.route(`**/library/resumes/${sharedResume.id}/preview`, route =>
   route.fulfill({ headers: cors, contentType: 'text/plain', body: 'Legacy resume text\n<em>plain text</em>' }))
  await page.setViewportSize({ width: 1280, height: 844 })
  await page.goto('/')
@@ -562,6 +690,7 @@ test('streamed scores, personal evidence, focus return and readable export', asy
  const trigger = page.getByRole('button', { name: '查看详情', exact: true }).nth(1)
  await trigger.click()
  await expect(page.getByLabel('匹配分解读')).toContainText('80.0%')
+ await page.getByRole('button', { name: '简历与材料', exact: true }).click()
  await page.getByText('从个人材料核对经历', { exact: true }).click()
  await page.getByRole('button', { name: '查找 LangGraph' }).click()
  await expect(page.getByText('用 LangGraph 编排流程')).toBeVisible()

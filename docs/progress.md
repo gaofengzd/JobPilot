@@ -1371,6 +1371,244 @@ ADR-047（术语匹配器兼保留分隔符形式）。
 - 后端全量离线 `pytest`：**476 passed**（基线 475 + 新增 2 − 重写 1）；`ruff check` / `ruff format --check` 通过。
 - 真实 GLM-5-Turbo 端到端：`structured()` 成功返回 `JobProfileDraft`（title/required_skills/evidence 字段名正确）；`_structured_json_object` 兜底路径同样返回合法 schema。此为真实模型验证，未以 mock 结果冒充。
 
+## 2026-12-28 / R14–R25 优化方案交接（仅规划）
 
+- 新增 [全量问题修复与优化实施方案](JobPilot-全量问题修复与优化实施方案.md)，按 f2d2cce 的审查基线列出 12 轮、68 项任务，包含 19 条反例、对应测试、迁移与回退、连续验收和首轮执行说明。同步修正开发文档及旧计划的 R08–R13 状态。
+- 本次仅做文档核对。逐项对照本机审查记录的 19 个问题编号，检查里程碑累计数 11、18、19、轮次、任务编号、链接与文件路径。既有离线、浏览器、替身和真实模型记录仍以各自的验证日期与范围为准。
+- R14 尚未实施。未修改业务代码、依赖、数据库或用户资料，未重跑应用测试、调用真实模型或执行真实库迁移。下一步从 R14 的两条浏览器回归开始。
 
+## R14 基线、前后端契约与第一批回归（2026-12-28）
 
+### 已完成
+
+- 基线 HEAD 为 `f2d2cceb9e1c0d731ae134f8ce293875da16a5c4`，保留方案及交接文档已有工作区改动。环境为 Windows、Python 3.11.15、uv 0.11.32、Node 24.13.0、npm 11.6.2；初始 Python 476 passed，浏览器 10 passed / 2 failed。
+- `mockSharedLibrary` 改为方法与路径明确的响应表，补有效 Profile、UUID 和两条完整 LibraryJob；未声明请求直接使测试失败，502 等反向场景独立保留。Playwright 离线发现范围扩至 workbench/tracking/preparation，真实 live 配置保持独立且禁用重试。
+- 档案 profile/facts/answers 分模块降级并记录 `ui.load_failed` 的模块、状态与请求编号；历史报告缺岗位快照时保留报告和学历双侧证据，显示缺快照提示并禁用生成、绑定及公司资料入口。
+- 新增 `scripts.generate_library_contracts`，从真实 Pydantic 模型生成 JSON 与带前端类型注解的 TypeScript fixture，覆盖 Profile、SavedRun、Variant、ApplicationKit、Attempt、Timeline、Session、Stats；测试使用 `model_validate_json` 核对网络键和缺省值。
+- 新增 `scripts.verify_workbench_offline`：临时 SQLite、随机回环端口、真实 FastAPI 路由和可记录模型替身，验证简历、岗位、分析、历史读回且模型调用为 0。
+- 19 个审查 ID 已登记到 `eval/datasets/workbench_regressions.json`；`fixture-profile`、`fixture-run-jobs` 关联实际测试节点，其余 17 条标 pending。`scripts.check_problem_index` 防止重复 ID 和虚假覆盖声明，并接入发布检查。
+
+### 实际验证
+
+- 修复后浏览器原 12 场景及新增 2 场景共 **14 passed**，`--list` 实际收集 14 条，零重试；两条原始失败均恢复，缺快照反向场景通过。
+- 契约、问题索引与发布定向测试 **13 passed**；全量 Python **488 passed**（1 条 Starlette 上游弃用提醒）。
+- 前端 `vue-tsc --noEmit && vite build`、Ruff 检查与格式检查、发布静态检查、`git diff --check` 通过。
+- `scripts.verify_workbench_offline` 返回 passed：2 个岗位、2 个匹配、模型调用 0，临时服务已关闭。
+- `eval.workbench_eval` 离线：技能集合 11/11，合成排序 1.3 NDCG@3 / Spearman 均为 1.0；仍是合成规则期望，不是独立人工标签。
+
+### 边界与下一步
+
+- 本轮无数据库迁移、无依赖变更、未调用真实模型或真实招聘站点。R14 验收不代替后续隐私、事实、材料、投递和真实外部验证。下一轮执行 R15，先补 local 零调用、过期跨公司回答及敏感复盘副本反例。
+
+## R15 明确本地模式、个人资料授权及复盘隐私（2026-12-28）
+
+### 已完成
+
+- 材料与面试路由移除强制模型依赖，改为延迟模型工厂；查看、公司笔记、本地练习及 `mode=local` 材料直接走本地规则。新增 `requested_mode/effective_mode/degraded_reason`，未授权、无模型、工厂失败和输出校验失败均明确降级。
+- `KitCreate` 新增 `send_fact_refs/model_authorized/answer_refs`，发送事实必须是所选事实子集；旧 `selected_answer_ids` 继续可用并记录实际修订。回答统一经档案解析规则校验岗位、公司、有效期、敏感标记、冲突与修订，失效选择返回 422，不进入生成、复制或导出。
+- 复盘另存与档案写入共用 `BEGIN IMMEDIATE` 事务；`debrief_json` 只保留正文、任务与关联 ID，响应、GET 和导出不再回显嵌套命令或敏感原值。version 6 增量迁移清理旧嵌套命令，坏 JSON 阻止该版本并保留原记录。
+- 私密结构化调用新增 `private=True`，即使 `LOG_CAPTURE_CONTENT=true` 也不写输入输出预览。前端材料默认本机生成、逐事实选择发送范围和逐请求授权；面试逐题授权，切题清除授权；移除档案中未接生成上下文的“本次允许”。
+
+### 实际验证
+
+- 三条原始反例均先复现再修复：`kit-local-zero-llm`、`answer-scope-expired`、`debrief-sensitive-copy` 已关联真实测试节点，问题索引为 5 covered / 14 pending。
+- 材料、面试、回答与基础设施核心回归 40 passed；事务、旧库迁移及私有日志补充回归 37 passed；含档案、旧库与契约的相关回归 **74 passed**。
+- 全量 Python **497 passed**（1 条 Starlette 上游弃用提醒）；浏览器 **15 passed**，覆盖默认本地模式及辅助授权界面，零重试。
+- Vue 类型检查与生产构建、Ruff、发布检查、问题索引、离线 eval、`git diff --check` 通过。敏感哨兵未出现在模拟响应、复盘 JSON、档案回答或私有日志预览中。
+
+### 边界与下一步
+
+- 本轮只使用模型替身，未调用真实 GLM；数据库迁移仅在合成新库和构造 v5 副本验证，未触碰用户库。R16 继续修复中文相邻数字、过期审核守卫、片段拒绝及四种导出一致性。
+
+## R16 简历事实、审核状态和多格式导出（2026-12-28）
+
+### 已完成
+
+- 数字与术语核验下沉为 business 纯函数，消除对 Agent 私有函数的依赖。数字提取支持中文紧邻、NFKC、全半角、小数、百分比、千分位、万/亿和中英文单位；`3` 与 `3 万`、`2.0%` 与 `20%` 不混同，技术版本和日期保持既有例外。
+- 建稿保存完整原句、来源定位、原文摘要和规则版本。定位优先唯一完整匹配，再到唯一片段；重复原句或多个候选不自动替换。拒绝恢复完整原 bullet，而非建议引用片段。
+- 接受、保留编辑稿、编辑和定稿均按最终正文重新计算 guard；block 禁止接受，needs_confirmation 要求对当前正文明确确认并绑定摘要。定稿支持可选 expected_revision，旧无参请求保留完整校验，重复定稿幂等、旧修订返回 409。
+- 新增 `variant.review_checked / approval_rejected / export_checked` 脱敏事件。Markdown、HTML、DOCX、普通 JSON、预览和 ATS 统一使用可见条目及排序，隐藏内容不进入导出。
+- 第三方账本补充 R16 本地差异；未重新核验上游，M1 继续标“待复核”。
+
+### 实际验证
+
+- 三条原始反例 `guard-cjk-number`、`variant-stale-guard`、`variant-reject-fragment` 已关联实际测试，索引为 8 covered / 11 pending。
+- 简历守卫、版本、导出及 ATS 定向 **35 passed**，覆盖重复原句、同项编辑、片段恢复、隐藏后导出和双标签修订冲突；四种格式实际读回均排除“项目A”并保留“项目B”，DOCX 由 python-docx 打开。
+- 全量 Python **504 passed**（1 条 Starlette 上游弃用提醒）；浏览器 **15 passed**。
+- Vue 类型检查与构建、Ruff、契约生成、问题索引、发布检查和 `git diff --check` 通过。
+
+### 边界与下一步
+
+- 本轮无数据库迁移、无真实模型调用。旧修订的可选来源字段不会被自动赋予新的确认状态；历史定稿不原地改写。R17 处理材料重复 ID、待确认占位、定稿入选清单及同页版本刷新。
+
+## R17 修复重复生成，明确材料审核和交付状态（2026-12-28）
+
+### 已完成
+
+- 新材料条目使用 uuid4 全局字符串 ID，旧 greeting-0 等 ID 按 kit_id + item_id 继续可读。创建包和条目同事务写入，验证与模型请求不持 SQLite 写锁；同岗、跨岗和同渠道重复生成均可独立编辑。
+- version 7 新增材料入选清单、逐题 question 和共享 `generation_operations`。操作表仅存载荷 SHA-256、状态和资源 ID；相同操作重发返回原包，不同载荷返回 409，运行中不盲重试。
+- 条目保存重算状态与待确认原因，非空不再等于 ready。占位文本、原样保存、仅删除提示词均不能绕过确认；本人补齐后需明确确认。定稿要求至少一个入选条目且全部 ready，可显式排除其他项并冻结 selected_item_ids；导出与复制共用相同检查。
+- ZIP 保持 UTF-8 和稳定去重文件名，多问答不会同名覆盖；导出或复制不生成 submitted 事件。新增 kit.generated/item_checked/approved/exported 计数日志。
+- VariantEditor 定稿向父级发送记录，ApplicationKit 同页刷新并按 run/job/index 过滤；下拉显示来源简历、定稿时间与修订。前端支持入选排除及补齐确认。
+
+### 实际验证
+
+- 原始反例 `kit-repeated-channel`、`kit-placeholder-export`、`approval-picker-refresh` 已关联测试，索引达到 **11 covered / 8 pending**。
+- 材料定向 **15 passed**：同岗两包、独立条目修改、占位原样 PATCH、部分入选 ZIP、操作重放和异载荷 409 均通过；ZIP 实际解压无占位、无重名。
+- 新增 `frontend/e2e/preparation.spec.ts`，实际创建并定稿后无需重载即可选择来源简历 rev 1。首轮仅缺 ATS mock，补齐后浏览器 **16 passed**。
+- 全量 Python **508 passed**（1 条 Starlette 上游弃用提醒）；Vue 构建、Ruff、契约、索引、发布检查与 `git diff --check` 通过。
+
+### 边界与下一步
+
+- R14–R17 对应 11 条原始反例全部自动化通过，形成材料可交付里程碑。真实 GLM 未调用，操作中断后的恢复查询在 R23 扩展。R18 开始统一旧看板、事件有效集和实投版本绑定。
+
+## R18 统一投递状态、事件顺序和版本绑定（2026-12-28）
+
+### 已完成
+
+- 新增 `app/business/application_state.py`，以纯函数计算有效事件：校验更正目标、重复覆盖和循环，按 occurred_at、recorded_at、稳定 ID 重放，阶段只推进不因晚录回复倒退；统计与投影共用有效事件集。
+- 旧 PUT 汇入 TrackingStore 同一事务。首次阶段变化创建 legacy_snapshot 并注明实际时间未知，纯备注不新增投出；已有真实事件时覆盖阶段返回 409。历史看板备注和截止日保留，新事件备注不覆盖岗位备注。
+- 材料绑定要求本岗位 approved，包绑简历时必须明确选择同一定稿及修订；version 8 新增 `source_type=variant/other/unknown`，旧 variant_id 输入自动归类 variant。轮次 operation_id 复用共享操作表，双击返回原轮次、异载荷冲突。
+- applied_at 仅来自有效 submitted，closed_at/outcome 仅来自有效结局；更正误录投递后 applied_at 与统计同步恢复。补录 24 日投递、26 日面试、25 日回复保持面试且备注不丢失。
+
+### 实际验证
+
+- 原始反例 `kit-draft-attempt`、`board-legacy-stage`、`board-out-of-order`、`event-key-date` 全部覆盖，索引达到 **15 covered / 4 pending**。
+- 投递、统计、面试与材料相关定向 **43 passed**，另验证轮次操作重放、跨版本材料绑定及更正后投递量为 0。
+- 新增 `frontend/e2e/tracking.spec.ts`，旧入口保存已投后卡片移动，时间线显示历史记录，未知日期统计可见；浏览器 **17 passed**。
+- 全量 Python **514 passed**（1 条 Starlette 上游弃用提醒）；Vue 构建、Ruff、契约、索引、发布检查及 `git diff --check` 通过。
+
+### 边界与下一步
+
+- 迁移只在合成新库及旧版夹具演练，未触碰用户库。R19 继续处理提醒重排、观察截止、时区和删除影响预览。
+
+## R19 反馈确认、时区、提醒、统计和删除（2026-12-28）
+
+### 已完成
+
+- 延后提醒必须提供新 due_at，响应恢复 open；version 9 为旧 postponed 行增加 needs_reschedule，单独显示“需重新安排”，不猜测新日期。逾期、今天未到期和随后窗口互斥，查询使用左闭右开区间。
+- 提醒 PATCH 响应直接更新列表，避免 busy 阻止刷新；路由校验非法时刻、反向区间和分组。统计新增独立 cutoff，样本区间与后续事件观察时点分离，不再把未来结束边界当观察截止；有效事件与更正口径沿用 R18。
+- 新增 `GET /jobs/{id}/deletion-impact`，按真实关系返回岗位版本、看板、轮次、事件、提醒、公司资料及保留的报告/定稿/材料/会话。前端永久删除前展示数量并建议归档，未扩大原级联范围。
+
+### 实际验证
+
+- `reminder-postpone` 已关联后端及浏览器场景，索引为 **16 covered / 3 pending**。
+- 提醒、统计、反馈定向 **29 passed**：无新时间拒绝、延后恢复 open、正确窗口重现、观察截止前后面试计数、删除影响数量均通过；原 4 条已投 + 1 条未知日期样本口径不变。
+- 浏览器 **17 passed**，覆盖输入新时间后的 PATCH、互斥提醒区块与旧看板场景。全量 Python **517 passed**（1 条 Starlette 上游弃用提醒）。
+- Vue 构建、Ruff、契约、索引、发布检查及 `git diff --check` 通过。
+
+### 边界与下一步
+
+- 未使用真实邮箱、私信或日历服务；提醒仍只在页面打开时计算。R20 继续打通实投版本、本人证据、公司资料即时刷新和面试反馈。
+
+## R20 打通档案、定稿、投递版本与面试（2026-12-28）
+
+### 已完成
+
+- 本地面试反馈只按当前题目的本人 star.evidence 核验业绩，jd_refs 不再证明个人数字或技能。辅助反馈改用 `LLMClient.structured(Feedback)`，强制 private，保留本地未核实项，模型评价不升级为事实，provider 错误保留原回答并降级。
+- version 10 为面试会话冻结 variant_revision，并新增按 job_id、attempt_id、run_id 过滤的 `GET /interview-sessions`；旧 plan_json 保持原样，不从当前简历补历史题目。
+- 公司资料新增、编辑、删除直接使用响应更新列表及修订，避免 busy 阻止刷新；首次保存立即移除空状态。
+- 报告详情新增候选事实读取，展示来源原句与定位并保存 pending；个人材料命中经本人勾选后可携带 material_id、行号和原句另存待核实事实，均不直接修改画像、评分或原简历。
+
+### 实际验证
+
+- `interview-evidence-owner`、`note-missing-refresh` 已覆盖，索引为 **18 covered / 1 pending**。
+- 面试、会话、档案与材料定向 **28 passed**：JD 20% 不得支持个人业绩、本人 8% 可命中、结构化辅助保留未核实、attempt 定稿修订和会话过滤均通过。
+- 全量 Python **519 passed**（1 条 Starlette 上游弃用提醒）；浏览器 **17 passed**，公司资料首次新增立即可见。Vue 构建、Ruff、契约、索引、发布检查及 `git diff --check` 通过。
+
+### 边界与下一步
+
+- R14–R20 对应 18 条原始反例全部自动化通过，形成投递与面试可追溯里程碑。真实 GLM 未调用，辅助反馈仅使用替身。R21 开始整理四个工作区、按需加载和导航恢复。
+
+## R21 重构四个工作区，减少重复读取和错位（2026-12-28）
+
+### 已完成
+
+- 岗位卡片新增“分析此岗位”，点击时按需读取当前简历并复用提交锁；无简历先引导选择。归档岗位默认不混入卡片列表，刷新期间按钮禁用避免竞态。
+- 历史详情分为匹配依据、简历与材料、面试，默认只渲染匹配依据，切岗复位；版本、回答、公司资料和练习按需挂载。技能解释改为显式按钮，发送技能名与 JD 摘要，每批最多 8 项并复用结果。
+- hash 仅保存 view、run_id、原始 job_index 和分区，刷新/返回可恢复，正文、偏好、detail_token 和草稿会话号不入地址。岗位/历史/看板按工作区读取所需列表，不再每次全读全部资源。
+- `/health/capabilities` 只公开 max_jobs，前端默认 20 并在可用时读取配置；健康检查不初始化模型。
+
+### 实际验证
+
+- Vue 类型检查与生产构建通过；原测试更新为显式操作路径，断言内容未减少。浏览器 **17 passed**，覆盖真实卡片直达、材料/面试分区、缺快照禁用、技能解释失败重试及公司资料刷新。
+- 与 R22 合并执行全量 Python **521 passed**（1 条 Starlette 上游弃用提醒）；Ruff、契约、索引、发布检查及 `git diff --check` 通过。
+
+## R22 解释评分分母，接入处理优先级（2026-12-28）
+
+### 已完成
+
+- MatchResult 新增可选 score_explanation，逐项返回配置权重、可计算性、原始值、实际权重、贡献、证据状态和缺项原因；评分 1.3 与历史分数不变，旧报告继续显示原分与原解释。
+- ScoreBreakdown 展示“仅覆盖 N/100 权重”和全部维度，不可计算维度明确不计分。
+- 投递清单支持按匹配分或处理顺序，接 `GET /runs/{id}/priorities` 并显示原因/下一步。优先级显式 ready→confirm→needs_info→conflict→followup，组内按意向、截止、原分和原索引，支持固定时钟并消除动态导入。
+
+### 实际验证
+
+- 评分与优先级定向 **38 passed**：技能 35、加无关项目 50、加无关工作 60 的权重和 100/70/58.33 分完全一致；缺项原因、分组顺序和固定时钟通过。
+- 前端构建及上述 **521 passed / 17 passed** 全量回归通过，历史报告和 job_index 保持原样。
+
+### 边界与下一步
+
+- 合成排序仍不代替独立人工盲评，本轮未调整权重或收集新人工标签。R23 开始统一模型尝试计量、恢复与缓存边界。
+
+## R23 模型计量、重试预算、流式进度和缓存（2026-12-28）
+
+### 已完成
+
+- 新增 `llm.attempt_finished`，每次物理调用记录 method、result、attempt_no、耗时和用量；`llm.completed` 汇总逻辑操作。function calling 两次失败 + json_object 第三次成功计为 1 操作、3 调用、输入 30、输出 6。
+- SDK 受控路径隐式重试改为应用层按 LLM_MAX_RETRIES 管理，重试失败也有物理序号；新增 json_object 配置别名，保留 ADR-091 修复与 Schema 校验。
+- 新增 `GET /library/operations/{id}` 查询材料/轮次状态和资源，不返回正文。流式增加 operation.finished 与 stream.disconnected。
+- 缓存记录命中/淘汰，解析键包含组件类型、模型与结构化方法；容量和即时过期策略不变。
+
+### 实际验证
+
+- `usage-repair-accounting` 已覆盖，**19 条原始反例全部 covered**。
+- 计量、流、材料与缓存定向 **40 passed**：三次用量、传输重试、操作查询、129 个 JD 缓存淘汰和模型隔离通过。全量 Python **524 passed**，浏览器 **17 passed**。
+- 前端构建、Ruff、类型生成、问题索引、发布检查及 `git diff --check` 通过。
+
+## R24 扩展草稿交接和故障恢复（2026-12-28）
+
+### 已完成
+
+- 工作台仅允许 HTTP 回环根路径，非法外网、子路径、凭据、查询参数和端口在保存时直接报错。弹窗区分已打开、已收到预览与交接待处理，后台 delivery-result 会更新后续状态。
+- 以 chrome.storage.session 保存信封、origin 和过期时刻，内存 Map 仅加速。注入后主世界等待同源接收确认，60 秒内最多三次尝试，错误导航/过期/确认后清理；重复 session 返回相同确认，不重复加入。
+- 网页确认只用于去重，已有未确认草稿明确拒绝覆盖；满容量时保留草稿。配置与信封新增 8 条 Vitest。
+
+### 实际验证
+
+- 扩展 typecheck、build 通过，**26 passed**（18 提取基准 + 8 配置/信封）。
+- 独立临时 Chromium 有头模式实际加载 MV3：`scripts.verify_extension` 返回 extraction=true、acknowledgement=true、user_accepted=true、write_requests=0。合成 JD 满足 120 字阈值，用户带入后正文一致，确认前无写入或模型请求。
+- 浏览器全套 **18 passed**，新增重复接收确认场景；真实 BOSS 与 Edge 未覆盖，后台休眠的准点物理清除不承诺。
+
+### 下一步
+
+- R25 完成连续新旧库、CI、启动和部署验收。Docker daemon 当前不可用，将单独记录未验证项。
+
+## R25 连续验收、部署和文档交付（2026-12-28）
+
+### 已完成
+
+- CI 保留 Python、类型生成、前端构建/浏览器和发布检查，新增独立扩展 job（typecheck、Vitest、build）、库契约生成 diff、问题索引及 `scripts.verify_workbench_offline` 连续场景。
+- 连续验收入口覆盖同一临时库的档案确认、岗位版定稿、材料生成与操作重放、实投绑定、乱序事件、提醒延后、面试复盘、统计和删除预览；从空库与构造 v5 库分别运行，重启后核对报告、轮次和会话。
+- `doctor --local` 检查 Python、前端、SQLite 可写与端口；完整 doctor 保留模型、向量、重排和知识库检查。start.cmd 默认本地启动，`start.cmd --full` 执行完整诊断，缺 .env 时提示可用范围。
+- README 增加 R08–R13 后端/页面/离线/真实验证/限制表、启动降级与最新行为；旧 R08–R13 状态、开发文档、第三方 NOTICE、M1 本地差异均已同步。真实模型未调用，mock 与真实 MV3 分开记录。
+
+### 实际验证
+
+- 连续新库：passed，2 岗位、2 匹配、8 个连续阶段、模型调用 0；v5 旧库：passed，同口径，重启验证均通过。
+- 全量 Python **524 passed**（1 条 Starlette 上游弃用提醒）；浏览器 **18 passed**；扩展 typecheck、build 与 **26 passed**。
+- 真实 MV3 临时 Chromium 交接再次通过，write_requests=0；Vue 构建、Ruff 检查与格式、库契约/类型生成、19/19 问题索引、发布检查、离线 eval、`git diff --check` 全部通过。
+- `doctor --local` ready=true。Docker daemon 连接失败（`dockerDesktopLinuxEngine` 不存在），因此本轮未重建或运行容器；未执行真实 GLM、真实 BOSS、Edge 或远端 CI，未宣称这些环境通过。
+
+### 回退与交付边界
+
+- 迁移均用合成新库和构造旧库，未替换用户数据。异常时按模块关闭辅助生成、事件写入或扩展交接，保留历史只读、原事件和本地导出；旧库先备份恢复再切换，不把新结构直接交给旧写程序。
+- R14–R25 全部轮次完成，19 条原始反例均有实际运行测试。后续外部验收顺序建议：远端 CI 与 Docker → 真实 GLM 合成输入 → 真实 BOSS/Edge → 独立人工盲评集。
+
+## R25 最终补漏复核（2026-12-28）
+
+- 存档/即时分析 operation_id 已接入恢复与异载荷 409；存档资源与完成状态同事务提交。事件提交联动当前岗位、提醒、统计和焦点，selectedRun 已统一，旧包可 fork，确认事实以独立条目进入审核。
+- 实投时间线展示定稿/材料/来源类型，只有 submitted 后显示已投版本；面试会话按 attempt/run 恢复。单次结构化物理请求上限 3，15 分钟即时快照过期有测试。
+- 补漏定向 **53 passed**；最终全量 Python **528 passed**（1 条 Starlette 上游弃用提醒）；最终浏览器 **18 passed**。
+- 最终连续空库与 v5 库均 passed，真实 MV3 再次 extraction/acknowledgement/user_accepted=true、write_requests=0。最终 Ruff、类型生成、19/19 索引、发布检查及 `git diff --check` 通过。
+- 未验证范围不变：Docker、真实 GLM、真实 BOSS、Edge 和远端 CI；独立人工盲评集待建设。

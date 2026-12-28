@@ -19,15 +19,19 @@ export type AtsReview = {
 }
 export type ChannelKind = 'greeting' | 'email' | 'cover_letter' | 'qa'
 export type KitItemStatus = 'ready' | 'needs_confirmation' | 'failed'
+export type AnswerRef = { answer_id: string; revision: number }
 export type KitItem = {
   item_id: string; kind: ChannelKind; body: string;
   fact_refs: Array<{ fact_id: string; revision: number }>;
+  answer_refs: AnswerRef[]; question: string | null;
   status: KitItemStatus; needs_confirmation: string[]; revision: number;
 }
 export type ApplicationKit = {
   id: string; run_id: string; job_index: number; job_id: string;
   variant_id: string | null; variant_revision: number | null;
-  revision: number; state: 'draft' | 'approved'; created_at: string; items: KitItem[];
+  revision: number; state: 'draft' | 'approved'; created_at: string;
+  requested_mode: 'local' | 'assisted'; effective_mode: 'local' | 'assisted'; degraded_reason: string | null;
+  selected_item_ids: string[]; items: KitItem[];
 }
 
 export const priorityLabels: Record<PriorityBucket, string> = {
@@ -50,19 +54,23 @@ export function atsReview(variantId: string) {
 export function createKit(runId: string, index: number, payload: Record<string, unknown>) {
   return libraryRequest<ApplicationKit>(`/runs/${runId}/kits/${index}`, 'POST', payload)
 }
-export function listKits(runId: string) {
-  return libraryRequest<ApplicationKit[]>(`/kits?run_id=${encodeURIComponent(runId)}`)
+export function listKits(runId?: string, jobId?: string) {
+  const query = runId ? `run_id=${encodeURIComponent(runId)}` : jobId ? `job_id=${encodeURIComponent(jobId)}` : ''
+  return libraryRequest<ApplicationKit[]>(`/kits${query ? `?${query}` : ''}`)
 }
 export function getKit(id: string) {
   return libraryRequest<ApplicationKit>(`/kits/${id}`)
 }
-export function patchKitItem(id: string, itemId: string, expectedRevision: number, body: string) {
+export function patchKitItem(id: string, itemId: string, expectedRevision: number, body: string, confirm = false) {
   return libraryRequest<ApplicationKit>(`/kits/${id}/items/${itemId}`, 'PATCH', {
-    expected_revision: expectedRevision, body,
+    expected_revision: expectedRevision, body, confirm,
   })
 }
-export function approveKit(id: string) {
-  return libraryRequest<ApplicationKit>(`/kits/${id}/approve`, 'POST')
+export function approveKit(id: string, expectedRevision?: number, selectedItemIds?: string[]) {
+  return libraryRequest<ApplicationKit>(`/kits/${id}/approve`, 'POST', {
+    expected_revision: expectedRevision ?? null,
+    selected_item_ids: selectedItemIds ?? null,
+  })
 }
 export function exportKitUrl(id: string) {
   return `${apiBaseUrl}/library/kits/${id}/export`

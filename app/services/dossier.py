@@ -7,6 +7,7 @@ material text are never put into a model payload.
 
 import json
 import re
+from contextlib import nullcontext
 from datetime import date
 from uuid import UUID, uuid4
 
@@ -136,9 +137,10 @@ class DossierStore:
             row = db.execute("SELECT * FROM facts WHERE id = ?", (str(identity),)).fetchone()
             return self._fact_from_row(db, row) if row else None
 
-    def add_fact(self, draft: FactDraft) -> Fact:
+    def add_fact(self, draft: FactDraft, *, db=None) -> Fact:
         identity = str(uuid4())
-        with self.library.connection() as db:
+        connection = nullcontext(db) if db is not None else self.library.connection()
+        with connection as db:
             self._verify_source(db, draft)
             db.execute(
                 "INSERT INTO facts (id, kind, group_id, active_revision, archived_at) "
@@ -258,13 +260,14 @@ class DossierStore:
             ).fetchall()
         return [self._answer_from_row(row) for row in rows]
 
-    def add_answer(self, draft: AnswerDraft) -> AnswerEntry:
+    def add_answer(self, draft: AnswerDraft, *, db=None) -> AnswerEntry:
         identity = str(uuid4())
         sensitive = draft.sensitivity == "sensitive" or looks_sensitive(draft.question)
         stored_answer = "" if sensitive else draft.answer
         sensitivity = "sensitive" if sensitive else draft.sensitivity
         now = timestamp()
-        with self.library.connection() as db:
+        connection = nullcontext(db) if db is not None else self.library.connection()
+        with connection as db:
             db.execute(
                 "INSERT INTO answer_entries (id, question_key, question, answer, scope, scope_ref, "
                 "sensitivity, state, revision, valid_until, updated_at) "

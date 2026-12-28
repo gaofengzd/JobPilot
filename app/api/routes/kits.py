@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from app.api.dependencies import ApiServices, get_services
+from app.api.dependencies import get_services
 from app.business.ats_review import build_review
 from app.business.priority import compute_priorities
 from app.core.logging import log_event
@@ -14,12 +14,20 @@ from app.schemas.application_kit import (
     ApplicationKit,
     AtsReview,
     JobPriority,
+    KitApproval,
     KitCreate,
     KitItemPatch,
+    OperationStatus,
 )
-from app.services.application_kits import ApplicationKitStore, KitConflict, KitError
+from app.services.application_kits import (
+    ApplicationKitStore,
+    KitConflict,
+    KitError,
+    KitOperationConflict,
+)
 from app.services.library import LibraryStore
-from app.services.resume_variants import ResumeVariantStore, build_document
+from app.services.operations import OperationStore
+from app.services.resume_variants import ResumeVariantStore, build_document, visible_document
 
 router = APIRouter(prefix="/library", tags=["kits"])
 logger = logging.getLogger("jobpilot")
@@ -29,15 +37,15 @@ def get_library(request: Request) -> LibraryStore:
     return request.app.state.library
 
 
-def get_kits(
-    request: Request, services: Annotated[ApiServices, Depends(get_services)]
-) -> ApplicationKitStore:
-    return ApplicationKitStore(request.app.state.library, llm=services.llm if services else None)
+def get_kits(request: Request) -> ApplicationKitStore:
+    return ApplicationKitStore(
+        request.app.state.library,
+        llm_factory=lambda: get_services(request).llm,
+    )
 
 
 Store = Annotated[LibraryStore, Depends(get_library)]
 Kits = Annotated[ApplicationKitStore, Depends(get_kits)]
-Services = Annotated[ApiServices, Depends(get_services)]
 
 
 def _missing():
@@ -76,7 +84,7 @@ def ats_review(identity: UUID, store: Store):
         job_id=detail.job_id,
         job_title=title,
         original=original,
-        selected=detail.document,
+        selected=visible_document(detail.document),
         job=job_profile,
         contact_present=None,
     )
@@ -87,10 +95,20 @@ def ats_review(identity: UUID, store: Store):
 @router.post("/runs/{run_id}/kits/{index}", response_model=ApplicationKit, status_code=201)
 def create_kit(run_id: UUID, index: int, payload: KitCreate, store: Kits, request: Request):
     try:
-        result = store.create(run_id, index, payload)
+        result = store.create(run_id, index, payload, request_id=request.state.request_id)
+    except KitOperationConflict as exc:
+        raise HTTPException(409, str(exc)) from None
     except KitError as exc:
         raise HTTPException(422, str(exc)) from None
     log_event(logger, "kit.generated", request_id=request.state.request_id, status="success")
+    return result
+
+
+@router.get("/operations/{operation_id}", response_model=OperationStatus)
+def operation_status(operation_id: str, request: Request, operation_type: str | None = None):
+    result = OperationStore(request.app.state.library).get(operation_id, operation_type)
+    if result is None:
+        raise _missing()
     return result
 
 
@@ -123,14 +141,26 @@ def patch_kit_item(identity: UUID, item_id: str, payload: KitItemPatch, store: K
 
 
 @router.post("/kits/{identity}/approve", response_model=ApplicationKit)
-def approve_kit(identity: UUID, store: Kits, request: Request):
+def approve_kit(identity: UUID, store: Kits, request: Request, payload: KitApproval | None = None):
     try:
-        result = store.approve(identity)
+        result = store.approve(identity, payload)
+    except KitConflict as exc:
+        raise HTTPException(
+            409, {"message": "材料包已被更新，请刷新后重试。", "revision": exc.current}
+        ) from None
     except KitError as exc:
         raise HTTPException(422, str(exc)) from None
     if result is None:
         raise _missing()
     return result
+
+
+@router.post("/kits/{identity}/fork", response_model=ApplicationKit, status_code=201)
+def fork_kit(identity: UUID, store: Kits):
+    try:
+        return store.fork(identity)
+    except KitError as exc:
+        raise HTTPException(422, str(exc)) from None
 
 
 @router.get("/kits/{identity}/export")

@@ -56,3 +56,43 @@ def test_export_requires_approved(tmp_path):
     variant = c.post(f"/library/runs/{run.id}/variants/0", json={}).json()
     resp = c.get(f"/library/variants/{variant['id']}/export", params={"fmt": "md"})
     assert resp.status_code == 422
+
+
+def test_all_export_formats_share_visible_entries(tmp_path):
+    from docx import Document
+
+    run = build_run(tmp_path, [])
+    c = client(tmp_path)
+    variant = c.post(f"/library/runs/{run.id}/variants/0", json={}).json()
+    project = next(
+        entry
+        for section in variant["document"]["sections"]
+        for entry in section["entries"]
+        if entry["heading"] == "项目A"
+    )
+    hidden = c.patch(
+        f"/library/variants/{variant['id']}",
+        json={
+            "expected_revision": 1,
+            "operations": [{"op": "hide", "entry_id": project["entry_id"]}],
+        },
+    )
+    assert hidden.status_code == 200
+    assert c.post(f"/library/variants/{variant['id']}/approve").status_code == 200
+    for fmt in ("md", "html", "json", "docx"):
+        response = c.get(f"/library/variants/{variant['id']}/export", params={"fmt": fmt})
+        assert response.status_code == 200, fmt
+        if fmt == "json":
+            text = response.text
+            entries = [
+                entry
+                for section in response.json()["document"]["sections"]
+                for entry in section["entries"]
+            ]
+            assert all(not entry["hidden"] for entry in entries)
+        elif fmt == "docx":
+            text = "\n".join(p.text for p in Document(BytesIO(response.content)).paragraphs)
+        else:
+            text = response.text
+        assert "项目A" not in text, fmt
+        assert "项目B" in text, fmt

@@ -1,5 +1,7 @@
 """Local library routes; existing stateless analysis stays available."""
 
+import hashlib
+import json
 import logging
 from threading import Lock
 from time import monotonic
@@ -17,6 +19,7 @@ from app.business.workbench import prepare_application, prepare_interview
 from app.core.logging import log_event
 from app.graph.state import create_detail_state
 from app.rag.personal import search_materials
+from app.schemas.application_kit import OperationStatus
 from app.schemas.gap import SkillExplanationInput, SkillExplanationResult
 from app.schemas.library import (
     ImportRequest,
@@ -52,6 +55,8 @@ from app.services.job_import import (
     ScreenshotOCR,
 )
 from app.services.library import ExistingJob, InvalidSourceUrl, LibraryStore
+from app.services.operations import OperationConflict, reserve_operation
+from app.services.tracking import TrackingConflict, TrackingError, TrackingStore
 from app.utils.resume_files import MAX_RESUME_BYTES, ResumeDocument, load_resume_bytes
 
 router = APIRouter(prefix="/library", tags=["library"])
@@ -300,13 +305,31 @@ def explain_skills(
     return services.skill_explainer.explain(payload.items, request_id=request.state.request_id)
 
 
-@router.post("/runs/instant", response_model=InstantReport)
+def _operation_digest(payload) -> str:
+    return hashlib.sha256(
+        json.dumps(
+            payload.model_dump(mode="json", exclude={"operation_id"}),
+            ensure_ascii=False,
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
+
+
+@router.post("/runs/instant", response_model=InstantReport | OperationStatus)
 def instant_run(payload: InstantRunInput, request: Request, store: Store, services: Services):
     if len(payload.jobs) > services.settings.max_jobs:
         raise HTTPException(422, "超过配置的单次岗位数量上限")
     resume = store.resume(payload.resume_id)
     if resume is None:
         raise missing()
+    try:
+        existing = reserve_operation(
+            store, "instant", payload.operation_id, _operation_digest(payload)
+        )
+    except OperationConflict as exc:
+        raise HTTPException(409, str(exc)) from None
+    if existing is not None:
+        return existing
 
     def analyze():
         result = compare_jobs(
@@ -326,6 +349,13 @@ def instant_run(payload: InstantRunInput, request: Request, store: Store, servic
         )
         token = uuid4()
         request.app.state.instant_reports.put(token, (monotonic(), payload.jobs, result.report))
+        if payload.operation_id:
+            with store.connection() as db:
+                db.execute(
+                    "UPDATE generation_operations SET resource_id = ?, state = 'completed' "
+                    "WHERE operation_type = 'instant' AND operation_id = ?",
+                    (str(token), payload.operation_id),
+                )
         return InstantReport(
             **result.report.model_dump(), conditions=result.conditions, detail_token=token
         )
@@ -364,7 +394,7 @@ def delete_run(identity: UUID, store: Store):
     return Response(status_code=204)
 
 
-@router.post("/runs", response_model=SavedRun, status_code=201)
+@router.post("/runs", response_model=SavedRun | OperationStatus, status_code=201)
 def create_run(payload: SavedRunInput, request: Request, store: Store, services: Services):
     if len(payload.job_ids) > services.settings.max_jobs:
         raise HTTPException(422, "超过配置的单次岗位数量上限")
@@ -374,6 +404,14 @@ def create_run(payload: SavedRunInput, request: Request, store: Store, services:
         raise missing()
     name, document = resume
     jobs = [job for job in selected if job is not None]
+    try:
+        existing = reserve_operation(store, "run", payload.operation_id, _operation_digest(payload))
+    except OperationConflict as exc:
+        raise HTTPException(409, str(exc)) from None
+    if existing is not None:
+        if existing.resource_id:
+            return store.run(existing.resource_id)
+        return existing
 
     def analyze():
         comparison = compare_jobs(
@@ -386,7 +424,12 @@ def create_run(payload: SavedRunInput, request: Request, store: Store, services:
             quick_compare=payload.quick_compare,
         )
         result = store.add_run(
-            payload.resume_id, name, jobs, comparison.report, comparison.conditions
+            payload.resume_id,
+            name,
+            jobs,
+            comparison.report,
+            comparison.conditions,
+            operation_id=payload.operation_id,
         )
         log_event(logger, "library.run.saved", node="library", status=result.report.status)
         return result
@@ -523,9 +566,14 @@ def applications(store: Store):
 
 @router.put("/applications/{identity}", response_model=ApplicationRecord)
 def update_application(identity: UUID, payload: ApplicationUpdate, store: Store):
-    result = store.update_application(identity, payload)
-    if result is None:
-        raise missing()
+    try:
+        result = TrackingStore(store).update_legacy(identity, payload)
+    except TrackingConflict as exc:
+        raise HTTPException(
+            409, {"message": "请通过投递事件或更正更新阶段。", "revision": exc.current}
+        ) from None
+    except TrackingError as exc:
+        raise HTTPException(404, str(exc)) from None
     log_event(logger, "library.application.updated", node="library", status="success")
     return result
 

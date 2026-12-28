@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { applicationLabels, libraryRequest, localDate } from '../library'
 import type { ApplicationRecord, ApplicationStage, LibraryJob } from '../library'
 import ApplicationStats from './ApplicationStats.vue'
@@ -15,6 +15,7 @@ const busy = ref(false)
 const message = ref('')
 const error = ref('')
 const expandedTimeline = ref('')
+const trackingVersion = ref(0)
 function toggleTimeline(id: string) {
   expandedTimeline.value = expandedTimeline.value === id ? '' : id
 }
@@ -43,13 +44,21 @@ async function perform(action: () => Promise<void>) {
   catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause) }
   finally { busy.value = false }
 }
-onMounted(() => perform(async () => {
+async function loadRecords() {
   const items = await libraryRequest<ApplicationRecord[]>('/applications')
   records.value = Object.fromEntries(items.map(item => [item.job_id, item]))
   for (const id of Object.keys(updates.value)) {
     if (!dirty.value[id]) delete updates.value[id]
   }
-}))
+}
+onMounted(() => perform(loadRecords))
+async function refreshTracking(jobId: string) {
+  await loadRecords()
+  trackingVersion.value++
+  await nextTick()
+  const card = document.querySelector(`[data-job-id="${jobId}"]`) as HTMLElement | null
+  card?.focus()
+}
 function save(id: string) {
   return perform(async () => {
     const value = viewFor(id)
@@ -65,8 +74,8 @@ function save(id: string) {
 }
 </script>
 <template>
-  <ApplicationStats />
-  <FollowUpList />
+  <ApplicationStats :key="`stats-${trackingVersion}`" />
+  <FollowUpList :key="`followup-${trackingVersion}`" />
   <section class="panel report-panel">
     <h2>投递看板</h2>
     <p class="muted">有意向岗位会出现在待投。投递阶段、截止日期和跟进备注可以单独保存。</p>
@@ -84,7 +93,7 @@ function save(id: string) {
       <section v-for="(label, stage) in applicationLabels" :key="stage">
         <h3>{{ label }}</h3>
         <p v-if="!tracked.some(job => stageFor(job.id) === stage)" class="muted">这里暂无岗位</p>
-        <article v-for="job in tracked.filter(item => stageFor(item.id) === stage)" :key="job.id" class="job-card">
+        <article v-for="job in tracked.filter(item => stageFor(item.id) === stage)" :key="job.id" class="job-card" :data-job-id="job.id" tabindex="-1">
           <h4>{{ job.title || job.text.split('\n')[0].slice(0, 100) }}</h4>
           <p v-if="records[job.id]?.deadline">截止 {{ records[job.id].deadline }}</p>
           <a v-if="job.source" :href="job.source" target="_blank" rel="noopener noreferrer">原岗位链接</a>
@@ -102,7 +111,7 @@ function save(id: string) {
           <button class="ghost" type="button" :aria-expanded="expandedTimeline === job.id" @click="toggleTimeline(job.id)">
             {{ expandedTimeline === job.id ? '收起时间线' : '查看时间线' }}
           </button>
-          <ApplicationTimeline v-if="expandedTimeline === job.id" :key="job.id" :job-id="job.id" />
+          <ApplicationTimeline v-if="expandedTimeline === job.id" :key="job.id" :job-id="job.id" @changed="refreshTracking" />
         </article>
       </section>
     </div>

@@ -31,13 +31,13 @@ async function add() {
   }
   busy.value = true; error.value = ''; message.value = ''
   try {
-    await addCompanyNote(props.jobId, {
+    const saved = await addCompanyNote(props.jobId, {
       title: title.value.trim(), excerpt: excerpt.value.trim(),
       source_url: sourceUrl.value.trim() || null, observed_on: observedOn.value, category: category.value,
     })
+    notes.value = [saved, ...notes.value]
     title.value = ''; excerpt.value = ''; sourceUrl.value = ''; observedOn.value = ''
     message.value = '资料已保存'
-    await load()
   }
   catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause) }
   finally { busy.value = false }
@@ -48,10 +48,10 @@ async function save(item: CompanyNote) {
   if (!draft) return
   busy.value = true; error.value = ''; message.value = ''
   try {
-    await patchCompanyNote(item.id, { expected_revision: item.revision, title: draft.title, excerpt: draft.excerpt })
+    const saved = await patchCompanyNote(item.id, { expected_revision: item.revision, title: draft.title, excerpt: draft.excerpt })
+    notes.value = notes.value.map(note => note.id === saved.id ? saved : note)
     delete editing.value[item.id]
     message.value = '资料已更新'
-    await load()
   }
   catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause) }
   finally { busy.value = false }
@@ -59,7 +59,10 @@ async function save(item: CompanyNote) {
 
 async function remove(item: CompanyNote) {
   busy.value = true; error.value = ''
-  try { await deleteCompanyNote(item.id); await load() }
+  try {
+    await deleteCompanyNote(item.id)
+    notes.value = notes.value.filter(note => note.id !== item.id)
+  }
   catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause) }
   finally { busy.value = false }
 }

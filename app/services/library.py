@@ -203,6 +203,55 @@ INCREMENTAL_MIGRATIONS: list[tuple[int, list[str]]] = [
             "CREATE INDEX IF NOT EXISTS idx_interview_turns_session ON interview_turns(session_id)",
         ],
     ),
+    (
+        6,
+        [
+            "ALTER TABLE application_kits ADD COLUMN requested_mode TEXT NOT NULL DEFAULT 'local'",
+            "ALTER TABLE application_kits ADD COLUMN effective_mode TEXT NOT NULL DEFAULT 'local'",
+            "ALTER TABLE application_kits ADD COLUMN degraded_reason TEXT",
+            "ALTER TABLE kit_items ADD COLUMN answer_refs_json TEXT NOT NULL DEFAULT '[]'",
+            "ALTER TABLE interview_turns ADD COLUMN requested_mode TEXT NOT NULL DEFAULT 'local'",
+            "ALTER TABLE interview_turns ADD COLUMN effective_mode TEXT NOT NULL DEFAULT 'local'",
+            "ALTER TABLE interview_turns ADD COLUMN degraded_reason TEXT",
+        ],
+    ),
+    (
+        7,
+        [
+            "ALTER TABLE application_kits ADD COLUMN selected_items_json "
+            "TEXT NOT NULL DEFAULT '[]'",
+            "ALTER TABLE kit_items ADD COLUMN question TEXT",
+            "CREATE TABLE IF NOT EXISTS generation_operations ("
+            " operation_type TEXT NOT NULL, operation_id TEXT NOT NULL,"
+            " request_digest TEXT NOT NULL, resource_id TEXT, state TEXT NOT NULL,"
+            " created_at TEXT NOT NULL,"
+            " PRIMARY KEY (operation_type, operation_id))",
+        ],
+    ),
+    (
+        8,
+        [
+            "ALTER TABLE application_attempts ADD COLUMN source_type "
+            "TEXT NOT NULL DEFAULT 'unknown'",
+        ],
+    ),
+    (
+        9,
+        [
+            "ALTER TABLE reminders ADD COLUMN needs_reschedule INTEGER NOT NULL DEFAULT 0",
+            "UPDATE reminders SET needs_reschedule = 1 WHERE status = 'postponed'",
+        ],
+    ),
+    (
+        10,
+        [
+            "ALTER TABLE interview_sessions ADD COLUMN variant_revision INTEGER",
+            "CREATE INDEX IF NOT EXISTS idx_interview_sessions_attempt "
+            "ON interview_sessions(attempt_id)",
+            "CREATE INDEX IF NOT EXISTS idx_interview_sessions_run "
+            "ON interview_sessions(run_id, job_index)",
+        ],
+    ),
 ]
 
 
@@ -467,6 +516,7 @@ class LibraryStore:
         jobs: list[LibraryJob],
         report: FinalReport,
         conditions: dict[int, list[ConditionResult]],
+        operation_id: str | None = None,
     ):
         run = SavedRun(
             id=uuid4(),
@@ -500,6 +550,12 @@ class LibraryStore:
                 "INSERT INTO run_conditions VALUES (?, ?)",
                 (str(run.id), json.dumps(checks, ensure_ascii=False)),
             )
+            if operation_id:
+                db.execute(
+                    "UPDATE generation_operations SET resource_id = ?, state = 'completed' "
+                    "WHERE operation_type = 'run' AND operation_id = ?",
+                    (str(run.id), operation_id),
+                )
         return run
 
     def save_detail(
@@ -610,6 +666,8 @@ def _apply_incremental_migrations(db: sqlite3.Connection) -> None:
         with db:
             for statement in statements:
                 db.execute(statement)
+            if version == 6:
+                _scrub_debrief_commands(db)
             db.execute(
                 "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)",
                 (version, timestamp()),
@@ -620,6 +678,40 @@ def _apply_incremental_migrations(db: sqlite3.Connection) -> None:
             node="library",
             status="success",
             item_count=version,
+        )
+
+
+def _scrub_debrief_commands(db: sqlite3.Connection) -> None:
+    allowed = {"actual_questions", "reflection", "todos", "saved_fact_id", "saved_answer_id"}
+    rows = db.execute(
+        "SELECT id, debrief_json FROM interview_sessions WHERE debrief_json IS NOT NULL"
+    ).fetchall()
+    invalid = 0
+    changed = 0
+    for row in rows:
+        try:
+            value = json.loads(row["debrief_json"])
+            if not isinstance(value, dict):
+                raise ValueError("debrief must be an object")
+        except (ValueError, TypeError, json.JSONDecodeError):
+            invalid += 1
+            continue
+        cleaned = {key: value[key] for key in allowed if key in value}
+        if cleaned != value:
+            changed += 1
+            db.execute(
+                "UPDATE interview_sessions SET debrief_json = ? WHERE id = ?",
+                (json.dumps(cleaned, ensure_ascii=False), row["id"]),
+            )
+    if invalid:
+        raise ValueError(f"无法安全清理 {invalid} 条复盘记录")
+    if changed:
+        log_event(
+            logger,
+            "library.debrief.sanitized",
+            node="library",
+            status="success",
+            item_count=changed,
         )
 
 

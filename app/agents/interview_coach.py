@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 
+from app.core.exceptions import JobPilotError
 from app.core.logging import log_event
 from app.schemas.interview_session import Feedback, PlanQuestion
 
@@ -23,7 +24,7 @@ _REFLECTION = re.compile(r"反思|改进|学到|复盘|不足|成长|教训")
 
 
 def local_feedback(question: PlanQuestion, answer: str) -> Feedback:
-    evidence_quotes = [ref.quote for ref in question.jd_refs]
+    evidence_quotes = [ref.quote for step in question.star for ref in step.evidence]
     grounded = [quote for quote in evidence_quotes if quote and quote in answer]
     suggestions: list[str] = []
     if len(answer.strip()) < 20:
@@ -52,13 +53,33 @@ def feedback_for(question: PlanQuestion, answer: str, mode: str, llm=None) -> Fe
         if mode == "assisted":
             log_event(logger, "interview.feedback_failed", node="interview", status="failed")
         return local_feedback(question, answer)
-    # Assisted path is only entered with an explicitly authorised LLM; the
-    # answer is always kept, and a model failure falls back to the local check.
+    local = local_feedback(question, answer)
     try:
-        result = llm.polish_answer(question.prompt, answer)
-        if result is None:
-            return local_feedback(question, answer)
-        return result
-    except Exception:
-        log_event(logger, "interview.feedback_failed", node="interview", status="failed")
-        return local_feedback(question, answer)
+        result = llm.structured(
+            Feedback,
+            instruction=(
+                "评价当前面试回答的表达。只能把直接引用本人证据的内容标为有据，"
+                "不得补充事实或预测通过率。最多给一次追问。"
+            ),
+            text=f"问题：{question.prompt}\n回答：{answer}",
+            request_id="interview-feedback",
+            private=True,
+        )
+        grounded = list(local.grounded)
+        unverified = list(dict.fromkeys([*local.unverified, *result.unverified]))
+        log_event(logger, "interview.feedback_completed", node="interview", status="assisted")
+        return Feedback(
+            grounded=grounded,
+            suggestions=result.suggestions or local.suggestions,
+            unverified=unverified,
+            follow_up=result.follow_up or local.follow_up,
+        )
+    except JobPilotError as exc:
+        log_event(
+            logger,
+            "interview.feedback_failed",
+            node="interview",
+            status="failed",
+            error_type=type(exc).__name__,
+        )
+        return local

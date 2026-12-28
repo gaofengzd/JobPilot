@@ -7,13 +7,14 @@ match score is kept as a label only; a conflict never overwrites it.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from app.schemas.application_kit import JobPriority, PriorityBucket
 from app.schemas.library import SavedRun
 from app.schemas.workbench import ApplicationRecord
 
 FOLLOWUP_STAGES = {"applied", "interview", "closed"}
+BUCKET_ORDER = {"ready": 0, "confirm": 1, "needs_info": 2, "conflict": 3, "followup": 4}
 
 
 def _bucket_for(
@@ -49,9 +50,14 @@ def _deadline_key(deadline: str | None, today: date) -> tuple[int, int, int]:
 
 
 def compute_priorities(
-    run: SavedRun, applications: list[ApplicationRecord], *, today: date | None = None
+    run: SavedRun,
+    applications: list[ApplicationRecord],
+    *,
+    today: date | None = None,
+    now: datetime | None = None,
 ) -> list[JobPriority]:
     today = today or date.today()
+    evaluated_at = (now or datetime.now().astimezone()).isoformat()
     app_by_job = {app.job_id: app for app in applications}
     scores = {item.job_index: item.score for item in run.report.match_results}
     priorities: list[JobPriority] = []
@@ -71,7 +77,7 @@ def compute_priorities(
                 deadline=deadline.isoformat() if deadline else None,
                 deadline_status=deadline_status,  # type: ignore[arg-type]
                 score=scores.get(index),
-                evaluated_at=__import__("app.services.library", fromlist=["timestamp"]).timestamp(),
+                evaluated_at=evaluated_at,
             )
         )
     return _sort(priorities, today)
@@ -93,7 +99,7 @@ def _sort(priorities: list[JobPriority], today: date) -> list[JobPriority]:
     def key(item: JobPriority):
         interested = 0 if item.interested else 1
         return (
-            item.bucket,
+            BUCKET_ORDER[item.bucket],
             interested,
             _deadline_key(item.deadline, today),
             -(item.score if item.score is not None else -1.0),
